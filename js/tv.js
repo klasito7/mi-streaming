@@ -62,6 +62,7 @@ const TV = (() => {
           <button id="tvPlay" title="Pausa / seguir">⏸</button>
           <button id="tvFwd" title="Adelante 10 segundos">⏩</button>
           <button id="tvLive" class="tolive" title="Volver al vivo">● VIVO</button>
+          <button id="tvOther" title="Este canal tiene más de un vivo: pasar al otro" hidden>📡</button>
           <button id="tvNext" title="Canal siguiente">⏭</button>
           <button id="tvList" title="Lista de canales">☰</button>
           <button id="tvMute" title="Silenciar">🔊</button>
@@ -97,6 +98,7 @@ const TV = (() => {
     const live = () => { AudioMgr.sink(AudioMgr.active)?.toLive?.(); setTimeout(tick, 400); };
     $('tvBack').onclick = () => seek(-10); $('tvFwd').onclick = () => seek(10); $('tvLive').onclick = live;
     $('fCtl').querySelector('[data-c=back]').onclick = () => seek(-10); $('fCtl').querySelector('[data-c=fwd]').onclick = () => seek(10); $('fCtl').querySelector('[data-c=live]').onclick = live;
+    $('tvOther').onclick = () => { Player.otherLive(); showUi(); };
     $('tvPrev').onclick = () => act('prev'); $('tvNext').onclick = () => act('next');
     $('tvList').onclick = () => { if (Device.mode === 'pc') { const on = $('player').classList.toggle('zappin'); if (on && !Zap.open) Zap.listOpen(true); } else Zap.listOpen(!Zap.open); };
     $('fCtl').querySelector('[data-c=tv]').onclick = () => open(false);

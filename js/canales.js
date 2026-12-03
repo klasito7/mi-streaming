@@ -102,6 +102,35 @@ const Canales = (() => {
     status[c.uid] = { ...(status[c.uid] || {}), st:'live', prem:false, vid }; hot[c.uid] = Date.now(); S.set('hub2status', status);
     render(); Zap.render();
   }
+  /* 📡 Canales con más de un vivo a la vez (ej. Infobae: el programa de siempre + el juicio de Cuadernos + una audiencia en EE.UU.).
+     El principal es, en este orden: el que elegiste con "📡 Otro vivo" (vale 12 h, mientras siga en vivo), el que tiene el nombre
+     del canal en el título (los programas fijos: "Infobae al Mediodía…"; las coberturas sueltas no), el que ya era el principal
+     y, al final, el que más gente mira. Los demás quedan en status.others para poder cambiar. */
+  const chosen = S.get('hub2chosen', {});
+  const isPrem = v => !!(v.contentDetails && v.contentDetails.duration && v.contentDetails.duration !== 'P0D');   // estreno = video grabado que se "emite"
+  const vw = v => +v.liveStreamingDetails?.concurrentViewers || 0;
+  const norm = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+  function pickLive(c, lives, prevVid) {
+    if (!lives.length) return { live:null, others:[] };
+    const ch = chosen[c.ref.channelId], myVid = ch && Date.now() - ch.at < 12 * 3600e3 ? ch.vid : null, nm = norm(c.name);
+    const score = v => (v.id === myVid ? 1000 : 0) + (nm.length > 2 && (' ' + norm(v.snippet.title) + ' ').includes(' ' + nm + ' ') ? 100 : 0) + (v.id === prevVid ? 10 : 0);
+    const real = lives.filter(v => !isPrem(v)), pool = (real.length ? real : lives).slice().sort((a, b) => score(b) - score(a) || vw(b) - vw(a));
+    const live = pool[0];
+    const others = [...pool.slice(1), ...lives.filter(v => !pool.includes(v))]
+      .map(v => ({ vid:v.id, title:v.snippet.title, viewers:vw(v) || null, prem:isPrem(v) }));
+    return { live, others };
+  }
+  /** Pasar el canal a otro de sus vivos (y recordarlo para que FUNVS no lo vuelva a cambiar solo). */
+  function chooseLive(c, vid) {
+    const s = status[c.uid]; if (!s || s.st !== 'live' || !c.ref?.channelId) return null;
+    chosen[c.ref.channelId] = { vid, at:Date.now() }; S.set('hub2chosen', chosen);
+    if (vid === s.vid) return s;
+    const o = (s.others || []).find(x => x.vid === vid); if (!o) return null;
+    status[c.uid] = { ...s, vid, title:o.title, viewers:o.viewers, prem:o.prem, thumb:`https://i.ytimg.com/vi/${vid}/hqdefault.jpg`,
+      others:[{ vid:s.vid, title:s.title, viewers:s.viewers, prem:s.prem }, ...s.others.filter(x => x.vid !== vid)] };
+    S.set('hub2status', status); render(); Zap.render();
+    return status[c.uid];
+  }
   async function refreshYT() {
     const list = db.chans.filter(c => c.platform === 'youtube');
     if (!list.length) return;
@@ -141,10 +170,8 @@ const Canales = (() => {
     const now = Date.now();
     for (const [u, l2] of Object.entries(want)) {
       const vs = l2.map(id => vids[id]).filter(Boolean);
-      // estreno = video ya grabado que se "emite" (tiene duración); vivo de verdad = duración P0D
-      const isPrem = v => !!(v.contentDetails && v.contentDetails.duration && v.contentDetails.duration !== 'P0D');
       const lives = vs.filter(v => v.snippet.liveBroadcastContent === 'live');
-      const live = lives.find(v => !isPrem(v)) || lives[0];
+      const { live, others } = pickLive(list.find(c => c.uid === u), lives, status[u]?.st === 'live' ? status[u].vid : null);
       const soon = vs.filter(v => v.snippet.liveBroadcastContent === 'upcoming' && v.liveStreamingDetails?.scheduledStartTime
                      && Date.parse(v.liveStreamingDetails.scheduledStartTime) > now - 3 * 3600e3)
                      .sort((a, b) => Date.parse(a.liveStreamingDetails.scheduledStartTime) - Date.parse(b.liveStreamingDetails.scheduledStartTime))[0];
@@ -158,7 +185,7 @@ const Canales = (() => {
         status[u] = { st: live ? 'live' : 'soon', prem:isPrem(pick), vid:pick.id, title:pick.snippet.title,
           thumb:(th.maxres || th.high || th.medium || th.default).url,
           when: live ? pick.liveStreamingDetails?.actualStartTime : pick.liveStreamingDetails.scheduledStartTime,
-          viewers: live ? +pick.liveStreamingDetails?.concurrentViewers || null : null, past };
+          viewers: live ? +pick.liveStreamingDetails?.concurrentViewers || null : null, past, others: live ? others : [] };
       } else {
         const last = vs.filter(v => !v.liveStreamingDetails || v.liveStreamingDetails.actualEndTime || v.snippet.liveBroadcastContent === 'none').sort((a, b) => Date.parse(b.snippet.publishedAt) - Date.parse(a.snippet.publishedAt))[0];   // el más nuevo (no el último vivo que conocía)
         status[u] = { st:'off', vid:last?.id, title: last ? 'Último: ' + last.snippet.title : '', past };
@@ -173,9 +200,11 @@ const Canales = (() => {
     const its = j.items || [], heavy = its.length > 6 && Date.now() - Date.parse(its[5].contentDetails.videoPublishedAt || 0) < 864e5;
     await loadLives().catch(() => {});
     const ids = [...new Set([...livesOf(c), ...its.slice(0, heavy ? 50 : 6).map(i => i.contentDetails.videoId)])].slice(0, 50); if (!ids.length) return status[c.uid] || {};
-    const v = await yt('videos', { part:'snippet,liveStreamingDetails', id:ids.join(',') });
-    const live = (v.items || []).find(x => x.snippet.liveBroadcastContent === 'live');
-    if (live) status[c.uid] = { ...(status[c.uid] || {}), st:'live', vid:live.id, title:live.snippet.title, when:live.liveStreamingDetails?.actualStartTime };
+    const v = await yt('videos', { part:'snippet,liveStreamingDetails,contentDetails', id:ids.join(',') });
+    const prev = status[c.uid]?.st === 'live' ? status[c.uid].vid : null;
+    const { live, others } = pickLive(c, (v.items || []).filter(x => x.snippet.liveBroadcastContent === 'live'), prev);
+    if (live) status[c.uid] = { ...(status[c.uid] || {}), st:'live', vid:live.id, title:live.snippet.title, when:live.liveStreamingDetails?.actualStartTime,
+      viewers:vw(live) || null, prem:isPrem(live), others };
     else if (status[c.uid]?.st === 'live') status[c.uid] = { ...status[c.uid], st:'off' };
     return status[c.uid] || {};
   }
@@ -235,8 +264,9 @@ const Canales = (() => {
   function card(c) {
     const s = status[c.uid] || { st:'?' };
     let badge;
-    if (s.st === 'live' && s.prem) badge = `<span class="badge prem">🎬 ESTRENO${s.viewers ? ' · ' + kfmt(s.viewers) : ''}</span>`;
-    else if (s.st === 'live') badge = `<span class="badge live">● EN VIVO${s.viewers ? ' · ' + kfmt(s.viewers) : ''}</span>`;
+    const nLive = s.st === 'live' && s.others?.length ? ` · ${s.others.length + 1} vivos` : '';   // 📡 el canal tiene más de un vivo a la vez
+    if (s.st === 'live' && s.prem) badge = `<span class="badge prem">🎬 ESTRENO${s.viewers ? ' · ' + kfmt(s.viewers) : ''}${nLive}</span>`;
+    else if (s.st === 'live') badge = `<span class="badge live">● EN VIVO${s.viewers ? ' · ' + kfmt(s.viewers) : ''}${nLive}</span>`;
     else if (s.st === 'soon' && s.prem) badge = `<span class="badge prem">🎬 Estreno · ${esc(whenTxt(s.when))}</span>`;
     else if (s.st === 'soon') badge = `<span class="badge soon">🕒 ${esc(whenTxt(s.when))}</span>`;
     else if (s.st === 'off') badge = `<span class="badge">Sin vivo</span>`;
@@ -500,5 +530,5 @@ const Canales = (() => {
     return { render, unseen };
   })();
 
-  return { quota, quotaTotal, qDay, checkOne, learn, byNum, numTxt, ensureNums, isLive, init, render, refresh, card, bindGrid, sortChans, status, liveCount, yt, get lastUpd() { return lastUpd; } };
+  return { quota, quotaTotal, qDay, checkOne, chooseLive, learn, byNum, numTxt, ensureNums, isLive, init, render, refresh, card, bindGrid, sortChans, status, liveCount, yt, get lastUpd() { return lastUpd; } };
 })();

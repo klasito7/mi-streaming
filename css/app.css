@@ -2686,3 +2686,4 @@ table.fptab tr.z-note td:first-child, .tbleg .z-note::before { border-left-color
 .fpros b { display:inline-block; width:28px; color:#9fb3ff; } .fpros small { color:#8b93ad; }
 @media (max-width:520px) { .pl { width:54px; } .pl span { max-width:54px; font-size:10px; } .fpsc b { font-size:28px; } .fpteam .crest { width:42px; height:42px; } .bench { grid-template-columns:1fr; } table.fptab td.tn span { max-width:96px; } }
 .match .sc .pens { display:block; font-size:10px; font-weight:600; color:var(--mut); }
+#tvOther[hidden]{display:none!important}

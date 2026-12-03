@@ -294,9 +294,11 @@ const Player = (() => {
       ${s.e.ch ? `<button data-a="chat" class="${s.chat ? 'on' : ''}" title="Mostrar u ocultar el chat">💬 ${s.chat ? 'Ocultar chat' : 'Mostrar chat'}</button>` : ''}
       ${s.e.out ? `<button data-a="out" title="Abrir el chat en otra ventana">↗ Chat aparte</button>` : ''}
       ${s.c.t247 ? '<button data-a="skip" title="Pasar a otro video al azar">⏭ Otro video</button>' : ''}
+      ${liveList(s).length > 1 ? `<button data-a="other" title="Este canal tiene más de un vivo ahora: pasar al siguiente">📡 Otro vivo (${liveList(s).findIndex(x => x.vid === s.e.id) + 1}/${liveList(s).length})</button>` : ''}
       ${pip}<button data-a="star" title="Guardar este momento">⭐ Momento</button>
       <button data-a="x" title="Cerrar esta pantalla">✕</button>`;
     box.querySelectorAll('button[data-a]').forEach(b => b.onclick = () => action(focus, b.dataset.a));
+    const tvo = $('tvOther'); if (tvo) { const n = liveList(s); tvo.hidden = n.length < 2; tvo.textContent = '📡 ' + (n.findIndex(x => x.vid === s.e.id) + 1) + '/' + n.length; }
     if (s.e.kind === 'youtube' && s.e.id) Likes.status(s.e.id);
   }
   const paintChatBtn = () => paintActs();
@@ -310,8 +312,25 @@ const Player = (() => {
     }
     paintBar(i); paintChatBtn();
   }
+  /* 📡 Canal con varios vivos a la vez (ej. Infobae al Mediodía + una cobertura aparte): la lista, ordenada fija por espectadores,
+     para pasar de uno a otro con "📡 Otro vivo". Vacía si es uno solo o si no sé qué video está sonando. */
+  function liveList(s) {
+    const st = s && s.c.platform === 'youtube' && !s.c.ref?.video ? Canales.status[s.c.uid] : null;
+    if (!st || st.st !== 'live' || !st.others?.length || !s.e.id) return [];
+    const all = [{ vid:st.vid, title:st.title, viewers:st.viewers }, ...st.others].filter(x => x.vid);
+    return all.some(x => x.vid === s.e.id) ? all.sort((a, b) => (b.viewers || 0) - (a.viewers || 0) || (a.vid < b.vid ? -1 : 1)) : [];
+  }
+  function otherLive(i = focus) {
+    const s = slots[i], all = liveList(s); if (all.length < 2) return;
+    const k = all.findIndex(x => x.vid === s.e.id), nx = all[(k + 1) % all.length];
+    if (!Canales.chooseLive(s.c, nx.vid)) return;
+    const chat = s.chat; s.e = embedOf(s.c); s.dead = s.gone = false; s.yst = null; s.t0 = Date.now();
+    mountVideo(i); if (chat) { setChat(i, false); setChat(i, true); } paintBar(i);
+    toast(`📡 <b>${esc(s.c.name)}</b> · vivo ${(k + 1) % all.length + 1} de ${all.length}<small>${esc(nx.title || '')}</small>`, { cls:'info', ms:4000 });
+  }
   function action(i, a) {
     const s = slots[i]; if (!s) return;
+    if (a === 'other') return otherLive(i);
     if (a === 'x') { clear(i); if (slots.every(x => !x)) closeAll(); TV.refresh(); Zap.render(); return; }
     if (a === 'snd') { AudioMgr.focus('slot' + i); paintActs(); return; }
     if (a === 'chat') { setChat(i, !s.chat); chatOn = s.chat; S.set('chatOn', chatOn); return; }
@@ -413,7 +432,8 @@ const Player = (() => {
       try {
         const st = await Canales.checkOne(s.c);
         if (slots[i] !== s) continue;
-        if (st.st === 'live' && st.vid && st.vid !== s.e.id) {
+        const still = s.e.id && (st.others || []).some(x => x.vid === s.e.id);   // 📡 lo que estás viendo sigue en vivo (es uno de los otros vivos del canal): no te cambio
+        if (st.st === 'live' && st.vid && st.vid !== s.e.id && !still) {
           const chat = s.chat; s.e = embedOf(s.c); s.dead = s.gone = false; s.yst = null; s.t0 = Date.now();
           mountVideo(i); if (chat) { setChat(i, false); setChat(i, true); } paintBar(i);
           toast(`📡 <b>${esc(s.c.name)}</b>: el vivo se reinició, ya te pasé al nuevo`, { cls:'info', ms:4000 });
@@ -475,8 +495,14 @@ const Player = (() => {
     if (layout > 1) { const empty = slots.findIndex((x, j) => !x && j < layout); if (empty >= 0) sel = empty; paintSel(); }
     $('scroller').scrollTo({ top:0, behavior:'smooth' });
     TV.refresh(); Zap.render(); paintChatBtn();
+    // 📡 aviso: el canal tiene más de un vivo ahora (una vez cada 30 min por canal, para no molestar haciendo zapping)
+    if (c.platform === 'youtube' && st.st === 'live' && st.others?.length && slots[target]?.e.id === st.vid && Date.now() - (multiSeen[c.uid] || 0) > 30 * 60e3) {
+      multiSeen[c.uid] = Date.now();
+      toast(`📡 <b>${esc(c.name)}</b> tiene ${st.others.length + 1} vivos ahora<small>Te puse el principal: ${esc(st.title || '')}. Para ver ${st.others.length > 1 ? 'los otros' : 'el otro'}: 📡 Otro vivo</small>`, { cls:'info', ms:6500 });
+    }
   }
+  const multiSeen = {};
   function closeAll() { for (let i = 0; i < 4; i++) clear(i); if (!$('player').classList.contains('tvmode')) $('player').classList.remove('show'); TV.refresh(); }
 
-  return { zapFx, paintActs, build, play, closeAll, embedOf, action, setChat, pipSlot, pipToggle, pipEl:i => els[i],  get prev() { return prevC; }, get layout() { return layout; }, get slots() { return slots; }, get sel() { return sel; } };
+  return { zapFx, paintActs, otherLive, build, play, closeAll, embedOf, action, setChat, pipSlot, pipToggle, pipEl:i => els[i],  get prev() { return prevC; }, get layout() { return layout; }, get slots() { return slots; }, get sel() { return sel; } };
 })();
