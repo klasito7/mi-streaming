@@ -38,9 +38,10 @@ const Fulbito = (() => {
   const words = n => new Set(norm(n).replace(/[^a-z0-9 ]/g, ' ').split(' ').filter(w => w.length > 2 && !STOP.has(w)));
   const sameTeam = (a, b) => { const A = words(a), B = words(b); for (const w of A) if (B.has(w)) return true; return false; };
   const ymdOf = d => { const x = new Date(d); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); };
-  function channelsFor(m) {
+  function channelsFor(m) { return tvFor(m.date, [m.h.team.displayName, m.h.team.shortDisplayName], [m.a.team.displayName, m.a.team.shortDisplayName]); }
+  function tvFor(date, H, A) {
     if (!guide || !guide.matches) return [];
-    const day = ymdOf(m.date), H = [m.h.team.displayName, m.h.team.shortDisplayName], A = [m.a.team.displayName, m.a.team.shortDisplayName];
+    const day = ymdOf(date);
     const ok = (x, names) => names.some(n => n && sameTeam(x, n));
     const g = guide.matches.find(g => Math.abs(Date.parse(g.date) - Date.parse(day)) <= 864e5
       && ((ok(g.home, H) && ok(g.away, A)) || (ok(g.home, A) && ok(g.away, H))));
@@ -69,7 +70,7 @@ const Fulbito = (() => {
     const goals = (comp.details || []).filter(d => d.scoringPlay).map(d => ({
       team:d.team?.id, min:d.clock?.displayValue || '', who:d.athletesInvolved?.[0]?.displayName || '', whoId:d.athletesInvolved?.[0]?.id || null, og:d.ownGoal, pen:d.penaltyKick }));
     const reds = { h:0, a:0 }; (comp.details || []).filter(d => d.redCard).forEach(d => { if (d.team?.id === h.team.id) reds.h++; else if (d.team?.id === a.team.id) reds.a++; });
-    return { id:ev.id, date:ev.date, state:t.state, st, h, a, hs:num(h), as:num(a), goals, reds };
+    return { id:ev.id, date:ev.date, state:t.state, st, h, a, hs:num(h), as:num(a), goals, reds, lgName:ev.league?.name || ev.seasonType?.name || '' };
   }
 
   const evs = j => (j.events || []).map(e => { try { return simplify(e); } catch { return null; } }).filter(Boolean);
@@ -157,8 +158,17 @@ const Fulbito = (() => {
     const nm = t => t.team.shortDisplayName || t.team.displayName;
     const tv = m.state !== 'post' ? Ver.chips(ch, `${nm(m.h)} vs ${nm(m.a)}`) : '';
     const bl = m.state !== 'post' && db.futbol.scope === 'bell' ? `<button class="bell ${bell()[m.id] ? 'on' : ''}" data-bell="${esc(m.id)}" title="Avisarme arranque, goles y final">${bell()[m.id] ? '🔔' : '🔕'}</button>` : '';
-    return `<div class="match ${m.state === 'in' ? 'live' : m.state}" data-ev="${esc(m.id)}" data-lg="${esc(m.lg || opt.l || '')}" tabindex="0" title="Tocá para ver la ficha del partido">${opt.lg ? `<div class="lgtag">${opt.lgLogo ? `<img src="${esc(opt.lgLogo)}" alt="">` : '🏆'}${esc(opt.lg)}</div>` : ''}<div class="st">${m.state === 'in' ? '● ' : ''}${esc(m.st)}${bl}</div>${tm(m.h, 'h')}<div class="sc">${sc}</div>${tm(m.a, 'a')}${gl}${tv}</div>`;
+    const gc = m.state === 'pre' ? gcalBtn({ date:m.date, hn:nm(m.h), an:nm(m.a), liga:(m.lg || opt.l ? ligaName(m.lg || opt.l) : '') || m.lgName || 'Fútbol', ch }) : '';
+    return `<div class="match ${m.state === 'in' ? 'live' : m.state}" data-ev="${esc(m.id)}" data-lg="${esc(m.lg || opt.l || '')}" tabindex="0" title="Tocá para ver la ficha del partido">${opt.lg ? `<div class="lgtag">${opt.lgLogo ? `<img src="${esc(opt.lgLogo)}" alt="">` : '🏆'}${esc(opt.lg)}</div>` : ''}<div class="st">${m.state === 'in' ? '● ' : ''}${esc(m.st)}${bl}${gc}</div>${tm(m.h, 'h')}<div class="sc">${sc}</div>${tm(m.a, 'a')}${gl}${tv}</div>`;
   }
+  // 📅 agendar en Google Calendar: "Vélez - Ferro", en ubicación el canal y en la descripción la liga
+  const gcalUrl = ({ date, hn, an, liga, ch }) => { const t = new Date(date), e = new Date(+t + 2 * 3600e3), z = x => x.toISOString().replace(/[-:]|\.\d{3}/g, '');
+    return 'https://calendar.google.com/calendar/render?' + new URLSearchParams({ action:'TEMPLATE', text:`${hn} - ${an}`, dates:`${z(t)}/${z(e)}`, location:(ch || []).join(', ') || 'TV a confirmar', details:liga || 'Fútbol' }); };
+  const gcalBtn = o => Date.parse(o.date) < Date.now() - 2 * 3600e3 || (typeof Device !== 'undefined' && Device.mode === 'tv') ? ''
+    : `<button class="gcal" data-gcal="${esc(gcalUrl(o))}" title="Agregar a Google Calendar">📅</button>`;
+  function openGcal(u) { if (/FUNVSApp/.test(navigator.userAgent)) location.href = u; else window.open(u, '_blank', 'noopener'); }
+  document.addEventListener('click', e => { const b = e.target.closest('[data-gcal]'); if (!b) return; e.preventDefault(); e.stopPropagation(); openGcal(b.dataset.gcal); }, true);
+
   function sortM(arr) { const r = m => ({ in:0, pre:1, post:2 }[m.state] ?? 3); return arr.slice().sort((a, b) => r(a) - r(b) || Date.parse(a.date) - Date.parse(b.date)); }
 
   const modeBar = () => { const m = S.get('fMode', 'partidos'), n = Clasicos.todayCount();
@@ -308,7 +318,7 @@ const Fulbito = (() => {
   }
 
   // partidos de hoy de un equipo (para Mundo Vélez)
-  const todayFor = name => Object.values(today).flatMap(L => L.events).filter(m => [m.h.team, m.a.team].some(t => norm(t.displayName).includes(norm(name))));
+  const todayFor = name => Object.entries(today).flatMap(([l, L]) => L.events.map(m => m.lg ? m : { ...m, lg:l })).filter(m => [m.h.team, m.a.team].some(t => norm(t.displayName).includes(norm(name))));
   const liveCount = () => Object.values(today).flatMap(L => L.events).filter(m => m.state === 'in' && (isFav(m.h.team) || isFav(m.a.team))).length;
 
   // renglones para la barra que corre abajo en la Pantalla TV
@@ -320,7 +330,7 @@ const Fulbito = (() => {
       return `⚽ ${n(m.h)} ${m.state === 'pre' ? 'vs' : m.hs + '-' + m.as} ${n(m.a)} ${m.state === 'in' ? '(' + m.st + ')' : m.state === 'pre' ? '· ' + m.st : '(final)'}${ch.length ? ' · 📺 ' + ch[0] : ''}`; });
   function init() { if (!db.futbol.bellMig) { db.futbol.bellMig = 1; db.futbol.scope = 'bell'; saveLocal(); }   // ahora los avisos son solo de lo que marcás
     onChange(() => { if ($('v-fulbito').dataset.built) render(); }); poll().catch(() => {}); loadGuide(); setInterval(loadGuide, 20 * 60e3); }
-  return { crest, ligas:() => LIGAS, wants, today:() => today, channelsFor, soundOn:() => local.sound, init, render, poll, matchRow, todayFor, liveCount, board, simplify, evs, ticker };
+  return { crest, ligas:() => LIGAS, gcalBtn, tvFor, ligaName, wants, today:() => today, channelsFor, soundOn:() => local.sound, init, render, poll, matchRow, todayFor, liveCount, board, simplify, evs, ticker };
 })();
 
 const Reserva = (() => {
