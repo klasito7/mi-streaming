@@ -45,6 +45,7 @@ header button{min-height:38px;padding:4px 10px}
 .vcover{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:10px;color:var(--dim);font-size:13px;background:#07080c}
 .vcover.err{color:var(--bad);background:#1a0a0d}
 .vcover.hide{display:none}
+.deck.warm .vid iframe{opacity:.35}
 .load{display:flex;gap:6px}.load input{min-height:36px;font-size:14px}.load button{min-height:36px;flex:none}
 .time{display:flex;justify-content:space-between;align-items:baseline;font-family:var(--mono);font-size:13px}
 .time .bpm{font-weight:700;color:var(--c);font-size:15px}
@@ -201,6 +202,9 @@ header button{min-height:38px;padding:4px 10px}
   <select id="cCurve"><option value="suave">Suave (fundido parejo)</option><option value="mezcla">Mezcla (los dos al palo en el medio)</option><option value="corte">Corte (scratch: corta en las puntas)</option></select>
   <label>Compensación de arranque: <span id="latTxt"></span></label><input type="range" id="cLat" min="0" max="400" step="10">
   <p class="mtips" style="display:block">Lo que tarda YouTube en sonar después de dar play o saltar. Si al entrar "en el 1" el tema entra tarde, subilo; si entra antes, bajalo.</p>
+  <label class="chk"><input type="checkbox" id="cAuto"> Ajustarla sola con lo que tarda en tu aparato</label>
+  <p class="mtips" style="display:block" id="measTxt"></p>
+  <label class="chk"><input type="checkbox" id="cWarm"> Arranque en caliente (el tema queda corriendo en silencio para que el play salga al toque)</label>
   <label class="chk"><input type="checkbox" id="cStop"> Pausar el tema que sale al terminar la transición</label>
   <label class="chk"><input type="checkbox" id="cWake"> Mantener la pantalla prendida</label>
 </div></div>
@@ -208,7 +212,7 @@ header button{min-height:38px;padding:4px 10px}
 <div class="sheet" id="shHelp"><div class="in">
   <h2>¿Cómo se usa? <button data-close>✕</button></h2>
   <ul>
-    <li><b>Cargá con tiempo:</b> al cargar, la bandeja precarga el tema en silencio y queda en <b>LISTO</b>. Desde ahí el play es al toque.</li>
+    <li><b>Cargá con tiempo:</b> al cargar, la bandeja precarga el tema en silencio y queda en <b>LISTO</b>. Desde ahí el play es al toque. Con <b>⚡</b> el tema queda corriendo en silencio (el video se ve apagado y da vueltas sobre el punto): así el celu no tiene que despertar el reproductor y el play sale mucho más rápido. La app mide cuánto tarda YouTube en sonar y lo descuenta en EN EL 1 y la transición.</li>
     <li><b>CUE:</b> en pausa marca el punto de arranque. Si estás parado en el cue, mantenelo apretado para escuchar y al soltar vuelve. Sonando, vuelve al cue y frena.</li>
     <li><b>1 2 3 4:</b> puntos rápidos. Tocá uno vacío para guardarlo y tocalo para saltar. Mantenelo apretado para borrarlo.</li>
     <li><b>TAP:</b> tocá al ritmo, empezando en el 1 del compás (4 toques o más). Así sabe el BPM y dónde cae cada golpe. <b>1 ACÁ</b> corrige dónde cae el 1.</li>
@@ -237,7 +241,7 @@ const LS={get(k,d){try{const v=localStorage.getItem('mixvs.'+k);return v==null?d
 let lib=LS.get('lib',{});            // id -> {title,author,bpm,anchor,cue,cues,added,played,blocked}
 let crate=LS.get('crate',[]);        // ids en orden de agregado
 let setLog=LS.get('set',{start:null,items:[]});
-const cfg=Object.assign({master:100,curve:'suave',lat:120,stopOut:true,wake:true,bars:8,volA:100,volB:100},LS.get('cfg',{}));
+const cfg=Object.assign({master:100,curve:'suave',lat:120,autoLat:true,latMeas:null,warm:true,stopOut:true,wake:true,bars:8,volA:100,volB:100},LS.get('cfg',{}));
 const saveLib=()=>LS.set('lib',lib), saveCrate=()=>LS.set('crate',crate), saveCfg=()=>LS.set('cfg',cfg), saveSet=()=>LS.set('set',setLog);
 function meta(id){let m=lib[id];if(!m){m=lib[id]={title:'',author:'',bpm:null,anchor:null,cue:0,cues:[null,null,null,null],added:Date.now(),played:0}}if(!m.cues)m.cues=[null,null,null,null];return m}
 const fmt=t=>{if(!isFinite(t)||t<0)t=0;const m=Math.floor(t/60),s=Math.floor(t%60);return m+':'+String(s).padStart(2,'0')};
@@ -340,7 +344,7 @@ class Deck{
         onPlaybackRateChange:e=>{this.rebase();this.rate=e.data;this.ui()}
       }});
   }
-  isLive(){return !this.arming&&(this.state===1||this.state===3)}
+  isLive(){return !this.arming&&!this.warm&&(this.state===1||this.state===3)}
   rebase(){this.base=this.est;this.baseAt=performance.now()}
   setTime(t){this.base=t;this.est=t;this.baseAt=performance.now();this.holdRaw=this.baseAt+300}
   load(id,force){
@@ -350,7 +354,7 @@ class Deck{
     }
     this.confirmAt=0;this.cancelPending();
     this.vid=id;this.m=meta(id);this.loop=null;this.err='';this.logged=false;this.dur=0;this.taps=[];
-    this.arming=true;this.armed=false;clearTimeout(this.armT);
+    this.arming=true;this.armed=false;this.warm=false;clearTimeout(this.armT);
     this.p.mute();this.p.loadVideoById({videoId:id,startSeconds:this.m.cue||0});
     this.setTime(this.m.cue||0);
     fetchTitle(id);this.ui();renderCrate();
@@ -363,13 +367,13 @@ class Deck{
         clearTimeout(this.armT);
         this.armT=setTimeout(()=>{
           if(!this.arming)return;
-          this.p.pauseVideo();this.p.seekTo(this.m.cue||0,true);this.setTime(this.m.cue||0);
           this.arming=false;this.armed=true;this.dur=this.p.getDuration()||0;
-          setTimeout(()=>{this.p.unMute();this.lastVol=-1;mixer.dirty=true},250);
+          this.goWarm(this.m.cue||0);
           const d=this.p.getVideoData&&this.p.getVideoData();
           if(d&&d.title&&!this.m.title){this.m.title=d.title;this.m.author=d.author||'';saveLib();renderCrate()}
           this.ui();toast(`${this.id} listo ✔`,1200);
         },900);
+      }else if(this.warm){this.warmTries=0;
       }else{
         if(Math.abs(this.p.getPlaybackRate()-this.want)>0.001)this.p.setPlaybackRate(this.want);
         if(!this.dur)this.dur=this.p.getDuration()||0;
@@ -377,7 +381,8 @@ class Deck{
         if(!this.logged){this.logged=true;logPlay(this)}
       }
     }
-    if(s===0&&!this.arming){toast(`Se terminó el tema de ${this.id}`)}
+    if(s===2&&this.warm&&!this.arming&&document.visibilityState==='visible'&&(this.warmTries=(this.warmTries||0)+1)<4){setTimeout(()=>{if(this.warm&&this.state===2)this.p.playVideo()},300)}
+    if(s===0&&!this.arming&&!this.warm){toast(`Se terminó el tema de ${this.id}`)}
     if(s===2||s===0)this.rebase();
     this.ui();
   }
@@ -389,26 +394,51 @@ class Deck{
   }
   play(){
     if(!this.vid||!this.ready||this.err)return;
+    const now=performance.now();
     if(this.arming){clearTimeout(this.armT);this.arming=false;this.armed=true;this.p.seekTo(this.m.cue||0,true);this.setTime(this.m.cue||0)}
-    this.p.unMute();this.lastVol=-1;mixer.dirty=true;
-    this.p.setPlaybackRate(this.want);this.p.playVideo();this.state=1;this.rebase();this.ui();
+    if(this.warm&&(this.state===1||this.state===3)){
+      // arranque en caliente: el video ya está corriendo en silencio cerca del punto; solo se salta si hace falta y se le da sonido
+      const pos=this.warmPos,raw=this.p.getCurrentTime()||0;this.warm=false;
+      this.p.setPlaybackRate(this.want);
+      if(Math.abs(raw-pos)>0.05)this.p.seekTo(pos,true);
+      this.applyVolNow();this.p.unMute();
+      this.setTime(pos);this.meas={at:now,pos,seen:Math.abs(raw-pos)<=0.05};
+    }else{
+      this.warm=false;this.applyVolNow();this.p.unMute();
+      this.p.setPlaybackRate(this.want);this.p.playVideo();this.rebase();this.meas={at:now,pos:this.est,seen:true};
+    }
+    this.state=1;wake();
+    if(!this.logged){this.logged=true;logPlay(this)}
+    this.ui();
   }
-  pause(){if(!this.p)return;this.rebase();this.p.pauseVideo();this.state=2;this.ui()}
+  applyVolNow(){const g=gains(mixer.x)[this.id==='A'?0:1];const v=Math.round(cfg.master/100*cfg['vol'+this.id]/100*g*100);this.lastVol=v;this.p.setVolume(v)}
+  goWarm(t){
+    if(!this.p||!this.vid)return;
+    t=Math.max(0,Math.min(t,(this.dur||1e6)-0.5));
+    this.meas=null;
+    if(!cfg.warm){this.warm=false;this.rebase();this.p.pauseVideo();this.state=2;this.p.seekTo(t,true);this.setTime(t);this.ui();return}
+    this.p.mute();this.warm=true;this.warmPos=t;this.warmTries=0;
+    this.p.seekTo(t,true);this.setTime(t);this.holdRaw=performance.now()+400;
+    if(this.state!==1&&this.state!==3)this.p.playVideo();
+    this.ui();
+  }
+  pause(){if(!this.p)return;this.rebase();this.goWarm(this.est)}
   toggle(){if(this.pending){this.cancelPending();return}this.isLive()?this.pause():this.play()}
   seek(t){
     if(!this.p||!this.vid)return;
     t=Math.max(0,Math.min(t,(this.dur||1e6)-0.3));
+    if(this.warm){this.goWarm(t);return}
     const comp=this.isLive()?cfg.lat/1000*this.rate:0;
     this.p.seekTo(t+comp,true);this.setTime(t+comp);
   }
   cueDown(){
     if(!this.vid||!this.m)return;
     const c=this.m.cue||0;
-    if(this.isLive()){this.pause();this.seek(c);return}
+    if(this.isLive()){this.goWarm(c);return}
     if(Math.abs(this.est-c)>0.06){this.m.cue=this.est;saveLib();this.ui();toast(`CUE de ${this.id} en ${fmt(this.est)}`,1000);return}
     this.cueHeld=true;this.play();
   }
-  cueUp(){if(this.cueHeld){this.cueHeld=false;this.pause();this.seek(this.m.cue||0)}}
+  cueUp(){if(this.cueHeld){this.cueHeld=false;this.goWarm(this.m.cue||0)}}
   hot(i,del){
     if(!this.m)return;const c=this.m.cues;
     if(del){if(c[i]!=null){c[i]=null;saveLib();this.ui();toast(`Punto ${i+1} borrado`,1000)}return}
@@ -500,6 +530,18 @@ class Deck{
     if(!this.p||!this.ready||!this.vid||!this.p.getCurrentTime)return;
     const playing=this.state===1&&!this.arming;
     const raw=this.p.getCurrentTime()||0;
+    if(this.warm){ // en caliente: la posición mostrada queda fija y el video da vueltas en silencio
+      this.est=this.base=this.warmPos;this.baseAt=now;this.lastRaw=raw;
+      const end=Math.min(this.warmPos+2.5,(this.dur||1e6)-0.3);
+      if(!(this.holdRaw&&now<this.holdRaw)&&(this.state===1||this.state===3)&&(raw>=end||raw<this.warmPos-0.3)){this.p.seekTo(this.warmPos,true);this.holdRaw=now+400}
+      if(this.pending&&now>=this.pending){const cb=this.pendingCb;this.pending=null;this.pendingCb=null;this.play();cb&&cb()}
+      return;
+    }
+    if(this.meas){const m=this.meas;
+      if(Math.abs(raw-m.pos)<=0.05)m.seen=true;
+      else if(m.seen&&raw>m.pos+0.04&&raw<m.pos+3){const ms=(now-m.at)-(raw-m.pos)/this.rate*1000;this.meas=null;if(ms>-150&&ms<1500)measured(Math.max(0,ms))}
+      if(now-m.at>4000)this.meas=null;
+    }
     if(this.holdRaw&&now<this.holdRaw)this.lastRaw=raw; // recién saltamos: YouTube tarda en informar la posición nueva
     else if(raw!==this.lastRaw){
       const pred=this.base+(playing?(now-this.baseAt)/1000*this.rate:0);
@@ -524,13 +566,13 @@ class Deck{
   }
   ui(){
     const q=this.q,m=this.m;
-    this.root.classList.toggle('live',this.isLive());
+    this.root.classList.toggle('live',this.isLive());this.root.classList.toggle('warm',!!this.warm);
     if(!this.vid||!m){q.tt.textContent='Vacía';q.ta.textContent='Cargá un tema';return}
     q.tt.textContent=m.title||this.vid;q.ta.textContent=m.author||'';
     let b='LISTO',cl='ok';
     if(this.err){b='ERROR';cl='err'}else if(this.pending){b='EN EL 1…';cl='wait'}
     else if(this.arming||!this.ready){b='CARGANDO';cl=''}else if(this.isLive()){b='SONANDO';cl='live'}
-    else if(this.state===0){b='TERMINÓ';cl=''}else if(this.armed&&Math.abs(this.est-(m.cue||0))>0.1){b='PAUSA';cl=''}
+    else if(this.state===0&&!this.warm){b='TERMINÓ';cl=''}else if(this.armed&&Math.abs(this.est-(m.cue||0))>0.1){b=this.warm?'PAUSA ⚡':'PAUSA';cl=''}else if(this.warm){b='LISTO ⚡';cl='ok'}
     q.badge.textContent=b;q.badge.className='badge '+cl;
     q.vcover.className='vcover'+(this.err?' err':(this.vid&&!this.arming?' hide':''));
     q.vcover.textContent=this.err||(this.arming?'Precargando…':'');
@@ -549,6 +591,11 @@ class Deck{
   }
 }
 
+function measured(ms){
+  cfg.latMeas=cfg.latMeas==null?ms:cfg.latMeas*0.7+ms*0.3;
+  if(cfg.autoLat)cfg.lat=Math.min(400,Math.max(0,Math.round(cfg.latMeas/10)*10));
+  saveCfg();syncCfgUI();
+}
 /* ---------- mezcladora ---------- */
 const mixer={x:0,dirty:true,anim:null,ph:0};
 function gains(x){
@@ -669,11 +716,13 @@ $('#bTemas').onclick=()=>$('#crate').scrollIntoView({behavior:'smooth'});
 $('#bFull').onclick=()=>{try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}catch(e){}};
 function syncCfgUI(){
   $('#cMaster').value=cfg.master;$('#mvTxt').textContent=cfg.master+'%';$('#cCurve').value=cfg.curve;
-  $('#cLat').value=cfg.lat;$('#latTxt').textContent=cfg.lat+' ms';$('#cStop').checked=cfg.stopOut;$('#cWake').checked=cfg.wake;$('#bars').value=cfg.bars;
+  $('#cLat').value=cfg.lat;$('#latTxt').textContent=cfg.lat+' ms';$('#cStop').checked=cfg.stopOut;$('#cAuto').checked=cfg.autoLat;$('#cWarm').checked=cfg.warm;$('#measTxt').textContent=cfg.latMeas!=null?`Medido en este aparato: YouTube tarda ~${Math.round(cfg.latMeas)} ms en sonar.`:'Todavía no medí cuánto tarda (se mide solo al dar play).';$('#cWake').checked=cfg.wake;$('#bars').value=cfg.bars;
 }
 $('#cMaster').oninput=e=>{cfg.master=+e.target.value;saveCfg();syncCfgUI();mixer.dirty=true};
 $('#cCurve').onchange=e=>{cfg.curve=e.target.value;saveCfg();mixer.dirty=true};
 $('#cLat').oninput=e=>{cfg.lat=+e.target.value;saveCfg();syncCfgUI()};
+$('#cAuto').onchange=e=>{cfg.autoLat=e.target.checked;saveCfg()};
+$('#cWarm').onchange=e=>{cfg.warm=e.target.checked;saveCfg();toast(cfg.warm?'Arranque en caliente: se aplica al próximo CUE o carga':'Arranque en caliente apagado')};
 $('#cStop').onchange=e=>{cfg.stopOut=e.target.checked;saveCfg()};
 $('#cWake').onchange=e=>{cfg.wake=e.target.checked;saveCfg();if(cfg.wake)wake();else if(wakeLock){wakeLock.release().catch(()=>{});wakeLock=null}};
 $('#bars').onchange=e=>{cfg.bars=+e.target.value;saveCfg()};
@@ -681,7 +730,7 @@ $('#bars').onchange=e=>{cfg.bars=+e.target.value;saveCfg()};
 /* ---------- pantalla prendida ---------- */
 let wakeLock=null;
 async function wake(){if(!cfg.wake||wakeLock||!('wakeLock' in navigator))return;try{wakeLock=await navigator.wakeLock.request('screen');wakeLock.addEventListener('release',()=>{wakeLock=null})}catch(e){}}
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&(A.isLive()||B.isLive()))wake()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible')return;if(A.isLive()||B.isLive())wake();[A,B].forEach(d=>{if(d.warm&&d.state===2){d.warmTries=0;d.p.playVideo()}})});
 
 /* ---------- crossfader ---------- */
 $('#xf').oninput=e=>{mixer.anim=null;$('#trans').classList.remove('run');$('#trans').textContent='⇄ TRANSICIÓN';mixer.x=e.target.value/1000;mixer.dirty=true};
