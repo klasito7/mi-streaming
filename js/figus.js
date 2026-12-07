@@ -572,7 +572,7 @@ const Figus = (() => {
           <div>🔮 <b>Prode</b>: ${ECO.prodeWin} por acertar el ganador, ${ECO.prodeExact} el resultado exacto, +${ECO.prodeScorer} por goleador. Vélez ×2</div>
           <div>🐶 <b>Paseo de Vaca</b>: 1 sobre de Vaca por paseo · 💙 <b>Día de Vélez</b>: 1 sobre de Vélez de regalo</div>
           <div>🗺️ <b>Lifebgood</b>: lo que encontrás caminando (bolsas, cofres y sobres) y los paseos de Vaca que anotás ahí (hasta ${ECO.lbCap} vaccoins por día)</div>
-          <div>🌀 <b>Espiral</b> (Jugar): 5 por cada estrella nueva, 20 por jefe derrotado, 15 por el desafío del día (los juegos suman hasta ${ECO.gameCap} por día)</div></div>`;
+          <div>🌀 <b>Espiral</b> (Jugar): 5 por cada estrella nueva, 20 por jefe derrotado, 15 por el desafío del día · 🏰 <b>Torrevs</b>: 5 por cada estrella nueva (los juegos suman hasta ${ECO.gameCap} por día)</div></div>`;
     } else if (view.tab === 'albumes') {
       body = `<div class="fgalbs">${A.map(albumTile).join('')}<button class="fgalb fgnew" data-new>＋ Nuevo álbum</button></div>`;
     } else if (view.tab === 'kiosco') {
