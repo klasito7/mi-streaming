@@ -70,6 +70,7 @@ const Calendario = (() => {
     v.innerHTML = `
       <div class="subbar">
         <div class="tabs"><button data-v="hoy" class="${view === 'hoy' ? 'on' : ''}">Hoy</button><button data-v="semana" class="${view === 'semana' ? 'on' : ''}">Semana</button><button data-v="todos" class="${view === 'todos' ? 'on' : ''}">Mis programas</button></div>
+        <button id="pGcal" title="Tus programas en Google Calendar (se actualiza solo)">📅 Google Calendar</button>
         <button class="pri" id="pAdd">＋ Programa</button>
       </div>
       ${view === 'hoy' ? `
@@ -90,6 +91,14 @@ const Calendario = (() => {
 
   function bind(v) {
     $('pAdd').onclick = () => open(null);
+    if ($('pGcal')) $('pGcal').onclick = async () => {
+      if (!db.sync || !db.sync.token) { toast('<b>📅 Falta la sincronización</b><small>Conectá la sincronización en ⚙ Ajustes y volvé a tocar.</small>', { ms:5000 }); return; }
+      await push();                                  // sube la última versión del calendario
+      const u = icsUrl(); if (!u) { toast('📅 No pude armar el link todavía. Probá de nuevo en un rato.', { ms:4000 }); return; }
+      try { db.gcalAdded = Date.now(); saveLocal(); } catch {}
+      window.open('https://calendar.google.com/calendar/render?cid=' + encodeURIComponent(u.replace(/^https:/, 'webcal:')), '_blank', 'noopener');
+      toast('<b>📅 Tocá “Agregar” en Google Calendar</b><small>Una sola vez. Después cada programa que cargues o cambies en FUNVS aparece solo (Google tarda unas horas en refrescar).</small>', { ms:8000 });
+    };
     v.querySelector('.tabs')?.addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (b) { view = b.dataset.v; render(); } });
     v.onclick = e => {
       const ed = e.target.closest('[data-edit]'); if (ed) return open(db.programs.find(p => p.id === ed.dataset.edit));

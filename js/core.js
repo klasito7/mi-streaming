@@ -165,8 +165,10 @@ async function pull(firstTime = false) {
     let g;
     try { g = await gh('/gists/' + db.sync.gistId); }
     catch (e) { if (e.status === 404) { db.sync.gistId = null; saveLocal(); return pull(true); } throw e; }
+    if (g.owner && g.owner.login && db.sync.owner !== g.owner.login) { db.sync.owner = g.owner.login; saveLocal(); }
     const f = g.files[SYNC_FILE];
     if (!f) { await push(); return; }
+    if (!g.files[ICS_FILE] && db.programs && db.programs.length) schedulePush();   // primera vez: sube el calendario
     const r = JSON.parse(f.truncated ? await (await fetch(f.raw_url)).text() : f.content);
     if (firstTime) {
       mergeInto(r); if (r.refresh) db.refresh = r.refresh;
@@ -183,12 +185,40 @@ async function pull(firstTime = false) {
     syncDone();
   } catch (e) { syncFail(e); }
 }
+// 🗓️ Tus programas como calendario (.ics) dentro del mismo Gist privado: Google Calendar lo lee y se actualiza solo
+const ICS_FILE = 'funvs-programas.ics';
+function programsIcs() {
+  const pad = n => String(n).padStart(2, '0'), BY = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'];
+  const tx = t => String(t || '').replace(/\\/g, '\\\\').replace(/[,;]/g, m => '\\' + m).replace(/\r?\n/g, '\\n');
+  const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//FUNVS//Programas//ES', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH',
+    'X-WR-CALNAME:FUNVS · Mis programas', 'X-WR-TIMEZONE:America/Argentina/Buenos_Aires', 'REFRESH-INTERVAL;VALUE=DURATION:PT6H',
+    'BEGIN:VTIMEZONE', 'TZID:America/Argentina/Buenos_Aires', 'BEGIN:STANDARD', 'DTSTART:19700101T000000', 'TZOFFSETFROM:-0300', 'TZOFFSETTO:-0300', 'TZNAME:-03', 'END:STANDARD', 'END:VTIMEZONE'];
+  const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
+  for (const p of db.programs || []) {
+    if (!p || !p.time || !(p.days || []).length) continue;
+    const [h, m] = p.time.split(':').map(Number), d0 = Math.min(...p.days), dur = +p.dur || 60;
+    const end = h * 60 + m + dur, c = (db.chans || []).find(x => x.uid === p.chan);
+    // semana de referencia: domingo 4/1/2026 + día
+    const dt = (mm, extra) => { const dd = new Date(Date.UTC(2026, 0, 4 + d0 + extra)); return `${dd.getUTCFullYear()}${pad(dd.getUTCMonth() + 1)}${pad(dd.getUTCDate())}T${pad(Math.floor(mm / 60) % 24)}${pad(mm % 60)}00`; };
+    L.push('BEGIN:VEVENT', `UID:${p.id}@funvs`, `DTSTAMP:${stamp}`,
+      `DTSTART;TZID=America/Argentina/Buenos_Aires:${dt(h * 60 + m, 0)}`, `DTEND;TZID=America/Argentina/Buenos_Aires:${dt(end, Math.floor(end / 1440))}`,
+      `RRULE:FREQ=WEEKLY;BYDAY=${[...p.days].sort().map(d => BY[d]).join(',')}`,
+      `SUMMARY:${tx('📺 ' + p.name)}`, `DESCRIPTION:${tx([c ? 'Canal: ' + c.name : '', p.notes || '', ...(p.links || []), 'Ver en FUNVS: https://klasito7.github.io/mi-streaming/'].filter(Boolean).join('\n'))}`,
+      'URL:https://klasito7.github.io/mi-streaming/',
+      'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${tx(p.name)}`, 'TRIGGER:-PT10M', 'END:VALARM', 'END:VEVENT');
+  }
+  L.push('END:VCALENDAR');
+  return L.join('\r\n') + '\r\n';
+}
+// link fijo al .ics (sin número de versión, así siempre trae el último)
+const icsUrl = () => db.sync && db.sync.gistId && db.sync.owner ? `https://gist.githubusercontent.com/${db.sync.owner}/${db.sync.gistId}/raw/${ICS_FILE}` : '';
 async function push() {
   if (!db.sync.token) return;
   clearTimeout(pushTimer); pushTimer = null;
   try {
     if (!db.sync.gistId) { await pull(); return; }
-    await gh('/gists/' + db.sync.gistId, { method:'PATCH', body:JSON.stringify({ files:{ [SYNC_FILE]:{ content:payload() } } }) });
+    const g = await gh('/gists/' + db.sync.gistId, { method:'PATCH', body:JSON.stringify({ files:{ [SYNC_FILE]:{ content:payload() }, [ICS_FILE]:{ content:programsIcs() } } }) });
+    if (g && g.owner && g.owner.login && db.sync.owner !== g.owner.login) { db.sync.owner = g.owner.login; saveLocal(); }
     syncDone();
   } catch (e) { syncFail(e); }
 }
