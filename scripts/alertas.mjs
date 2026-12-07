@@ -11,10 +11,10 @@ const getT = async u => { try { const r = await fetch(u); return r.ok ? await r.
 const raw = f => `https://raw.githubusercontent.com/${repo}/datos/${f}?t=${Date.now()}`;
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
-const db = await readDb();
-const tg = db?.tg || {}, token = process.env.TELEGRAM_TOKEN || tg.token, chat = tg.chat;
+let db = await readDb();
+let tg = db?.tg || {}; const token = process.env.TELEGRAM_TOKEN || tg.token, chat = tg.chat;
 if (!token || !chat) { console.log('Telegram: falta configurar el bot en FUNVS (o el secreto GIST_ID). Nada que hacer.'); try { await readFile(stFile); } catch { await writeFile(stFile, '{}'); } process.exit(0); }
-const on = tg.on || {};
+let on = tg.on || {};
 
 let st = {}; try { st = JSON.parse(await readFile(stFile, 'utf8')); } catch {}
 st.sent = st.sent || {}; st.games = st.games || {}; st.live = st.live || {};
@@ -86,18 +86,29 @@ async function futbol() {
 /* ---------- 🔴 canales elegidos ---------- */
 async function canales() {
   if (!on.canales) return;
-  const chans = (db.chans || []).filter(c => (tg.chans || []).includes(c.uid));
+  // los de la campanita + (solo, sin tocar nada) los canales de los programas del Calendario
+  const progOf = uid => (db.programs || []).filter(p => p.chan === uid);
+  const chans = (db.chans || []).filter(c => (tg.chans || []).includes(c.uid) || progOf(c.uid).length);
+  const dow = new Date(ar().ymd + 'T12:00:00Z').getUTCDay();
+  const head = c => { const p = progOf(c.uid).find(p => (p.days || []).includes(dow)); return p ? `📺 <b>${esc(p.name)}</b> arrancó · ${esc(c.name)}` : `🔴 <b>${esc(c.name)}</b> está en vivo`; };
   const ids = [], owner = {};
   for (const c of chans.filter(c => c.platform === 'youtube' && c.ref.channelId)) {
     const xml = await getT('https://www.youtube.com/feeds/videos.xml?channel_id=' + c.ref.channelId);
     for (const m of [...xml.matchAll(/<yt:videoId>([^<]+)<\/yt:videoId>/g)].slice(0, 4)) { ids.push(m[1]); owner[m[1]] = c; }
+  }
+  if (ids.length && !db.key) {                       // sin clave de YouTube: mira la página /live del canal
+    for (const c of chans.filter(c => c.platform === 'youtube' && c.ref.channelId)) {
+      const h = await getT('https://www.youtube.com/channel/' + c.ref.channelId + '/live');
+      const id = /"isLive":true/.test(h) && (h.match(/<link rel="canonical" href="https:\/\/www\.youtube\.com\/watch\?v=([\w-]{11})/) || [])[1];
+      if (id) await send('yt:' + id, `${head(c)}\nhttps://youtu.be/${id}`);
+    }
   }
   if (ids.length && db.key) {
     for (let i = 0; i < ids.length; i += 50) {
       const j = await getJ(`https://www.googleapis.com/youtube/v3/videos?part=snippet,contentDetails&id=${ids.slice(i, i + 50).join(',')}&key=${db.key}`);
       for (const v of j?.items || []) {
         if (v.snippet.liveBroadcastContent !== 'live' || (v.contentDetails?.duration && v.contentDetails.duration !== 'P0D')) continue;   // estrenos no
-        await send('yt:' + v.id, `🔴 <b>${esc(owner[v.id].name)}</b> está en vivo\n${esc(v.snippet.title)}\nhttps://youtu.be/${v.id}`);
+        await send('yt:' + v.id, `${head(owner[v.id])}\n${esc(v.snippet.title)}\nhttps://youtu.be/${v.id}`);
       }
     }
   }
@@ -106,7 +117,7 @@ async function canales() {
     if (c.platform === 'twitch') { const u = await getT('https://decapi.me/twitch/uptime/' + c.ref.name); live = !!u && !/offline|error|not found/i.test(u); if (live) title = await getT('https://decapi.me/twitch/title/' + c.ref.name); }
     else { const k = await getJ('https://kick.com/api/v2/channels/' + c.ref.name, { headers:{ 'User-Agent':'Mozilla/5.0', Accept:'application/json' } }); live = !!k?.livestream; title = k?.livestream?.session_title || ''; }
     const key = c.platform + ':' + c.ref.name;
-    if (live && !st.live[key]) await send(`${key}:${Date.now()}`, `🔴 <b>${esc(c.name)}</b> está en vivo${title ? '\n' + esc(title) : ''}\nhttps://${c.platform === 'twitch' ? 'twitch.tv' : 'kick.com'}/${c.ref.name}`);
+    if (live && !st.live[key]) await send(`${key}:${Date.now()}`, `${head(c)}${title ? '\n' + esc(title) : ''}\nhttps://${c.platform === 'twitch' ? 'twitch.tv' : 'kick.com'}/${c.ref.name}`);
     st.live[key] = live;
   }
 }
@@ -171,6 +182,19 @@ async function diario() {
 /* ---------- 🔔 Avisame cuando empieza (los que marcaste con 🔔 en FUNVS) ---------- */
 const DOWS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 async function recordatorios() {
+  // 🗓️ programas del Calendario: aviso 10 min antes, sin marcar nada
+  if (on.canales !== false) {
+    const n0 = ar(), now0 = n0.h * 60 + n0.m, d0 = new Date(n0.ymd + 'T12:00:00Z').getUTCDay();
+    for (const p of db.programs || []) {
+      if (!p?.time) continue;
+      for (const add of [0, 1]) {
+        if (!(p.days || []).includes((d0 + add) % 7)) continue;
+        const left = mins(p.time) + add * 1440 - now0;
+        const c = (db.chans || []).find(x => x.uid === p.chan);
+        if (left > 0 && left <= 12) await send(`prog:${p.id}:${n0.ymd}:${p.time}`, `⏰ <b>${esc(p.name)}</b> empieza a las ${p.time}${c ? ' · ' + esc(c.name) : ''}\nhttps://klasito7.github.io/mi-streaming/`, true);
+      }
+    }
+  }
   const recs = db.recs || []; if (!recs.length) return;
   const g1 = recs.some(r => r.k === 'canal') ? await getJ(raw('guia.json')) : null, g2 = recs.some(r => r.k === 'canal') ? await getJ(raw('tvcanales.json')) : null;
   const guia = { canales:[...(g1?.canales || []), ...(g2?.canales || [])] }, radios = recs.some(r => r.k === 'radio') ? await getJ(raw('radios.json')) : null;
@@ -238,9 +262,22 @@ async function barrio() {
 }
 
 /* ---------- vuelta principal ---------- */
-const until = Date.now() + 9 * 60e3;
+// GUARDIA_MIN: la corrida se queda de guardia esos minutos (GitHub larga las programadas cada varias horas,
+// así que una sola corrida larga revisa vivos cada ~2 min y al terminar se relanza sola desde el workflow).
+const guard = Math.max(9, +process.env.GUARDIA_MIN || 9);
+const until = Date.now() + guard * 60e3;
 let hot = await futbol();
 await recordatorios(); await domingo(); await canales(); await motor(); await clasicos(); await actualidad(); await resumenes(); await diario(); await barrio();
-while (hot && !process.env.NO_LOOP && Date.now() + 45e3 < until) { await writeFile(stFile, JSON.stringify(st)); await sleep(45e3); hot = await futbol(); }
+let lastSlow = Date.now();
+while (!process.env.NO_LOOP && (hot || guard > 9)) {
+  const wait = hot ? 45e3 : 120e3;
+  if (Date.now() + wait >= until) break;
+  await writeFile(stFile, JSON.stringify(st)); await sleep(wait);
+  hot = await futbol();
+  if (guard > 9) {
+    await recordatorios(); await canales(); await barrio();
+    if (Date.now() - lastSlow > 10 * 60e3) { lastSlow = Date.now(); const nd = await readDb(); if (nd) { db = nd; tg = db.tg || {}; on = tg.on || {}; } await domingo(); await motor(); await clasicos(); await actualidad(); await resumenes(); await diario(); }
+  }
+}
 await writeFile(stFile, JSON.stringify(st));
 console.log(`Telegram: ${sentCount} aviso(s) enviado(s)${first ? ' (primera corrida: aprendí el estado)' : ''}`);

@@ -1,5 +1,7 @@
 name: telegram
-# Avisos de FUNVS por Telegram. Cada ~10 minutos; durante partidos de tus equipos revisa cada 45 segundos.
+# Avisos de FUNVS por Telegram. GitHub larga las corridas programadas cada varias horas, así que cada corrida
+# se queda ~5 h y media de guardia (vivos y programas cada 2 min, partidos cada 45 s) y al terminar se relanza sola.
+# Las programadas quedan de respaldo por si la cadena se corta.
 on:
   schedule:
     - cron: '*/10 * * * *'
@@ -7,11 +9,15 @@ on:
 concurrency:
   group: telegram
   cancel-in-progress: false
+permissions:
+  contents: read
+  actions: write
 jobs:
   avisos:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 350
     steps:
+      - run: echo "INICIO=$(date +%s)" >> "$GITHUB_ENV"
       - uses: actions/checkout@v4
         with:
           sparse-checkout: scripts
@@ -26,6 +32,7 @@ jobs:
           GIST_ID: ${{ secrets.GIST_ID || vars.GIST_ID }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          GUARDIA_MIN: '330'
         run: node scripts/alertas.mjs /tmp/tg-state.json "$GITHUB_REPOSITORY"
       - name: Guardar estado
         if: always()
@@ -34,3 +41,11 @@ jobs:
         with:
           path: /tmp/tg-state.json
           key: tg-state-${{ github.run_id }}
+      - name: Relevo (lanza la próxima guardia)
+        if: always()
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        # solo si la guardia duró (si Telegram no está configurado termina enseguida y no se relanza en loop)
+        run: |
+          if [ $(( $(date +%s) - INICIO )) -gt 3600 ]; then gh workflow run telegram.yml -R "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME"; else echo "Corrida corta: sin relevo"; fi
