@@ -807,9 +807,21 @@ const SCR=(()=>{
   let ctx=null,node=null,gFade=null,gVol=null,ready=null,sr=48000;
   const sounds=[{n:'AHH'},{n:'FRESH'},{n:'HORN'},{n:'BEAT'}];
   let cur=0,data=null,pos=0,holding=false,target=0,lastAng=0,vol=LS.get('scrVol',0.8),fade=1,dirty=true;
-  const WORK=`class Scr extends AudioWorkletProcessor{constructor(){super();this.b=null;this.p=0;this.t=0;this.c=0;this.port.onmessage=e=>{const d=e.data;if(d.buf){this.b=d.buf;this.p=0;this.t=0}if(d.t!=null)this.t=d.t;if(d.p!=null){this.p=d.p;this.t=d.p}}}
+  // Motor del disco: la mano manda posición + velocidad; el motor sigue la velocidad de forma continua
+  // (entre un movimiento y otro del dedo no frena) y corrige la posición despacito. Así al doblar no se corta.
+  const WORK=`class Scr extends AudioWorkletProcessor{constructor(){super();this.b=null;this.p=0;this.v=0;this.t=0;this.tv=0;this.age=1e9;this.c=0;
+   this.port.onmessage=e=>{const d=e.data;if(d.buf){this.b=d.buf;this.p=this.t=this.v=this.tv=0;this.age=1e9}
+    if(d.t!=null){this.t=d.t;this.tv=d.v||0;this.age=0}
+    if(d.rel){this.tv=0;this.t=this.p;this.age=1e9}}}
   process(i,o){const out=o[0];if(!this.b)return true;const b=this.b,n=b.length-2,ch=out[0];
-   for(let k=0;k<ch.length;k++){let t=this.t;if(t<0)t=0;if(t>n)t=n;this.p+=(t-this.p)*0.006;const j=this.p|0,f=this.p-j;ch[k]=b[j]+(b[j+1]-b[j])*f}
+   const kp=1/(sampleRate*0.015),a=1/(sampleRate*0.0025),stale=sampleRate*0.06;
+   for(let k=0;k<ch.length;k++){
+    if(this.age<stale)this.age++;else this.tv=0;
+    this.t+=this.tv;if(this.t<0)this.t=0;if(this.t>n)this.t=n;
+    let w=this.tv+(this.t-this.p)*kp;if(w>5)w=5;if(w<-5)w=-5;
+    this.v+=(w-this.v)*a;this.p+=this.v;
+    if(this.p<0){this.p=0;this.v=0}if(this.p>n){this.p=n;this.v=0}
+    const j=this.p|0,f=this.p-j;ch[k]=b[j]+(b[j+1]-b[j])*f}
    for(let c=1;c<out.length;c++)out[c].set(ch);
    if(++this.c%6===0)this.port.postMessage(this.p);return true}}
   registerProcessor('scr',Scr);`;
@@ -874,18 +886,31 @@ const SCR=(()=>{
   // ---- disco ----
   const plat=$('#plat'),pc=plat.getContext('2d');
   const spr=()=>sr*SEC_PER_REV/(2*Math.PI); // muestras por radián
-  const ang=e=>{const r=plat.getBoundingClientRect();return Math.atan2(e.clientY-(r.top+r.height/2),e.clientX-(r.left+r.width/2))};
+  let geo=null,lastT=0,vel=0;
+  const geom=()=>{const r=plat.getBoundingClientRect();return{x:r.left+r.width/2,y:r.top+r.height/2,R:r.width/2}};
+  const ang=e=>Math.atan2(e.clientY-geo.y,e.clientX-geo.x);
   plat.addEventListener('pointerdown',async e=>{
     e.preventDefault();plat.setPointerCapture(e.pointerId);
     await init();if(ctx.state!=='running')ctx.resume();if(!data)return;
-    holding=true;lastAng=ang(e);target=pos;
+    geo=geom();holding=true;lastAng=ang(e);lastT=e.timeStamp;vel=0;target=pos;node.port.postMessage({t:target,v:0});
   });
   plat.addEventListener('pointermove',e=>{
     if(!holding||!data)return;
-    const a=ang(e);let d=a-lastAng;if(d>Math.PI)d-=2*Math.PI;if(d<-Math.PI)d+=2*Math.PI;lastAng=a;
-    target=Math.max(0,Math.min(data.length-2,target+d*spr()));node.port.postMessage({t:target});
+    let evs=e.getCoalescedEvents?e.getCoalescedEvents():[];if(!evs.length)evs=[e];
+    const k=spr(),max=data.length-2;
+    for(const ev of evs){
+      const a=ang(ev),dist=Math.hypot(ev.clientX-geo.x,ev.clientY-geo.y);
+      let d=a-lastAng;if(d>Math.PI)d-=2*Math.PI;if(d<-Math.PI)d+=2*Math.PI;lastAng=a;
+      const dt=Math.max(2,ev.timeStamp-lastT)/1000;lastT=ev.timeStamp;
+      if(dist<geo.R*0.15)continue; // cerca del centro el ángulo salta: no cuenta
+      const nt=Math.max(0,Math.min(max,target+d*k));
+      const vi=(nt-target)/dt/sr; // muestras por muestra (1 = velocidad normal)
+      target=nt;vel=vel*0.4+vi*0.6;
+      if(target<=0||target>=max)vel=0;
+    }
+    node.port.postMessage({t:target,v:vel});
   });
-  const up=()=>{holding=false};
+  const up=()=>{if(holding&&node)node.port.postMessage({rel:1});holding=false};
   ['pointerup','pointercancel','lostpointercapture'].forEach(ev=>plat.addEventListener(ev,up));
   function drawPlat(){
     const w=plat.width,c=w/2,R=c-4,a=data?pos/spr():0;
