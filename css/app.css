@@ -2691,3 +2691,28 @@ table.fptab tr.z-note td:first-child, .tbleg .z-note::before { border-left-color
 button.gcal { background:none; border:1px solid #2a3560; border-radius:6px; padding:0 5px; margin-left:6px; font-size:12px; line-height:18px; cursor:pointer; vertical-align:middle; }
 button.gcal:hover, button.gcal:focus-visible { background:#1d4fd8; border-color:#1d4fd8; }
 .fpm button.gcal { margin:0; }
+
+/* ---------- 📅 Agenda deportiva ---------- */
+.aghero { display:flex; gap:14px; align-items:center; padding:14px 16px; border-radius:14px; background:linear-gradient(120deg,#0b1f5c,#1d4fd8 70%,#0b1f5c); color:#fff; margin-bottom:12px; }
+.aghero .agi { font-size:38px; } .aghero h2 { font-family:Oswald, system-ui, sans-serif; font-size:24px; letter-spacing:.5px; text-transform:uppercase; } .aghero p { font-size:13px; opacity:.85; margin-top:2px; }
+.agbox { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:12px 14px; margin-bottom:12px; }
+.agbox > summary { cursor:pointer; list-style:none; } .agbox > summary::-webkit-details-marker { display:none; } .agbox > summary::before { content:'▸ '; color:var(--acc); } .agbox[open] > summary::before { content:'▾ '; }
+.agsm { font-size:12px; margin:6px 0 8px; }
+.agsp h4 { font-size:14px; margin:10px 0 6px; display:flex; align-items:center; gap:6px; }
+.agmini { font-size:11px; padding:2px 8px; border-radius:12px; }
+.agsp .chips button .agn { font-size:10px; opacity:.65; margin-left:5px; }
+.agdias { margin-top:8px; }
+.agnum { display:flex; gap:8px; margin:4px 0 10px; } .agnum input { flex:1; min-width:0; font-size:16px; }
+.agday { font-size:12px; font-weight:700; color:var(--acc); text-transform:uppercase; letter-spacing:.04em; margin:10px 2px 4px; }
+.agrow { display:flex; align-items:center; gap:8px; padding:7px 8px; border-radius:9px; border:1px solid transparent; cursor:pointer; }
+.agrow:hover { background:var(--panel2); } .agrow.pick, .agrow.sel { border-color:var(--acc); background:rgba(79,140,255,.12); } .agrow.el { opacity:.75; }
+.agnr { min-width:28px; height:28px; border-radius:50%; background:#fff; color:#0b1f5c; font-weight:800; font-size:13px; display:flex; align-items:center; justify-content:center; flex:none; }
+.agt { font-variant-numeric:tabular-nums; font-size:13px; color:var(--mut); flex:none; }
+.agic { font-size:18px; flex:none; }
+.agtx { flex:1; min-width:0; display:flex; flex-direction:column; } .agtx b { font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } .agtx small { font-size:11px; color:var(--mut); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.agst { flex:none; font-size:14px; display:flex; gap:3px; } .agst i { font-style:normal; font-size:11px; opacity:.7; }
+.agmio { display:flex; align-items:center; gap:6px; padding:6px 0; border-top:1px solid var(--line); flex-wrap:wrap; } .agmio:first-of-type { border-top:none; }
+.agmio .agnm { flex:1; min-width:0; font-size:14px; } .agmio .agnm small { display:block; font-size:11px; } .agbt { display:flex; gap:6px; margin-left:auto; } .agmio button { padding:5px 10px; font-size:13px; }
+.agwarn { font-size:13px; margin-top:10px; color:var(--soon); }
+.agpaso3 { border-color:var(--acc); }
+@media (max-width:600px) { .agmio .agnm { flex-basis:calc(100% - 90px); } .agbt { width:100%; justify-content:flex-end; } .agt { font-size:12px; } .agnr { min-width:24px; height:24px; font-size:12px; } }

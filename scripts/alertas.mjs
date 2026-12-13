@@ -4,6 +4,7 @@
 // Uso: node scripts/alertas.mjs archivo_estado [usuario/repo]
 import { readFile, writeFile } from 'node:fs/promises';
 import { readDb, norm } from './gist.mjs';
+import { espnFor, SPORTS } from './espn-match.mjs';
 const stFile = process.argv[2] || 'tg-state.json', repo = process.argv[3] || 'klasito7/mi-streaming';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const getJ = async (u, o) => { try { const r = await fetch(u, o); return r.ok ? await r.json() : null; } catch { return null; } };
@@ -51,6 +52,7 @@ async function futbol() {
       const c = ev.competitions?.[0]; if (!c) continue;
       const H = c.competitors.find(x => x.homeAway === 'home'), A = c.competitors.find(x => x.homeAway === 'away');
       if (!H || !A || !(isFav(H.team) || isFav(A.team))) continue;
+      if (agIds().has(ev.id)) continue;                 // marcado en la Agenda: lo avisa agenda() (🔔) o no se avisa (👁️ lo vas a ver, sin spoilers)
       const s = ev.status.type.state, h = +H.score || 0, a = +A.score || 0, start = Date.parse(ev.date);
       const name = `${H.team.shortDisplayName} vs ${A.team.shortDisplayName}`, score = `${esc(H.team.shortDisplayName)} <b>${h}-${a}</b> ${esc(A.team.shortDisplayName)}`;
       const lgName = sb.leagues?.[0]?.name || '';
@@ -80,6 +82,59 @@ async function futbol() {
     }
   }
   for (const [k, g] of Object.entries(st.games)) if (Date.now() - g.t > 2 * 864e5) delete st.games[k];
+  return hot;
+}
+
+/* ---------- 📅 Agenda: partidos elegidos en FUNVS ----------
+   🔔 avisos: arranque, goles, entretiempo, segundo tiempo y final (con datos de ESPN, cada 20 s mientras se juega).
+   👁️ ver en vivo: no se avisa NADA de ese partido (ni goles de tus equipos), para no spoilear. */
+const AG = () => db.agenda || {};
+const agIds = () => new Set([...(AG().notif || []), ...(AG().ver || [])].map(x => x.espn?.id).filter(Boolean));
+const fullName = x => x.home && x.away ? `${x.home} vs ${x.away}` : x.ev || x.comp;
+let agTry = 0;
+async function agenda() {
+  const list = (AG().notif || []).filter(x => Date.parse(x.start) > Date.now() - 5 * 3600e3 && Date.parse(x.start) < Date.now() + 864e5);
+  if (!list.length) return false;
+  // los que todavía no tienen su par en ESPN: los busco (como mucho cada 10 min)
+  const falta = list.filter(x => !x.espn && x.home && x.away && Date.parse(x.start) - Date.now() < 3 * 3600e3);
+  if (falta.length && Date.now() - agTry > 10 * 60e3) { agTry = Date.now(); await espnFor(falta); st.agEspn = st.agEspn || {}; falta.forEach(x => { if (x.espn) st.agEspn[x.id] = x.espn; }); }
+  let hot = false; const boards = {};
+  for (const x of list) {
+    const ic = (SPORTS[x.sport] || ['📅'])[0], start = Date.parse(x.start), espn = x.espn || st.agEspn?.[x.id];
+    if (start - Date.now() < 15 * 60e3 && Date.now() - start < 4 * 3600e3) hot = true;
+    if (!espn) {                                      // sin datos en vivo (tenis, F1, ligas que ESPN no tiene): aviso de arranque por horario
+      if (Date.now() >= start - 60e3 && Date.now() - start < 30 * 60e3) await send('agi:' + x.id, `${ic} <b>Empieza ahora</b> ${esc(fullName(x))}\n${esc(x.comp)}${x.channels?.length ? '\n📺 ' + esc(x.channels.slice(0, 3).join(' · ')) : ''}`, true);
+      continue;
+    }
+    const d = new Date(start - 5 * 3600e3).toISOString().slice(0, 10).replace(/-/g, '');
+    const k = espn.p + d;
+    if (!(k in boards)) boards[k] = await getJ(`https://site.api.espn.com/apis/site/v2/sports/${espn.p}/scoreboard?dates=${d}&limit=300`);
+    const ev = (boards[k]?.events || []).find(e => e.id === espn.id); if (!ev) continue;
+    const c = ev.competitions?.[0]; if (!c) continue;
+    const H = c.competitors.find(z => z.homeAway === 'home') || c.competitors[0], A = c.competitors.find(z => z.homeAway === 'away') || c.competitors[1];
+    const hn = H.team?.shortDisplayName || x.home, an = A.team?.shortDisplayName || x.away;
+    const t = ev.status?.type || {}, s = t.state, h = +H.score || 0, a = +A.score || 0, per = ev.status?.period || 0;
+    const score = `${esc(hn)} <b>${h}-${a}</b> ${esc(an)}`, p = st.ag?.[x.id];
+    if (s === 'in') hot = true;
+    if (p) {
+      if (p.s === 'pre' && s === 'in') await send('ag-ini:' + x.id, `${ic} 🟢 <b>Arrancó</b> ${esc(hn)} vs ${esc(an)}\n${esc(x.comp)}`, true);
+      if (x.sport === 'futbol' && (h !== p.h || a !== p.a) && s !== 'pre') {
+        const side = h > p.h ? H : a > p.a ? A : null;
+        const det = side && (c.details || []).filter(z => z.scoringPlay && z.team?.id === side.team?.id).pop();
+        const who = det?.athletesInvolved?.[0]?.displayName, min = det?.clock?.displayValue;
+        if (side) await send(`ag-gol:${x.id}:${h}-${a}`, `⚽ <b>Gol de ${esc(side.team?.shortDisplayName || '')}</b>${who ? `\n${esc(who)}${min ? ' ' + esc(min) : ''}${det?.penaltyKick ? ' (penal)' : ''}${det?.ownGoal ? ' (en contra)' : ''}` : ''}\n${score}`, true);
+        else await send(`ag-anul:${x.id}:${h}-${a}`, `❌ Gol anulado\n${score}`, true);
+      }
+      if (t.name === 'STATUS_HALFTIME' && p.n !== 'STATUS_HALFTIME') await send('ag-et:' + x.id, `${ic} ⏸️ <b>Entretiempo</b>\n${score}`, true);
+      if (x.sport === 'futbol' && s === 'in' && per === 2 && (p.n === 'STATUS_HALFTIME' || p.per === 1)) await send('ag-2t:' + x.id, `▶️ <b>Arrancó el segundo tiempo</b>\n${score}`, true);
+      if (p.s !== 'post' && s === 'post') {
+        if (/POSTPONED|CANCEL|SUSPEND|ABANDON/.test(t.name || '')) await send('ag-fin:' + x.id, `${ic} ⚠️ <b>${esc(t.description || 'Suspendido')}</b> ${esc(hn)} vs ${esc(an)}`, true);
+        else await send('ag-fin:' + x.id, `${ic} 🏁 <b>Final</b>${/PEN/.test(t.name || '') ? ' (por penales)' : /AET|OT/.test(t.name || '') ? ' (en el alargue)' : ''}\n${score}`, true);
+      }
+    }
+    st.ag = st.ag || {}; st.ag[x.id] = { s, h, a, n:t.name, per, t:Date.now() };
+  }
+  for (const [k, g] of Object.entries(st.ag || {})) if (Date.now() - g.t > 2 * 864e5) delete st.ag[k];
   return hot;
 }
 
@@ -266,17 +321,17 @@ async function barrio() {
 // así que una sola corrida larga revisa vivos cada ~2 min y al terminar se relanza sola desde el workflow).
 const guard = Math.max(9, +process.env.GUARDIA_MIN || 9);
 const until = Date.now() + guard * 60e3;
-let hot = await futbol();
+let agHot = await agenda(), hot = await futbol() || agHot;
 await recordatorios(); await domingo(); await canales(); await motor(); await clasicos(); await actualidad(); await resumenes(); await diario(); await barrio();
 let lastSlow = Date.now();
 while (!process.env.NO_LOOP && (hot || guard > 9)) {
-  const wait = hot ? 45e3 : 120e3;
+  const wait = agHot ? 20e3 : hot ? 45e3 : 120e3;
   if (Date.now() + wait >= until) break;
   await writeFile(stFile, JSON.stringify(st)); await sleep(wait);
-  hot = await futbol();
+  agHot = await agenda(); hot = await futbol() || agHot;
   if (guard > 9) {
     await recordatorios(); await canales(); await barrio();
-    if (Date.now() - lastSlow > 10 * 60e3) { lastSlow = Date.now(); const nd = await readDb(); if (nd) { db = nd; tg = db.tg || {}; on = tg.on || {}; } await domingo(); await motor(); await clasicos(); await actualidad(); await resumenes(); await diario(); }
+    if (Date.now() - lastSlow > (agHot ? 10 : 4) * 60e3) { lastSlow = Date.now(); const nd = await readDb(); if (nd) { db = nd; tg = db.tg || {}; on = tg.on || {}; } await domingo(); await motor(); await clasicos(); await actualidad(); await resumenes(); await diario(); }
   }
 }
 await writeFile(stFile, JSON.stringify(st));

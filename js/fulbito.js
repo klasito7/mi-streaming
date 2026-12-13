@@ -108,6 +108,7 @@ const Fulbito = (() => {
   //    Si no lo elegiste, tampoco aparece su resultado en el grafismo (para no spoilear lo que ves con delay)
   const bell = () => (db.futbol.bell = db.futbol.bell || {});
   const wants = m => { const sc = db.futbol.scope; if (m.id === 'test') return true;
+    if (typeof Agenda !== 'undefined' && Agenda.verIds().has(m.id)) return false;    // 👁️ marcado para ver en vivo en la Agenda: nada de spoilers
     return sc === 'all' || (sc === 'teams' && (isFav(m.h.team) || isFav(m.a.team))) || !!bell()[m.id]; };
   const esVelez = m => [m.h.team, m.a.team].some(t => norm(t.displayName).includes('velez'));
   function goalAlert(m, side) {

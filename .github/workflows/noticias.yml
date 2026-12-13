@@ -122,6 +122,10 @@ jobs:
         continue-on-error: true
         timeout-minutes: 3
         run: node scripts/fetch-tv.mjs /tmp/datos
+      - name: Agenda deportiva (todos los deportes + cruce con ESPN para los avisos)
+        continue-on-error: true
+        timeout-minutes: 6
+        run: node scripts/fetch-agenda.mjs /tmp/datos "$GITHUB_REPOSITORY"
       - name: Automovilismo (F1, MotoGP, NASCAR, TC, TC2000, Top Race)
         continue-on-error: true
         timeout-minutes: 3
