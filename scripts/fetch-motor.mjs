@@ -15,7 +15,9 @@ const rows = h => [...h.matchAll(/<tr[^>]*>([\s\S]*?)<\/tr>/g)].map(([, r]) => [
 const YEAR = new Date().getFullYear();
 const MES = { ene:1, feb:2, mar:3, abr:4, may:5, jun:6, jul:7, ago:8, sep:9, set:9, sept:9, oct:10, nov:11, dic:12 };
 const isoDay = (y, m, d) => `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-const title = s => s.toLowerCase().replace(/(^|[\s-])(\p{L})/gu, (m, a, b) => a + b.toUpperCase());
+const MENORES = new Set(['de', 'del', 'y', 'e', 'en']);   // "La", "El" quedan: suelen ser parte del nombre (La Plata, El Zonda)
+// "OSCAR CABALÉN" DE CÓRDOBA → "Oscar Cabalén" de Córdoba (mayúscula también después de comillas o paréntesis; "de", "del", "y" en minúscula)
+const title = s => s.toLowerCase().replace(/(^|[\s\-"'“(])(\p{L}+)/gu, (m, a, w, i) => a + (i > 0 && MENORES.has(w) ? w : w[0].toUpperCase() + w.slice(1)));
 const nameFix = s => s.includes(',') ? s.split(',').map(x => x.trim()).reverse().map(title).join(' ').replace(/\s*\(M\)/i, '') : s;
 
 /* ---------- Guía de TV (automovilismo y motociclismo) ---------- */

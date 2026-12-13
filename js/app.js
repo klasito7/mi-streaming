@@ -65,7 +65,7 @@ const FUNVSApp = (() => {
     if (playing && (k === 'MediaRewind' || k === 'MediaTrackPrevious' || k === 'ChannelDown')) { e.preventDefault(); Zap.step(-1); return; }
     const dir = DIRS[k]; if (!dir) return;
     const t = document.activeElement, tag = t?.tagName;
-    if (tag === 'TEXTAREA' || tag === 'SELECT' && (dir === 'up' || dir === 'down')) return;
+    if (tag === 'TEXTAREA' || tag === 'SELECT' && (dir === 'up' || dir === 'down') && !tv) return;   // en la tele ▲▼ sigue moviéndose (si no, quedabas atrapado cambiando la opción); OK la abre
     if (tag === 'INPUT' && (dir === 'left' || dir === 'right') && t.value) return;   // mover el cursor dentro del texto
     if (tag === 'INPUT' && t.type === 'range' && (dir === 'left' || dir === 'right')) return;
     document.documentElement.classList.add('dpad');

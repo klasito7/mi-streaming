@@ -159,7 +159,7 @@ const Motor = (() => {
         if (s.dayOnly) {
           const k = id + s.start + 'day';
           if (new Date(t).toDateString() === new Date().toDateString() && new Date().getHours() >= 9 && !fired.has(k)) {
-            fired.add(k); pop(`<span class="g">🏁 Hoy corre el ${esc(n)}</span>${esc(nx.name)}${nx.place && nx.place !== nx.name ? ' · ' + esc(nx.place) : ''}`, id);
+            fired.add(k); pop(`<span class="g">🏁 Hoy corre el ${esc(n)}</span>${esc(nx.name)}${nx.place && nx.place.toLowerCase().replace(/\W/g, '') !== nx.name.toLowerCase().replace(/\W/g, '') ? ' · ' + esc(nx.place) : ''}`, id);
           }
           return;
         }

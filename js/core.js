@@ -366,7 +366,8 @@ function toast(html, { cls = '', ms = 9000, onclick, force } = {}) {
   d.className = 'toast ' + cls; d.innerHTML = html;
   d.onclick = () => { if (onclick) onclick(); d.remove(); };
   $('toasts').appendChild(d);
-  while ($('toasts').children.length > 4) $('toasts').firstChild.remove();
+  const max = Device.mode === 'pc' ? 4 : 2;   // en la tele y el celu, más de 2 carteles juntos tapan media pantalla
+  while ($('toasts').children.length > max) $('toasts').firstChild.remove();
   setTimeout(() => d.remove(), ms);
 }
 // Sonido corto generado (no necesita archivos). El navegador lo habilita después de tu primer toque.

@@ -36,6 +36,10 @@ const Rap = (() => {
   let disc = S.get('rapDisc', 'free'), view = 'feed', comp = 'all', q = '', limit = 60, busy = false;
   let cache = S.get('rapCache', {});
   const saveCache = () => { try { S.set('rapCache', cache); } catch {} };
+  // etiquetas de una fuente (antes era una sola disciplina por fuente: s.disc)
+  const discsOf = src => src.discs?.length ? src.discs : [src.disc || 'free'];
+  // fuente con las dos etiquetas: cada video se clasifica por el título ("escrita", "writing"… → Escritas; si no, Freestyle)
+  const discOfVideo = (src, t) => { const ds = discsOf(src); return ds.length === 1 ? ds[0] : /escrit|writing|written|\bwr\b/i.test(t || '') ? 'escrita' : 'free'; };
   const R = () => { db.rap = db.rap || { sources:[], alias:{}, fixes:{} }; ['sources', 'alias', 'fixes'].forEach(k => { if (!db.rap[k]) db.rap[k] = k === 'sources' ? [] : {}; }); return db.rap; };
 
   /* ---------- Fuentes ---------- */
@@ -108,7 +112,7 @@ const Rap = (() => {
       const compName = src.comp || src.title || '';
       // el detalle sin repetir el nombre de la competencia ("Jornada 3", "Final"…)
       const info = fx ? '' : p.info.replace(/[()]/g, '').split(/\s*[|\-–—•]\s*/).map(x => x.trim()).filter(x => x && !norm(compName).includes(norm(x)) && !norm(x).includes(norm(compName))).join(' · ');
-      battles.push({ v:it.v, title:it.t, date:it.d, th:it.th, comp:compName, disc:src.disc, src:src.id, sides, info });
+      battles.push({ v:it.v, title:it.t, date:it.d, th:it.th, comp:compName, disc:discOfVideo(src, it.t), src:src.id, sides, info });
     }));
     battles.sort((a, b) => Date.parse(b.date) - Date.parse(a.date));
     // nombre que se muestra: la forma más usada (prefiriendo la que no está toda en mayúsculas si empatan)
@@ -129,7 +133,7 @@ const Rap = (() => {
   function render() {
     const v = $('v-rap'); build();
     const mine = battles.filter(b => b.disc === disc);
-    const srcs = R().sources.filter(s => s.disc === disc);
+    const srcs = R().sources.filter(s => discsOf(s).includes(disc));
     const comps = {}; mine.forEach(b => comps[b.comp] = (comps[b.comp] || 0) + 1);
     let body;
     if (!db.key) body = '<div class="empty">Para leer los videos de las competencias hace falta la clave de YouTube (⚙).</div>';
@@ -202,25 +206,53 @@ const Rap = (() => {
   /* ---------- Diálogos: fuentes y corrección ---------- */
   function openSrc() {
     const d = $('dlgRap');
+    let tags = new Set([disc]);   // etiquetas para lo que vas a agregar
+    const tagBtns = (on, attr) => Object.entries(DISC).map(([k, [ic, n]]) => `<button class="${on.includes(k) ? 'on' : ''}" ${attr}="${k}">${ic} ${n}</button>`).join('');
+    const paintTags = () => { $('rsTags').innerHTML = tagBtns([...tags], 'data-nt'); $('rsTags').querySelectorAll('[data-nt]').forEach(b => b.onclick = () => { const k = b.dataset.nt; if (tags.has(k) && tags.size > 1) tags.delete(k); else tags.add(k); paintTags(); }); };
     const paint = () => {
-      $('rsList').innerHTML = R().sources.filter(s => s.disc === $('rsDisc').value).map(s => `<div class="catrow" style="align-items:center">
-        <span style="flex:1;font-size:14px"><b>${esc(s.comp || s.title || '…')}</b><br><span class="mut" style="font-size:12px">${esc(s.title || s.handle || s.ref || '')} · ${(cache[s.id]?.items || []).length} videos${s.err ? ' · ⚠ ' + esc(s.err) : ''}</span></span>
-        <button data-rs="${s.id}" title="Quitar">✕</button></div>`).join('') || '<p>Todavía no hay fuentes en esta disciplina.</p>';
+      const all = R().sources;
+      $('rsList').innerHTML = all.map(s => `<div class="catrow rsrow">
+        <span class="rsnm"><b>${esc(s.comp || s.title || '…')}</b><span class="mut">${esc(s.title && s.title !== s.comp ? s.title : s.handle || s.ref || '')} · ${(cache[s.id]?.items || []).length} videos${s.err ? ' · ⚠ ' + esc(s.err) : ''}</span></span>
+        <span class="chips rstags">${tagBtns(discsOf(s), `data-st="${s.id}" data-k`)}</span>
+        <button data-rs="${s.id}" title="Quitar">✕</button></div>`).join('') || '<p class="mut">Todavía no cargaste fuentes.</p>';
+      $('rsCount').textContent = all.length ? `(${all.length})` : '';
       $('rsList').querySelectorAll('[data-rs]').forEach(b => b.onclick = () => { R().sources = R().sources.filter(s => s.id !== b.dataset.rs); delete cache[b.dataset.rs]; saveCache(); save(); paint(); render(); });
+      // tocar una etiqueta de una fuente la prende o apaga (siempre queda al menos una)
+      $('rsList').querySelectorAll('[data-st]').forEach(b => b.onclick = () => {
+        const src = R().sources.find(x => x.id === b.dataset.st); if (!src) return;
+        const ds = new Set(discsOf(src)), k = b.dataset.k; if (ds.has(k) && ds.size > 1) ds.delete(k); else ds.add(k);
+        src.discs = Object.keys(DISC).filter(x => ds.has(x)); delete src.disc; save(); paint(); render();
+      });
     };
-    $('rsDisc').value = disc; $('rsDisc').onchange = paint; $('rsUrl').value = ''; $('rsComp').value = ''; $('rsMsg').textContent = '';
+    $('rsUrl').value = ''; $('rsMsg').textContent = ''; paintTags();
     $('rsAdd').onclick = async () => {
-      const m = $('rsMsg'), x = parseSrc($('rsUrl').value);
-      if (!x) { m.className = 'msg err'; m.textContent = 'Pegá el link de un canal (youtube.com/@canal) o de una playlist de YouTube.'; return; }
+      const m = $('rsMsg');
       if (!db.key) { m.className = 'msg err'; m.textContent = 'Primero cargá la clave de YouTube en ⚙.'; return; }
-      const src = { id:uid(), disc:$('rsDisc').value, comp:$('rsComp').value.trim(), ...x };
-      m.className = 'msg'; m.textContent = 'Leyendo los videos (puede tardar unos segundos)…';
-      try { await fetchSrc(src, true); } catch (e) { m.className = 'msg err'; m.textContent = e instanceof TypeError ? 'Sin conexión con YouTube.' : e.message; return; }
-      if (!src.comp) src.comp = src.title;
-      R().sources.push(src); saveCache(); save();
-      build(); const n = battles.filter(b => b.src === src.id).length;
-      m.className = 'msg ok'; m.textContent = `Listo: ${(cache[src.id]?.items || []).length} videos, ${n} batallas reconocidas.`;
-      $('rsUrl').value = ''; $('rsComp').value = ''; paint(); disc = src.disc; S.set('rapDisc', disc); render();
+      // un link por renglón (o separados por espacios / comas); opcional: "link | Nombre de la competencia"
+      const lines = $('rsUrl').value.split(/\n|,(?=\s*(?:https?:|www\.|youtube|@))/).map(x => x.trim()).filter(Boolean)
+        .flatMap(l => l.includes('|') ? [l] : l.split(/\s+/));
+      const items = lines.map(l => { const [u, ...n] = l.split('|'); return { raw:l, x:parseSrc(u), comp:n.join('|').trim() }; });
+      const bad = items.filter(it => !it.x), ok = items.filter(it => it.x);
+      if (!ok.length) { m.className = 'msg err'; m.textContent = 'Pegá links de canales (youtube.com/@canal) o de playlists de YouTube, uno por renglón.'; return; }
+      const have = new Set(R().sources.map(s => s.channelId || s.handle?.toLowerCase() || s.ref));
+      let added = 0, rep = 0, fail = [];
+      $('rsAdd').disabled = true;
+      for (const [n, it] of ok.entries()) {
+        const k = it.x.channelId || it.x.handle?.toLowerCase() || it.x.ref;
+        if (have.has(k)) { rep++; continue; }
+        m.className = 'msg'; m.textContent = `Leyendo ${n + 1} de ${ok.length}…`;
+        const src = { id:uid(), discs:Object.keys(DISC).filter(x => tags.has(x)), comp:it.comp, ...it.x };
+        try { await fetchSrc(src, true); } catch (e) { fail.push(`${it.raw.slice(0, 40)}: ${e instanceof TypeError ? 'sin conexión' : e.message}`); continue; }
+        if (R().sources.some(s => s.channelId && s.channelId === src.channelId && src.kind === 'channel')) { rep++; continue; }   // @handle distinto, mismo canal
+        if (!src.comp) src.comp = src.title;
+        R().sources.push(src); have.add(k); added++;
+        saveCache(); save(); paint();
+      }
+      $('rsAdd').disabled = false; build();
+      m.className = 'msg ' + (fail.length || bad.length ? 'err' : 'ok');
+      m.innerHTML = [`Listo: ${added} fuente${added === 1 ? '' : 's'} nueva${added === 1 ? '' : 's'}`, rep ? `${rep} ya estaba${rep === 1 ? '' : 'n'}` : '', bad.length ? `${bad.length} link${bad.length === 1 ? '' : 's'} que no entendí` : '', ...fail.map(esc)].filter(Boolean).join(' · ');
+      if (added) $('rsUrl').value = [...bad.map(b => b.raw)].join('\n');
+      paint(); render();
     };
     paint(); d.showModal();
   }
@@ -235,13 +267,17 @@ const Rap = (() => {
   function init() {
     document.body.insertAdjacentHTML('beforeend', `
       <dialog id="dlgRap"><h3>🎤 Fuentes de Rap Battle</h3>
-        <label>Disciplina</label><select id="rsDisc"><option value="free">🎤 Freestyle</option><option value="escrita">✍️ Escritas</option></select>
-        <div id="rsList" style="margin-top:10px"></div>
-        <label>Link del canal o de una playlist de YouTube</label><input id="rsUrl" placeholder="youtube.com/@canal  ·  youtube.com/playlist?list=…">
-        <label>Nombre de la competencia (opcional)</label><input id="rsComp" placeholder="Ej: FMS Argentina, Red Bull Batalla, God Level…">
-        <p style="margin-top:6px">Si un canal sube varias competencias, podés cargar cada playlist por separado con su nombre.</p>
+        <label>Agregar: pegá todos los links juntos (uno por renglón)</label>
+        <textarea id="rsUrl" rows="4" placeholder="youtube.com/@canal&#10;youtube.com/playlist?list=… | FMS Argentina&#10;@otrocanal"></textarea>
+        <p class="mut" style="font-size:12px;margin:4px 0 0">Canales o playlists de YouTube. Para ponerle nombre a la competencia: <b>link | Nombre</b>.</p>
+        <label>Etiquetas de lo que agregás</label><div class="chips" id="rsTags"></div>
+        <p class="mut" style="font-size:12px;margin:4px 0 0">Si una fuente tiene las dos, cada video va a Escritas si el título dice "escrita"; si no, a Freestyle.</p>
+        <div class="btns" style="margin-top:8px"><span class="sp"></span><button class="pri" id="rsAdd">Agregar todas</button></div>
         <div class="msg" id="rsMsg"></div>
-        <div class="btns"><span class="sp"></span><button data-close>Cerrar</button><button class="pri" id="rsAdd">Agregar fuente</button></div></dialog>
+        <h4 style="margin:14px 0 4px">Tus fuentes <span class="mut" id="rsCount"></span></h4>
+        <p class="mut" style="font-size:12px;margin:0 0 6px">Tocá 🎤 / ✍️ para cambiar cómo se clasifica cada una.</p>
+        <div id="rsList"></div>
+        <div class="btns"><span class="sp"></span><button data-close>Cerrar</button></div></dialog>
       <dialog id="dlgRapFix"><h3>✎ Corregir batalla</h3><p id="rfTitle"></p>
         <label>Competidores (formato “A vs B”, equipos con “&”)</label><input id="rfIn">
         <div class="btns"><button id="rfHide" style="color:#ff7b7b">No es una batalla</button><span class="sp"></span><button data-close>Cancelar</button><button class="pri" id="rfSave">Guardar</button></div></dialog>`);

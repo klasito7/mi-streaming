@@ -2719,3 +2719,9 @@ button.gcal:hover, button.gcal:focus-visible { background:#1d4fd8; border-color:
 .agwarn { font-size:13px; margin-top:10px; color:var(--soon); }
 .agpaso3 { border-color:var(--acc); }
 @media (max-width:600px) { .agmio .agnm { flex-basis:calc(100% - 90px); } .agbt { width:100%; justify-content:flex-end; } .agt { font-size:12px; } .agnr { min-width:24px; height:24px; font-size:12px; } }
+/* 🎤 Rap Battle: fuentes con etiquetas */
+#dlgRap { width:min(620px, 96vw); }
+#dlgRap textarea { width:100%; font-size:14px; resize:vertical; }
+.rsrow { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.rsnm { flex:1; min-width:150px; font-size:14px; display:flex; flex-direction:column; } .rsnm .mut { font-size:12px; }
+.rstags { flex-wrap:nowrap; } .rstags button, #rsTags button { font-size:12px; padding:3px 9px; }

@@ -323,6 +323,19 @@ const guard = Math.max(9, +process.env.GUARDIA_MIN || 9);
 const until = Date.now() + guard * 60e3;
 let agHot = await agenda(), hot = await futbol() || agHot;
 await recordatorios(); await domingo(); await canales(); await motor(); await clasicos(); await actualidad(); await resumenes(); await diario(); await barrio();
+/* ---------- ⏱️ robot de datos al día ----------
+   GitHub corre los "schedule" cuando quiere: el robot de noticias / guía de TV / agenda, pensado cada 30 min, salía 2 veces por día.
+   Esta guardia está prendida casi todo el día: si el robot no corrió en los últimos 30 min, lo largo yo (workflow_dispatch sí se respeta). */
+let lastRobot = 0;
+async function robotDatos() {
+  if (!process.env.GH_TOKEN || Date.now() - lastRobot < 10 * 60e3) return; lastRobot = Date.now();
+  const h = { Authorization:'Bearer ' + process.env.GH_TOKEN, Accept:'application/vnd.github+json', 'X-GitHub-Api-Version':'2022-11-28' };
+  const j = await getJ(`https://api.github.com/repos/${repo}/actions/workflows/noticias.yml/runs?per_page=1`, { headers:h });
+  const r = j?.workflow_runs?.[0]; if (!j) return;
+  if (r && (r.status !== 'completed' || Date.now() - Date.parse(r.created_at) < 30 * 60e3)) return;
+  try { const x = await fetch(`https://api.github.com/repos/${repo}/actions/workflows/noticias.yml/dispatches`, { method:'POST', headers:h, body:JSON.stringify({ ref:'main' }) }); console.log('Robot de datos: lo largo yo', x.status); } catch {}
+}
+
 let lastSlow = Date.now();
 while (!process.env.NO_LOOP && (hot || guard > 9)) {
   const wait = agHot ? 20e3 : hot ? 45e3 : 120e3;
@@ -331,7 +344,7 @@ while (!process.env.NO_LOOP && (hot || guard > 9)) {
   agHot = await agenda(); hot = await futbol() || agHot;
   if (guard > 9) {
     await recordatorios(); await canales(); await barrio();
-    if (Date.now() - lastSlow > (agHot ? 10 : 4) * 60e3) { lastSlow = Date.now(); const nd = await readDb(); if (nd) { db = nd; tg = db.tg || {}; on = tg.on || {}; } await domingo(); await motor(); await clasicos(); await actualidad(); await resumenes(); await diario(); }
+    if (Date.now() - lastSlow > (agHot ? 10 : 4) * 60e3) { lastSlow = Date.now(); const nd = await readDb(); if (nd) { db = nd; tg = db.tg || {}; on = tg.on || {}; } await robotDatos(); await domingo(); await motor(); await clasicos(); await actualidad(); await resumenes(); await diario(); }
   }
 }
 await writeFile(stFile, JSON.stringify(st));
