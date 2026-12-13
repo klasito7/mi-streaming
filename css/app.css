@@ -1390,6 +1390,9 @@ html.dev-pc body.tvlock.tvui.hudon .hud-np { left:20px; }
 html.dev-pc body.tvlock.hudon #player.zaphot .hud-np { left:270px; }
 /* en celu y tele no hay mouse: sin capa, así tocar el video le llega a YouTube (por si el navegador no lo deja arrancar solo) */
 html:not(.dev-pc) .slot .vw.ytclean::after { display:none; }
+/* 📺 Fire Stick: sin recorte ni transform sobre el iframe de YouTube. Con clip-path el WebView de la tele dibujaba una capa negra
+   encima del video (se notaba en los anuncios, que YouTube reproduce en otra capa). Ahí el recorte no hace falta: controls=0 ya oculta la barra. */
+html.dev-tv .slot .vw.ytclean > iframe { position:absolute; left:0; top:0; transform:none; width:100% !important; height:100% !important; clip-path:none; }
 dialog.resdlg { width:min(760px,96vw); max-height:92vh; padding:0; border:0; border-radius:16px; background:#0b1020; color:#fff; }
 dialog.resdlg::backdrop { background:rgba(0,0,0,.7); }
 .resbody { padding:12px; overflow:auto; max-height:calc(92vh - 52px); }

@@ -152,10 +152,11 @@ const Player = (() => {
         const p = new Twitch.Player(div.id, { channel:s.e.id, parent:[HOST], width:'100%', height:'100%', autoplay:true, muted:false });
         s.api = { destroy() { div.innerHTML = ''; } , p };
         p.addEventListener(Twitch.Player.READY, () => { try { p.setVolume(S.get('vol', 1)); } catch {} if (s.audio) setAudioQuality(s, true); else Calidad.applyTwitch(p); });
+        try { p.addEventListener(Twitch.Player.PAUSE, () => bgKeep(s, my, sid, () => p.play())); } catch {}
         p.addEventListener(Twitch.Player.PLAY, () => { snowOff(s, my); try { p.setVolume(S.get('vol', 1)); } catch {} if (!s.mutedByApp) AudioMgr.focus(sid); });
         AudioMgr.register(sid, { mute() { p.setMuted(true); setMutedUI(true); }, unmute() { p.setMuted(false); setMutedUI(false); },
           label:() => s.c.name, live:() => { const x = Canales.status[s.c.uid] || {}; return x.st === 'live' && !x.prem; }, prem:() => !!(Canales.status[s.c.uid] || {}).prem && (Canales.status[s.c.uid] || {}).st === 'live',
-          paused:() => p.isPaused(), toggle:() => p.isPaused() ? p.play() : p.pause(),
+          paused:() => p.isPaused(), toggle:() => { if (p.isPaused()) { s.userPause = false; p.play(); } else { s.userPause = true; p.pause(); } },
           muted:() => p.getMuted(), getVol:() => p.getVolume(), setVol:v => { p.setVolume(v); if (v > 0 && p.getMuted()) AudioMgr.focus(sid); } });
       }).catch(() => { vw.innerHTML = `<iframe src="${s.e.v}" allow="autoplay; fullscreen" allowfullscreen></iframe>`; });
     } else if (s.e.kind === 'youtube') {
@@ -192,6 +193,7 @@ const Player = (() => {
           if (e.data === 0 && !s.c.t247) s.dead = true; if (e.data === 1) s.dead = false;
           if (e.data === 0 && s.c.onEnd) { let last = true; try { const pl = p.getPlaylist?.(); if (pl && p.getPlaylistIndex() < pl.length - 1) last = false; } catch {} if (last) { const f = s.c.onEnd; s.c.onEnd = null; setTimeout(f, 300); } }
           d.classList.toggle('paused', e.data === 2);
+          if (e.data === 2) bgKeep(s, my, sid, () => p.playVideo());   // 📱 saliste con Inicio y YouTube se frenó solo: lo retomo
         }, onError:() => { if (s.e.tryLive) return noLive(); s.dead = true; s.ystAt = Date.now(); } } });
         // sin vivo: al último video del canal (o queda el aviso de YouTube si no conozco ninguno)
         const noLive = () => { if (!s.e.tryLive || s.seq !== my) return; clearTimeout(s.tryT); s.c._noTry = true; const fb = s.e.fallback; s.e = embedOf(s.c); delete s.c._noTry; if (fb || s.e.id) { s.e.tryLive = false; mountVideo(i); try { paintBar(i); } catch {} } };
@@ -229,6 +231,24 @@ const Player = (() => {
       setTimeout(() => AudioMgr.focus(sid), 0);
     }
   }
+  /* 📱 Seguir sonando con FUNVS de fondo (botón Inicio, pantalla apagada) en Chrome del celu y en la app.
+     YouTube y Twitch se pausan solos cuando la página queda oculta: si estaba sonando y no lo pausaste vos, le vuelvo a dar play.
+     En la tele no hace falta (ya tiene su vigilante). */
+  function bgKeep(s, my, sid, play) {
+    if (!document.hidden || s.userPause || !s.bgWas || s.seq !== my || Device.mode === 'tv') return;
+    if (AudioMgr.active && AudioMgr.active !== sid) return;           // solo el que suena (los silenciados del multipantalla, no)
+    s.bgN = (s.bgN || 0) + 1; if (s.bgN > 40) return;                // no pelear para siempre
+    setTimeout(() => { if (document.hidden && !s.userPause && s.seq === my) try { play(); } catch {} }, s.bgN < 4 ? 150 : 1200);
+  }
+  document.addEventListener('visibilitychange', () => {
+    slots.forEach((s, i) => {
+      if (!s) return; const k = AudioMgr.sink('slot' + i);
+      if (document.hidden) { s.bgN = 0; s.bgWas = !!k && k.paused?.() === false && !s.userPause; return; }
+      // volviste: si se frenó mientras no mirabas (y no fuiste vos), sigue
+      if (s.bgWas && !s.userPause && k?.paused?.() && k.toggle) { const was = s.userPause; k.toggle(); s.userPause = was; }
+      s.bgWas = false;
+    });
+  });
   function snowOff(s, my) {
     if (s.seq !== my) return; clearTimeout(s.snowT); s.loading = false;
   }
