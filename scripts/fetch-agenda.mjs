@@ -27,8 +27,9 @@ function parseSport(html, sport) {
     if (/cabeceraCompericion/.test(attrs)) { comp = txt(inner); continue; }
     const hora = inner.match(/<td class="hora[^"]*">([\s\S]*?)<\/td>/); if (!hora || !date) continue;
     const team = cls => { const m = inner.match(new RegExp(`<td class="${cls}[^"]*">([\\s\\S]*?)</td>`)); if (!m) return ''; const t = m[1].match(/<span title="([^"]+)"/); return t ? dec(t[1]).trim() : txt(m[1]); };
-    const c = dec((inner.match(/<label title="([^"]+)"/) || [])[1] || '') || comp;
-    const ev = txt((inner.match(/<span class="eventoUnico">([\s\S]*?)<\/span>/) || [])[1] || '');
+    // la competencia es la del encabezado (MotoGP, Fórmula E, NBA…); la etiqueta de la fila suele ser el evento (G.P. de Catar Carrera)
+    const lab = dec((inner.match(/<label title="([^"]+)"/) || [])[1] || '').trim(), c = comp || lab;
+    const ev = txt((inner.match(/<span class="eventoUnico">([\s\S]*?)<\/span>/) || [])[1] || '') || (lab && lab !== c ? lab : '');
     const channels = [...inner.matchAll(/<li[^>]*title="([^"]+)"/g)].map(m => dec(m[1]).trim());
     const home = team('local'), away = team('visitante');
     if (!(home && away) && !ev) continue;
@@ -36,7 +37,7 @@ function parseSport(html, sport) {
   }
   return out;
 }
-let others = prev?.otrosAt && Date.now() - Date.parse(prev.otrosAt) < 3 * 3600e3 ? (prev.items || []).filter(x => x.sport !== 'futbol') : null, otrosAt = prev?.otrosAt;
+let others = prev?.v === 2 && prev?.otrosAt && Date.now() - Date.parse(prev.otrosAt) < 3 * 3600e3 ? (prev.items || []).filter(x => x.sport !== 'futbol') : null, otrosAt = prev?.otrosAt;
 if (!others) {
   others = []; let ok = 0;
   for (const sp of Object.keys(SPORTS).filter(s => s !== 'futbol')) {
@@ -54,14 +55,14 @@ const futbol = (tv?.matches || []).map(m => ({ sport:'futbol', date:m.date, time
 if (!futbol.length && prev) futbol.push(...(prev.items || []).filter(x => x.sport === 'futbol'));
 
 /* ---------- armar y cruzar con ESPN ---------- */
-const ayer = new Date(Date.now() - 864e5).toISOString().slice(0, 10);
+const ayer = new Date(Date.now() - 864e5).toISOString().slice(0, 10), hasta = new Date(Date.now() + 8 * 864e5).toISOString().slice(0, 10);   // de ayer a 8 días
 const old = new Map((prev?.items || []).map(x => [x.id, x]));
 const items = [];
 for (const x of [...futbol, ...others]) {
-  if (!x.date || x.date < ayer) continue;
+  const dd = x.date || (x.start || '').slice(0, 10); if (!dd || dd < ayer || dd > hasta) continue;
   const id = x.id || hash([x.sport, x.date, x.time, x.comp, x.home, x.away, x.ev].join('|'));
   const it = { id, sport:x.sport, start:x.start || iso(x.date, x.time), comp:x.comp, home:x.home, away:x.away, ev:x.ev, channels:x.channels };
-  const o = old.get(id); if (o?.espn) it.espn = o.espn;
+  const o = prev?.v === 2 && old.get(id); if (o?.espn) it.espn = o.espn;
   items.push(it);
 }
 const sinDato = items.filter(x => !x.espn && x.home && x.away && Date.parse(x.start) > Date.now() - 4 * 3600e3);
@@ -71,6 +72,6 @@ items.sort((a, b) => Date.parse(a.start) - Date.parse(b.start));
 // cobertura: por competencia, cuántos partidos tienen datos en vivo de ESPN
 const cob = {};
 for (const x of items) { const k = x.sport + '|' + x.comp; cob[k] = cob[k] || [0, 0]; cob[k][1]++; if (x.espn) cob[k][0]++; }
-await writeFile(dir + '/agenda.json', JSON.stringify({ updated:new Date().toISOString(), otrosAt, fuente:'futbolenvivoargentina.com + ESPN', items, cobertura:cob }));
+await writeFile(dir + '/agenda.json', JSON.stringify({ v:2, updated:new Date().toISOString(), otrosAt, fuente:'futbolenvivoargentina.com + ESPN', items, cobertura:cob }));
 console.log(`Agenda: ${items.length} eventos (${items.filter(x => x.espn).length} con datos en vivo de ESPN)`);
 for (const [k, [a, b]] of Object.entries(cob).sort((x, y) => y[1][1] - x[1][1])) console.log(`  ${a === b ? '✅' : a ? '🟡' : '❌'} ${k}: ${a}/${b}`);

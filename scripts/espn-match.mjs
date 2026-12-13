@@ -9,7 +9,10 @@ export const SPORTS = {
 
 // competencia (como la escribe futbolenvivoargentina) → ligas de ESPN donde buscar. Lo primero que coincide gana.
 const FUT = [
-  [/reserva|femenin|sub[ -]?\d|juvenil|futsal|playa/i, []],
+  [/reserva|sub[ -]?\d|juvenil|futsal|playa/i, []],
+  [/women'?s super league 2/i, ['eng.w.2']], [/women'?s super league|wsl/i, ['eng.w.1']], [/champions league femenina|women'?s champions/i, ['uefa.wchampions']],
+  [/bundesliga femenina/i, ['ger.w.1']], [/liga f\b|liga femenina espa/i, ['esp.w.1']], [/femenin/i, []],
+  [/ucrania/i, ['ukr.1']], [/escocia|scottish/i, ['sco.1']], [/rusia/i, ['rus.1']],
   [/primera nacional/i, ['arg.2']], [/primera b metro|^primera b\b/i, ['arg.3']], [/primera c\b/i, ['arg.4']],
   [/copa argentina/i, ['arg.copa']], [/supercopa (argentina|internacional)/i, ['arg.supercopa']], [/trofeo de campeones/i, ['arg.trofeo']],
   [/liga profesional|lpf|torneo (apertura|clausura)|copa de la liga( profesional)?$/i, ['arg.1']],
@@ -26,7 +29,7 @@ const FUT = [
   [/dfb|copa de alemania/i, ['ger.dfb_pokal']], [/2\. bundesliga/i, ['ger.2']], [/bundesliga/i, ['ger.1', 'aut.1']],
   [/copa de francia|coupe de france/i, ['fra.coupe_de_france']], [/ligue 1/i, ['fra.1']], [/ligue 2/i, ['fra.2']],
   [/portug/i, ['por.1', 'por.taca.portugal']], [/eredivisie|pa[ií]ses bajos|holanda/i, ['ned.1']], [/b[eé]lgica|pro league/i, ['bel.1']],
-  [/turqu|s[uü]per lig/i, ['tur.1']], [/escocia|scottish/i, ['sco.1']], [/grecia/i, ['gre.1']],
+  [/turc|turqu|s[uü]per lig/i, ['tur.1']], [/knvb|copa de holanda/i, ['ned.cup']], [/national league/i, ['eng.5']], [/league one/i, ['eng.3']], [/league two/i, ['eng.4']], [/3\. liga/i, ['ger.3']], [/j1|jap[oó]n/i, ['jpn.1']], [/australia|a-league/i, ['aus.1']], [/dinamarca|superliga danesa/i, ['den.1']], [/suiza/i, ['sui.1']], [/rusia/i, ['rus.1']], [/escocia|scottish/i, ['sco.1']], [/grecia/i, ['gre.1']],
   [/liga mx|m[eé]xico/i, ['mex.1']], [/mls|leagues cup/i, ['usa.1', 'concacaf.leagues.cup']], [/concacaf/i, ['concacaf.champions']],
   [/saud[ií]|arabia/i, ['ksa.1']], [/uruguay/i, ['uru.1']], [/chile/i, ['chi.1']], [/colombia/i, ['col.1']], [/paraguay/i, ['par.1']],
   [/per[uú]|liga 1\b/i, ['per.1']], [/ecuador/i, ['ecu.1']], [/bolivia/i, ['bol.1']], [/venezuela/i, ['ven.1']]
@@ -35,7 +38,8 @@ const OTROS = {
   baloncesto:[[/wnba/i, ['basketball/wnba']], [/nba/i, ['basketball/nba']], [/ncaa|universitari|college/i, ['basketball/mens-college-basketball']]],
   beisbol:[[/mlb|grandes ligas/i, ['baseball/mlb']]],
   'futbol-americano':[[/nfl/i, ['football/nfl']], [/ncaa|universitari|college/i, ['football/college-football']]],
-  hockey:[[/nhl/i, ['hockey/nhl']]]
+  hockey:[[/nhl/i, ['hockey/nhl']]],
+  mma:[[/ufc/i, ['mma/ufc']]]
 };
 export function ligasFor(sport, comp) {
   if (sport === 'futbol') { const f = FUT.find(([re]) => re.test(comp || '')); return f ? f[1].map(l => 'soccer/' + l) : []; }
