@@ -17,7 +17,8 @@ const MES = { ene:1, feb:2, mar:3, abr:4, may:5, jun:6, jul:7, ago:8, sep:9, set
 const isoDay = (y, m, d) => `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
 const MENORES = new Set(['de', 'del', 'y', 'e', 'en']);   // "La", "El" quedan: suelen ser parte del nombre (La Plata, El Zonda)
 // "OSCAR CABALÉN" DE CÓRDOBA → "Oscar Cabalén" de Córdoba (mayúscula también después de comillas o paréntesis; "de", "del", "y" en minúscula)
-const title = s => s.toLowerCase().replace(/(^|[\s\-"'“(])(\p{L}+)/gu, (m, a, w, i) => a + (i > 0 && MENORES.has(w) ? w : w[0].toUpperCase() + w.slice(1)));
+const title = s => title0(s).replace(/\b(Ii|Iii|Iv|Vi|Vii|Viii|Ix)\b/g, m => m.toUpperCase()).replace(/\((\p{L}{2,3})\)/gu, (m, a) => `(${a.toUpperCase()})`);   // El Zonda (SJ) II
+const title0 = s => s.toLowerCase().replace(/(^|[\s\-"'“(])(\p{L}+)/gu, (m, a, w, i) => a + (i > 0 && MENORES.has(w) ? w : w[0].toUpperCase() + w.slice(1)));
 const nameFix = s => s.includes(',') ? s.split(',').map(x => x.trim()).reverse().map(title).join(' ').replace(/\s*\(M\)/i, '') : s;
 
 /* ---------- Guía de TV (automovilismo y motociclismo) ---------- */
