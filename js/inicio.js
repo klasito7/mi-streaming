@@ -35,8 +35,11 @@ const Inicio = (() => {
     bind(el) { el.querySelectorAll('[data-cl]').forEach(b => b.onclick = () => { const u = Nav.unused(); if (b.dataset.cl === 'hide') Nav.hide(u); if (b.dataset.cl === 'keep') Nav.keep(u); if (b.dataset.cl === 'edit') return Nav.openOrder(); render(); }); } });
 
   let more = false;
+  let rn = [];
   function render() {
     const v = $('v-inicio'); if (!v) return;
+    // 🛟 freno: si algo pide redibujar Ahora más de 6 veces en 2 s (un bloque que se re-pide a sí mismo), se espera
+    const t = Date.now(); rn = rn.filter(x => t - x < 2000); if (rn.length >= 6) return; rn.push(t);
     const ord = [...blocks].sort((a, z) => Franja.order(a.id, a.order) - Franja.order(z.id, z.order));   // 🕰️ según la franja del día
     const now = new Date(), all = ord.map(b => { let h = ''; try { h = b.html(); } catch {} return h ? `<div class="inblk" data-b="${b.id}">${h}</div>` : ''; }).filter(Boolean);
     // las 5 primeras (según la hora del día); el resto, a un toque

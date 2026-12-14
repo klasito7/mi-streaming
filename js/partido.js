@@ -56,8 +56,9 @@ const Partido = (() => {
     efShown = k; S.set('efShown', k);
     Grafismo.notify(`<b>💙 Un día como hoy</b>${e.hito ? `<span>${esc(e.hito.y)}: ${esc(e.hito.t.slice(0, 160))}</span>` : ''}${e.cumples.length ? `<small>🎂 ${e.cumples.map(c => cumpleTxt(c, e.y)).join(' · ')}</small>` : ''}`, { ms:12000, kind:'efem', onclick:() => Nav.go('velez') });
   }
+  let efemAsk = false;
   Inicio.add({ id:'efem', order:75, html() {
-    loadEfem().then(d => { if (d && !$('v-inicio')?.querySelector('[data-b="efem"]') && Nav.current === 'inicio' && efemHoy()) Inicio.render(); });
+    if (!efemAsk) { efemAsk = true; loadEfem().then(d => { if (d && !$('v-inicio')?.querySelector('[data-b="efem"]') && Nav.current === 'inicio' && efemHoy()) Inicio.render(); }); }   // una sola vez (si el bloque quedó en "Ver más" no hay que redibujar en bucle)
     const e = efemHoy(); if (!e) return '';
     return `<h2 class="sec">💙 Un día como hoy</h2><div class="pvefem">${e.hito ? `<p><b>${esc(e.hito.y)}</b> · ${esc(e.hito.t)}</p>` : ''}${e.cumples.length ? `<p>🎂 ${e.cumples.map(c => cumpleTxt(c, e.y)).join(' · ')}</p>` : ''}<small class="mut">Fuente: Wikipedia y Wikidata</small></div>`; } });
 
