@@ -158,7 +158,7 @@ const Motor = (() => {
         const t = Date.parse(s.start);
         if (s.dayOnly) {
           const k = id + s.start + 'day';
-          if (new Date(t).toDateString() === new Date().toDateString() && new Date().getHours() >= 9 && !fired.has(k)) {
+          if (new Date(t).toDateString() === new Date().toDateString() && new Date().getHours() >= 9 && new Date().getHours() < 17 && !fired.has(k)) {   // de noche ya no (la carrera ya pasó)
             fired.add(k); pop(`<span class="g">🏁 Hoy corre el ${esc(n)}</span>${esc(nx.name)}${nx.place && nx.place.toLowerCase().replace(/\W/g, '') !== nx.name.toLowerCase().replace(/\W/g, '') ? ' · ' + esc(nx.place) : ''}`, id);
           }
           return;

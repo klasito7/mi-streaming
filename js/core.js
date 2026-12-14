@@ -46,7 +46,7 @@ const REPO = (() => {
 
 /* ---------- Datos ---------- */
 const DEVICE = S.get('deviceId', null) || (() => { const d = 'd' + Math.random().toString(36).slice(2, 8); S.set('deviceId', d); return d; })();
-const SYNC_KEYS = ['cats', 'chans', 'key', 'refresh', 'radios', 'futbol', 'news', 'velez', 'programs', 'motor', 'music', 'prode', 'moments', 'stats', 'rap', 'oauth', 'boxeo', 'series', 'juegos', 'diario', 'tg', 'servicios', 'nav', 'peliculas', 'retro', 'radEdit', 'radPedido', 'secUse', 'secUseSince', 'resume', 'recs', 'remote', 'flashSeen', 'radGeo', 'geo', 'estGeo', 'resWidgets', 'grillaIcal', 't420m', 'humor', 'ytq', 'ytShare', 'plan', 'tandas', 'vacaFotos', 'grafStyle', 'paseos', 'vaca', 'fechas', 'figusGist', 'vistos', 'notifs', 'nichos', 'frago', 'skin', 'nichosSeed', 'gta6Chans', 'barrio', 'espiral', 'torrevs', 'agenda', 'gustos', 'alminuto'];
+const SYNC_KEYS = ['cats', 'chans', 'key', 'refresh', 'radios', 'futbol', 'news', 'velez', 'programs', 'motor', 'music', 'prode', 'moments', 'stats', 'rap', 'oauth', 'boxeo', 'series', 'juegos', 'diario', 'tg', 'servicios', 'nav', 'peliculas', 'retro', 'radEdit', 'radPedido', 'secUse', 'secUseSince', 'resume', 'recs', 'remote', 'flashSeen', 'radGeo', 'geo', 'estGeo', 'resWidgets', 'grillaIcal', 't420m', 'humor', 'ytq', 'ytShare', 'plan', 'tandas', 'vacaFotos', 'grafStyle', 'paseos', 'vaca', 'fechas', 'figusGist', 'vistos', 'notifs', 'nichos', 'frago', 'skin', 'nichosSeed', 'gta6Chans', 'barrio', 'espiral', 'torrevs', 'agenda', 'gustos', 'alminuto', 'cuentas'];
 // 🔔 qué avisos querés ver (se elige en Ajustes → Notificaciones)
 const NOTIFS = { fulbito:['⚽', 'Goles y resultados de los partidos que elegiste', true], avisos:['🔔', 'Programas, radios y cosas que marcaste con la campanita', true], viaje:['🚆', 'Avisos del viaje (tren y colectivo)', true], efem:['💙', 'Efemérides de Vélez (a las 13)', true], porteno:['🎻', 'Modo porteño: datos de Buenos Aires', true], figus:['🦴', 'Colección: cuando Vaca vuelve del reparto', true], mg:['📍', 'MG News (las noticias de Monte Grande igual quedan en su sección)', false] };
 const notifOn = k => !k || !NOTIFS[k] ? true : ((db.notifs || {})[k] ?? NOTIFS[k][2]);
@@ -304,6 +304,7 @@ function showSync() {
   const t = !db.sync.token ? '' : syncInfo.ok ? '☁ Sincronizado' : syncInfo.ok === false ? '☁ ⚠ ' + niceErr(syncInfo.err) : '☁ Conectando…';
   $('sync').textContent = t;
   $('sync').style.color = syncInfo.ok === false ? '#ffb020' : '';
+  $('sync').classList.toggle('err', syncInfo.ok === false);
   const s = $('syncState');
   if (s) { s.textContent = !db.sync.token ? 'No conectado: cada dispositivo tiene su propia lista.' : t; s.className = 'msg ' + (syncInfo.ok ? 'ok' : syncInfo.ok === false ? 'err' : ''); }
 }
@@ -342,12 +343,17 @@ const DND = (() => {
   const active = () => st.on || inSched();
   function paint() {
     const b = $('btnDnd'); if (!b) return;
-    b.textContent = active() ? '🔕' + (missed.length ? ' ' + missed.length : '') : '🔔';
+    b.textContent = (active() ? '🔕' : '🔔') + (missed.length ? ' ' + missed.length : '');
+    b.dataset.lb = active() ? 'No molestar (activado)' : missed.length ? `Avisos guardados (${missed.length})` : 'No molestar';
     b.title = active() ? 'No molestar activado (tocá para desactivar)' : 'Activar No molestar';
     b.classList.toggle('on', active());
   }
   function toggle() {
     const was = active();
+    if (!was && missed.length) {   // con avisos guardados: el primer toque los muestra
+      const list = missed.slice(-8).map(h => `<div class="dndi">${h}</div>`).join(''); missed = []; paint();
+      return toast(`<b>Avisos guardados</b>${list}`, { cls:'info dndsum', ms:25000, force:true });
+    }
     st.on = !was; if (was && inSched()) st.sched = false;   // si lo apagás a mano dentro del horario, se apaga el horario
     S.set('dnd', st); paint();
     if (was && missed.length) {
@@ -356,7 +362,7 @@ const DND = (() => {
       toast(`<b>Mientras estabas en No molestar</b>${list}`, { cls:'info dndsum', ms:25000, force:true });
     }
   }
-  return { active, toggle, paint, add(h) { missed.push(h); paint(); }, get st() { return st; }, set(v) { st = { ...st, ...v }; S.set('dnd', st); paint(); } };
+  return { active, toggle, paint, add(h) { missed.push(h); if (missed.length > 30) missed.shift(); paint(); }, get st() { return st; }, set(v) { st = { ...st, ...v }; S.set('dnd', st); paint(); } };
 })();
 setInterval(() => DND.paint(), 60e3);
 
@@ -432,8 +438,13 @@ function muted(text) {
   const t = ' ' + norm(text).replace(/[^a-z0-9ñ]+/g, ' ') + ' ';
   return L.some(w => { const k = norm(w).replace(/[^a-z0-9ñ ]+/g, ' ').trim(); return k && t.includes(' ' + k + ' '); });
 }
+let lastInput = 0;
+['pointerdown', 'keydown', 'touchstart'].forEach(ev => addEventListener(ev, () => { lastInput = Date.now(); }, { capture:true, passive:true }));
 function toast(html, { cls = '', ms = 9000, onclick, force } = {}) {
   html = niceErr(html);
+  // 🔔 carteles con criterio: si no lo pediste recién (no tocaste nada en los últimos 4 s) y no es urgente (gol, carrera, vivo, Vélez…),
+  // no sale en pantalla: se guarda en 🔔 para leerlo cuando quieras
+  if (!force && !onclick && Date.now() - lastInput > 4000 && !/goal|race|live|soon|velez|sleep|zapt|box|off|bpwx|dndsum|urgent/.test(cls)) { DND.add(html, true); return; }
   if (!force && /goal|race/.test(cls) && DND.active()) { DND.add(html); return; }   // No molestar: se guarda para después
   // en la Pantalla TV los avisos salen en la barra de abajo (no tapan el video); el cartelito del zapping sigue igual
   if (document.body.classList.contains('tvlock') && !/zapt/.test(cls) && typeof Grafismo !== 'undefined') return Grafismo.barPop(/race/.test(cls) ? '🏁 MOTOR' : /goal/.test(cls) ? '⚽ GOL' : 'FUNVS', html, { cls, ms:Math.min(ms, 12000), onclick });

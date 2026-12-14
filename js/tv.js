@@ -35,6 +35,7 @@ const TV = (() => {
     } catch {}
   }
   function paintWeather() {
+    if (typeof Barra !== 'undefined') return Barra.paint();   // ⏳ ahora la barra la pinta Barra (Monte Grande, pronóstico y cuentas regresivas)
     const el = $('tvWx'); if (!el) return;
     el.innerHTML = weather ? weather.list.map(w => `<span><i>${w.ic}</i>${esc(w.name)} <b>${w.t}°</b></span>`).join('') : '';
     if ($('fWx')) $('fWx').innerHTML = el.innerHTML;
@@ -58,6 +59,7 @@ const TV = (() => {
           <div class="hud-time" id="tvTime"></div>
           <div class="hud-date" id="tvDate"></div>
           <div class="hud-wx" id="tvWx"></div>
+          <div class="hud-cd" id="tvCd"></div>
         </div>
         <div class="hud-br" id="hudBr"></div>
         <div class="hud-ctl" id="tvCtl">
@@ -81,7 +83,7 @@ const TV = (() => {
     document.querySelector('header .top').insertAdjacentHTML('beforeend', '<div class="hlogo" id="hLogo"><img class="pet" src="img/vaca.jpg" alt=""><span class="f">FUN</span><span class="v">VS</span><i></i></div>');
     $('bottom').insertAdjacentHTML('beforeend', `<footer id="tvfoot">
         <div class="fseek" id="fSeek" hidden><span id="fsCur">0:00</span><input type="range" id="fsPos" min="0" max="1000" step="1" value="0" aria-label="Ir a un minuto"><span id="fsDur">0:00</span></div>
-        <div class="fclock"><div class="ftime" id="fTime"></div><div><div class="fdate" id="fDate"></div><div class="fwx" id="fWx"></div></div></div>
+        <div class="fclock"><div class="ftime" id="fTime"></div><div><div class="fdate" id="fDate"></div><div class="fwx" id="fWx"></div></div><div class="fcd" id="fCd"></div></div>
         <div class="fnow" id="fNow"></div>
         <div class="fctl" id="fCtl"><button data-c="prev" title="Anterior">⏮</button><button data-c="back" title="Atrás 10 segundos">⏪</button><button data-c="play" title="Pausa / seguir">❚❚</button><button data-c="fwd" title="Adelante 10 segundos">⏩</button><button data-c="live" class="tolive" title="Volver al vivo">● VIVO</button><button data-c="next" title="Siguiente">⏭</button><button data-c="mute" title="Silenciar">🔊</button>
           <input type="range" data-c="vol" min="0" max="1" step="0.05" title="Volumen"><button data-c="vid" title="Mostrar u ocultar el video">🎬</button><button data-c="star" title="Guardar este momento">⭐</button><button data-c="tv" title="Pantalla TV">📺</button><button data-c="x" title="Cerrar lo que suena">✕</button></div>

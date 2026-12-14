@@ -2770,3 +2770,72 @@ button.gcal:hover, button.gcal:focus-visible { background:#1d4fd8; border-color:
 .fnside { position:absolute; top:20%; bottom:20%; width:18%; z-index:1; } .fnside.l { left:0; } .fnside.r { right:0; }
 html.dev-tv .fnctl, html.dev-tv .fnside { display:none; }
 @media (max-width:600px) and (orientation:portrait) { .fnt { width:auto; min-width:58px; font-size:7px; letter-spacing:.5px; } .fnr { gap:7px; } .fnh { width:40px; } .fnhead { flex-wrap:wrap; } .fntitle { order:3; flex-basis:100%; font-size:22px; } .fnclock { margin-left:auto; } .fnx { -webkit-line-clamp:3; } }
+
+/* ===== Interfaz despejada (dic 2026) ===== */
+#sync:not(.err) { display:none; }                 /* la sincronización solo se ve arriba si falla */
+header .top > #upd { display:none; }
+#btnMore { font-size:20px; line-height:1; padding:4px 12px; position:relative; }
+#btnMore.dot::after { content:''; position:absolute; top:4px; right:5px; width:8px; height:8px; border-radius:50%; background:var(--soon); }
+.moremenu { position:fixed; z-index:60; min-width:230px; background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:6px; box-shadow:0 12px 32px #000a; display:flex; flex-direction:column; gap:2px; }
+.moremenu[hidden] { display:none; }
+.moremenu button { display:flex; align-items:center; gap:10px; width:100%; text-align:left; background:none; border:1px solid transparent; font-size:14px; padding:9px 10px; }
+.moremenu button:hover, .moremenu button:focus-visible { background:var(--panel2); border-color:var(--acc); }
+.moremenu button[data-lb]::after { content:attr(data-lb); color:var(--txt); font-weight:500; }
+.moremenu #btnGraf, .moremenu #btnTv { font-size:0; } .moremenu #btnGraf::before { content:'📡'; font-size:16px; } .moremenu #btnTv::before { content:'📺'; font-size:16px; }
+.moremenu #btnGraf::after, .moremenu #btnTv::after { font-size:14px; }
+.moremenu #btnGraf.on { background:var(--panel2); } .moremenu button.on::after { color:var(--acc); }
+.mmst { font-size:12px; color:var(--mut); padding:4px 10px 6px; border-bottom:1px solid var(--line); margin-bottom:4px; } .mmst:empty { display:none; } .mmst #upd { display:inline; }
+.inmore { display:block; margin:6px auto 18px; border-radius:20px; padding:7px 18px; }
+/* controles de la barra de abajo: aparecen al tocar o mover, y se esconden solos */
+#fCtl { transition:opacity .35s; } body.fidle #fCtl { opacity:0; pointer-events:none; }
+/* ⏳ barra de abajo: clima de Monte Grande, pronóstico rotativo y cuenta regresiva */
+.bxnow, .bxfc { display:flex; align-items:center; gap:7px; white-space:nowrap; }
+.bxnow i, .bxfc i { font-style:normal; } .bxnow b { color:#fff; font-weight:800; } .bxnow small { color:#9fb3e6; font-size:.85em; }
+.bxfc > b { color:#9fc0ff; font-size:.8em; letter-spacing:1px; } .bxfc > span { display:inline-flex; align-items:center; gap:4px; } .bxfc > span + span::before { content:'·'; margin-right:6px; color:#6f7a96; }
+.bxfc small { color:#8fc3ff; }
+#fWx.fc, #tvWx.fc { animation:bxin .5s ease both; } @keyframes bxin { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:none; } }
+.fcd, .hud-cd { display:flex; align-items:center; gap:7px; padding:0 14px; white-space:nowrap; font-size:14px; border-left:1px solid #ffffff22; }
+.fcd:empty, .hud-cd:empty { display:none; } .fcd i, .hud-cd i { font-style:normal; font-size:1.15em; } .fcd b, .hud-cd b { text-transform:uppercase; letter-spacing:.5px; font-size:.85em; } .fcd span, .hud-cd span { color:#ffd27a; font-weight:700; font-variant-numeric:tabular-nums; }
+body.tvlock .hud-wx .bxnow span, body.tvlock .hud-wx .bxfc span { border-left:0; padding:0; display:inline-flex; gap:4px; }
+body.tvlock .hud-wx .bxfc > span + span { padding-left:2px; }
+body.tvlock .hud-cd { font-size:16px; } .hud-clock .hud-cd { background:none; }
+#player:not(.tvmode) .hud-cd { display:none; }
+@media (max-width:600px) { .fcd { font-size:11px; padding:0 6px; gap:4px; } .fcd b { display:none; } .bxnow small { display:none; } .bxnow span { font-size:.9em; } .bxfc > span:nth-child(n+4) { display:none; } }
+
+/* ===== 🌃 Tema "Luz de Neón": negro, trazos de neón azul y rosa ===== */
+html.skin-luz { --bg:#000; --panel:#07060d; --panel2:#0f0c1c; --line:#2a1f45; --txt:#f2eeff; --mut:#9b93c4; --acc:#ff3fd8; --neb:#2ec5ff; --nep:#ff3fd8; }
+html.skin-luz body { background:radial-gradient(80% 60% at 15% 0%, #1a0b2e55, transparent 60%), radial-gradient(70% 50% at 100% 10%, #0b2a4a44, transparent 60%), #000; }
+html.skin-luz header { background:#000; border-bottom:1px solid transparent; border-image:linear-gradient(90deg, #2ec5ff, #b45cff 50%, #ff3fd8) 1; box-shadow:0 1px 18px #ff3fd833; }
+html.skin-luz .top h1 { color:#fff; text-shadow:0 0 4px #ff3fd8, 0 0 12px #ff3fd8aa, 0 0 22px #2ec5ff66; letter-spacing:1px; }
+html.skin-luz .sections button { color:#cfc7ff; } html.skin-luz .sections button.on { color:#fff; border-bottom-color:#2ec5ff; text-shadow:0 0 8px #2ec5ff, 0 0 16px #2ec5ff88; }
+html.skin-luz .subtabs button.on, html.skin-luz .tabs button.on, html.skin-luz .chips button.on { background:transparent; color:#fff; border-color:#ff3fd8; box-shadow:0 0 0 1px #ff3fd8, 0 0 12px #ff3fd866, inset 0 0 10px #ff3fd833; }
+html.skin-luz button.pri { background:linear-gradient(90deg, #2ec5ff, #b45cff 55%, #ff3fd8); border-color:transparent; color:#05030c; font-weight:800; box-shadow:0 0 14px #ff3fd855; }
+html.skin-luz button.on:not(.subtabs button):not(.tabs button):not(.chips button) { background:linear-gradient(90deg, #ff3fd8, #b45cff); border-color:#ff3fd8; color:#fff; }
+html.skin-luz button:hover, html.skin-luz button:focus-visible { border-color:#2ec5ff; box-shadow:0 0 0 1px #2ec5ff, 0 0 14px #2ec5ff66; }
+html.skin-luz input, html.skin-luz select, html.skin-luz textarea { background:#05040b; border-color:#2a1f45; }
+html.skin-luz input:focus, html.skin-luz select:focus, html.skin-luz textarea:focus { border-color:#ff3fd8; box-shadow:0 0 10px #ff3fd844; outline:none; }
+html.skin-luz .card, html.skin-luz .incard, html.skin-luz .box, html.skin-luz .agbox { background:#06050c; border-color:#211a38; }
+html.skin-luz .card:hover, html.skin-luz .card:focus-visible, html.skin-luz .incard:hover { border-color:#2ec5ff; box-shadow:0 0 18px #2ec5ff44, inset 0 0 12px #2ec5ff1a; }
+html.skin-luz h2.sec { color:#fff; text-shadow:0 0 8px #ff3fd8aa; } html.skin-luz h2.sec::first-letter { text-shadow:none; }
+html.skin-luz .cnt { background:#ff3fd8; color:#000; box-shadow:0 0 8px #ff3fd8; }
+html.skin-luz dialog { background:#05040b; border:1px solid #2a1f45; box-shadow:0 0 0 1px #ff3fd833, 0 20px 60px #000, 0 0 40px #b45cff33; }
+html.skin-luz .moremenu { background:#05040b; border-color:#2a1f45; box-shadow:0 0 24px #ff3fd833, 0 12px 32px #000; }
+/* barras de abajo y grafismo */
+html.skin-luz #tvfoot { background:#000; border-top:2px solid #ff3fd8; box-shadow:0 -4px 22px #ff3fd844; }
+html.skin-luz .ftime, html.skin-luz .hud-time, html.skin-luz .tk-time { background:#000; color:#fff; text-shadow:0 0 6px #2ec5ff, 0 0 16px #2ec5ff99; box-shadow:inset 0 0 0 1px #2ec5ff88; }
+html.skin-luz .fdate, html.skin-luz .hud-date { background:transparent; color:#ff9cf0; text-shadow:0 0 8px #ff3fd8aa; }
+html.skin-luz .bxnow b { text-shadow:0 0 8px #2ec5ff; } html.skin-luz .fcd span, html.skin-luz .hud-cd span { color:#ff7ae9; text-shadow:0 0 8px #ff3fd8; }
+html.skin-luz body.tvlock .hud-clock, html.skin-luz .hud-ticker { background:linear-gradient(90deg, #000, #07040f 60%, #000); border-top-color:#ff3fd8; box-shadow:0 -6px 24px #ff3fd844; }
+html.skin-luz .tk-lbl { background:#000; color:#fff; text-shadow:0 0 6px #ff3fd8; box-shadow:inset 0 0 0 1px #ff3fd8; } html.skin-luz .tk-lbl b { color:#2ec5ff; text-shadow:0 0 8px #2ec5ff; }
+html.skin-luz .tk-wx { background:#000; color:#fff; box-shadow:inset 0 0 0 1px #2ec5ff88; }
+html.skin-luz .hud-logo .f, html.skin-luz .hlogo .f { background:#000; color:#fff; text-shadow:0 0 6px #2ec5ff; box-shadow:inset 0 0 0 1px #2ec5ff; }
+html.skin-luz .hud-logo .v, html.skin-luz .hlogo .v { background:#000; color:#ff3fd8; text-shadow:0 0 8px #ff3fd8; box-shadow:inset 0 0 0 1px #ff3fd8; }
+html.skin-luz .hud-tag { background:#000; box-shadow:inset 0 0 0 1px #2ec5ff; } html.skin-luz .hud-tag.live { color:#ff5a8a; box-shadow:inset 0 0 0 1px #ff3fd8; }
+html.skin-luz .aghero, html.skin-luz .fnews { background:radial-gradient(90% 70% at 20% 0%, #1a0b2e, #000 70%); }
+html.skin-luz .fnhead { border-bottom-color:#ff3fd8; } html.skin-luz .fnh { color:#2ec5ff; text-shadow:0 0 6px #2ec5ff88; }
+/* vista previa en el Market */
+.skinprev-luz { background:#000 !important; } .skinprev-luz .mkph { background:#000; border-bottom:1px solid #ff3fd8; } .skinprev-luz .mkph b { color:#fff; text-shadow:0 0 6px #ff3fd8; }
+.skinprev-luz .mkpb span { background:transparent !important; border:1px solid #2ec5ff; box-shadow:0 0 8px #2ec5ff88; } .skinprev-luz .mkpb span:nth-child(2) { border-color:#ff3fd8; box-shadow:0 0 8px #ff3fd888; }
+/* Fire Stick: sin brillos (más liviano) */
+html.skin-luz.tvapp * { text-shadow:none !important; } html.skin-luz.tvapp button, html.skin-luz.tvapp .card, html.skin-luz.tvapp #tvfoot { box-shadow:none !important; }
+html.skin-luz.tvapp button:focus-visible, html.skin-luz.tvapp .card:focus-visible { outline:2px solid #2ec5ff !important; }

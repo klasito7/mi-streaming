@@ -10,16 +10,20 @@ const Skins = (() => {
     neon:{ nm:'Noches de Neón', ic:'🌴', tag:'Especial GTA VI', cost:400, from:'2026-11-19T00:00:00-03:00', until:'2026-12-19T23:59:59-03:00',
       d:'Atardecer de Florida en toda la app: cielo rosa y naranja, palmeras, neón rosa y celeste, botones con brillo de cartel de motel. Edición limitada por el estreno.',
       sw:['#ff4fa3', '#ff9a3c', '#22e6d6', '#5b2a86', '#140a1f'] },
+    // 🌃 tema gratis: noche cerrada, grafiti de luz azul y rosa (aire cyberpunk)
+    luz:{ nm:'Luz de Neón', ic:'🌃', tag:'Tema', cost:0, free:true, from:'2026-01-01T00:00:00-03:00', until:'2099-12-31T23:59:59-03:00',
+      d:'Fondo negro de noche cerrada y trazos de neón azul y rosa, como grafitis de luz sobre una pared de ladrillo. Brillos suaves, aire cyberpunk.',
+      sw:['#000000', '#0b0716', '#2ec5ff', '#ff3fd8', '#b45cff'] },
   };
   const now = () => Date.now();
   const onSale = k => { const s = SKINS[k]; return s && now() >= Date.parse(s.from) && now() <= Date.parse(s.until); };
   const daysLeft = k => Math.max(0, Math.ceil((Date.parse(SKINS[k].until) - now()) / 864e5));
-  const owns = k => { try { return typeof Figus !== 'undefined' && Figus.owns(k); } catch { return false; } };
+  const owns = k => { if (SKINS[k]?.free) return true; try { return typeof Figus !== 'undefined' && Figus.owns(k); } catch { return false; } };
   const cur = () => (db.skin && SKINS[db.skin] && owns(db.skin)) ? db.skin : '';
   function apply() {
     const h = document.documentElement, k = cur();
     Object.keys(SKINS).forEach(x => h.classList.toggle('skin-' + x, x === k));
-    const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = k === 'neon' ? '#2b0f3f' : '#171920';
+    const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = k === 'neon' ? '#2b0f3f' : k === 'luz' ? '#000000' : '#171920';
   }
   function wear(k) { db.skin = k; save(); apply(); }
 

@@ -34,13 +34,17 @@ const Inicio = (() => {
     return `<div class="inclean"><b>🧹 Hace más de un mes que no abrís:</b> ${u.map(id => esc(Nav.label(id))).join(', ')}.<div class="btns"><button class="pri" data-cl="hide">Esconderlas</button><button data-cl="keep">Dejarlas</button><button data-cl="edit">Elegir…</button></div><small class="mut">Se pueden volver a poner cuando quieras desde ✎.</small></div>`; },
     bind(el) { el.querySelectorAll('[data-cl]').forEach(b => b.onclick = () => { const u = Nav.unused(); if (b.dataset.cl === 'hide') Nav.hide(u); if (b.dataset.cl === 'keep') Nav.keep(u); if (b.dataset.cl === 'edit') return Nav.openOrder(); render(); }); } });
 
+  let more = false;
   function render() {
     const v = $('v-inicio'); if (!v) return;
     const ord = [...blocks].sort((a, z) => Franja.order(a.id, a.order) - Franja.order(z.id, z.order));   // 🕰️ según la franja del día
-    const now = new Date(), parts = ord.map(b => { let h = ''; try { h = b.html(); } catch {} return h ? `<div class="inblk" data-b="${b.id}">${h}</div>` : ''; }).join('');
+    const now = new Date(), all = ord.map(b => { let h = ''; try { h = b.html(); } catch {} return h ? `<div class="inblk" data-b="${b.id}">${h}</div>` : ''; }).filter(Boolean);
+    // las 5 primeras (según la hora del día); el resto, a un toque
+    const parts = all.slice(0, more ? 99 : 5).join('') + (all.length > 5 ? `<button class="inmore" id="inMore">${more ? 'Mostrar menos' : `Ver ${all.length - 5} más`}</button>` : '');
     v.innerHTML = `<div class="inhead"><h1>${hola(now.getHours())} ${Franja.now().ic}</h1><span class="mut">${now.toLocaleDateString('es-AR', { weekday:'long', day:'numeric', month:'long' })}</span></div>
       ${parts || '<div class="empty">Todavía no hay nada para mostrar acá: agregá canales, radios o tus equipos y aparece lo que está pasando.</div>'}`;
     blocks.forEach(b => { const el = v.querySelector(`[data-b="${b.id}"]`); if (el && b.bind) try { b.bind(el); } catch {} });
+    if ($('inMore')) $('inMore').onclick = () => { more = !more; render(); };
   }
   setInterval(() => { if (Nav.current === 'inicio' && !document.hidden && !document.activeElement?.closest?.('#v-inicio')) render(); }, 60e3);
   return { render, add };

@@ -38,7 +38,7 @@ const Nav = (() => {
     $('sections').innerHTML = tops().map(id => `<button data-s="${id}" class="${id === current || id === g ? 'on' : ''}">${label(id)}${cnt(id) ? `<span class="cnt">${cnt(id)}</span>` : ''}</button>`).join('');
     $('sections').scrollLeft = sc; HScroll.update($('sections'));
     const st = $('subtabs'), vm = g ? visMembers(g) : [];
-    st.innerHTML = vm.length > 1 ? vm.map(id => `<button data-s="${id}" class="${id === current ? 'on' : ''}">${label(id)}${n[id] ? `<span class="cnt">${n[id]}</span>` : ''}</button>`).join('') : '';
+    st.innerHTML = vm.length > 1 ? vm.map(id => `<button data-s="${id}" class="${id === current ? 'on' : ''}">${label(id).replace(/^[\p{Extended_Pictographic}\uFE0F\u200D\s]+/u, '')}${n[id] ? `<span class="cnt">${n[id]}</span>` : ''}</button>`).join('') : '';
     st.hidden = vm.length < 2;
   }
   /* Secciones que no abriste en 30 días (en ningún aparato): para ofrecerte esconderlas */
@@ -89,6 +89,7 @@ const Nav = (() => {
 function initSettings() {
   $('setDiag').onclick = () => { $('dlgSet').close(); Diag.show(); };
   $('setAlMin').onclick = () => { $('dlgSet').close(); AlMinuto.open(); };
+  $('setCuentas').onclick = () => { $('dlgSet').close(); Barra.open(); };
   $('syncNowBtn').onclick = () => syncNow(true); $('syncRecover').onclick = () => recoverChans();
   $('sync').onclick = () => syncNow(true); $('sync').onkeydown = e => { if (e.key === 'Enter') syncNow(true); };
   document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => b.closest('dialog').close());
@@ -227,7 +228,7 @@ document.addEventListener('visibilitychange', () => {
 
 /* ---------- Arranque ---------- */
 if (location.protocol === 'file:') warn('Estás abriendo el archivo desde la compu: Twitch y algunos datos solo andan con la página publicada (GitHub Pages).');
-Player.build(); TV.build(); Reloj.init(); Dia.init(); Gustos.init();
+Player.build(); TV.build(); Reloj.init(); Dia.init(); Gustos.init(); Barra.init();
   Franja.init(); MG.init(); Buscar.init(); Partido.init(); Grafismo.init(); Tanda.init(); Zap.init(); Teclado.init(); Zocalos.init(); Paseo.init(); Fechas.init(); Figus.init(); Skins.init(); Calidad.init(); Canales.init(); Radio.init(); Fulbito.init(); FutPro.init(); Noticias.init(); Velez.init(); Calendario.init(); Motor.init(); Musica.init(); Prode.init(); Momentos.init(); Stats.init(); Rap.init(); T420.init(); Likes.init(); Boxeo.init(); Series.init(); Peliculas.init(); Juegos.init(); Ver.init(); Diario.init(); Resumenes.init(); Clasicos.init(); Actualidad.init();
 $('btnGuia').onclick = () => { S.set('canView', S.get('canView', 'cards') === 'guia' ? 'cards' : 'guia'); Canales.render(); };
 setInterval(() => { if (Nav.current === 'canales' && S.get('canView', 'cards') === 'guia' && !document.hidden) Canales.render(); }, 60e3);
@@ -235,6 +236,31 @@ $('btnLikeSetup').onclick = () => { $('dlgSet').close(); Likes.openSetup(); };
 $('btnTg').onclick = () => { $('dlgSet').close(); Telegram.open(); };
 $('btnDnd').onclick = () => DND.toggle(); DND.paint();
 initSettings(); Nav.init(); Control.init();
+/* ⋯ Encabezado despejado: arriba quedan 🔎, ⋯ y ⚙. Grafismo, Pantalla TV, No molestar / avisos guardados, control desde el celu
+   y el estado de la sincronización van adentro de ⋯ (si la sincronización falla, el aviso sí se ve arriba). */
+(() => {
+  const top = document.querySelector('header .top'); if (!top || $('btnMore')) return;
+  $('btnSettings').insertAdjacentHTML('beforebegin', '<button id="btnMore" title="Más">⋯</button>');
+  document.body.insertAdjacentHTML('beforeend', '<div id="moreMenu" class="moremenu" hidden><div class="mmst"></div></div>');
+  const m = $('moreMenu');
+  const lb = { btnGraf:'Grafismo FUNVS', btnTv:'Pantalla TV', btnRemote:'Control desde el celu' };
+  ['btnTv', 'btnGraf', 'btnDnd', 'btnRemote'].forEach(id => { const b = $(id); if (!b) return; if (lb[id]) b.dataset.lb = lb[id]; m.appendChild(b); b.addEventListener('click', () => close()); });
+  m.insertAdjacentHTML('beforeend', '<button id="mmSync" data-lb="Sincronizar ahora">☁</button>');
+  $('mmSync').onclick = () => { close(); syncNow(true); };
+  const st = m.querySelector('.mmst'); st.appendChild($('upd'));
+  const open = () => { const r = $('btnMore').getBoundingClientRect(); m.style.top = Math.round(r.bottom + 6) + 'px'; m.style.right = Math.max(8, Math.round(innerWidth - r.right)) + 'px'; m.hidden = false; DND.paint(); m.querySelector('button')?.focus(); };
+  const close = () => { m.hidden = true; };
+  window.MoreMenu = { close, get open() { return !m.hidden; } };
+  $('btnMore').onclick = e => { e.stopPropagation(); m.hidden ? open() : close(); };
+  document.addEventListener('click', e => { if (!m.hidden && !m.contains(e.target) && e.target !== $('btnMore')) close(); });
+  document.addEventListener('keydown', e => { if (!m.hidden && e.key === 'Escape') close(); });
+  // controles de la barra de abajo: se esconden a los 4 s sin tocar nada (y vuelven al tocar, mover el mouse o apretar una tecla)
+  let idleT = null;
+  const wake = () => { document.body.classList.remove('fidle'); clearTimeout(idleT); idleT = setTimeout(function hide() { if (document.querySelector('#fCtl:hover, #fCtl :focus')) { idleT = setTimeout(hide, 2000); return; } document.body.classList.add('fidle'); }, 4000); };
+  ['mousemove', 'pointerdown', 'keydown', 'touchstart'].forEach(ev => addEventListener(ev, wake, { passive:true })); wake();
+  // el ⋯ avisa si hay algo guardado en 🔔 o No molestar
+  setInterval(() => { const d = $('btnDnd'); $('btnMore').classList.toggle('dot', !!d && /\d|🔕/.test(d.textContent)); }, 2000);
+})();
 onChange(() => Nav.badges());
 Nav.go(location.hash.slice(1) || 'inicio');
 showSync(); startTimer(); Canales.refresh();
