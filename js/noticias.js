@@ -15,7 +15,7 @@ const Noticias = (() => {
   }
   const byTopic = id => data && data.items ? data.items.filter(i => i.tp.includes(id)) : [];
   function item(i) {
-    return `<a class="nitem" href="${esc(i.l)}" target="_blank" rel="noopener"><b>${esc(i.t)}</b><span>${esc(i.s || '')} · ${ago(i.d)}</span></a>`;
+    return `<a class="nitem" data-cat="${catOf(i)[1]}" href="${esc(i.l)}" target="_blank" rel="noopener"><b>${esc(i.t)}</b><span>${esc(i.s || '')} · ${ago(i.d)}</span></a>`;
   }
   const list = (items, n) => items.length ? `<div class="news">${items.slice(0, n).map(item).join('')}</div>` : '<div class="empty">No hay noticias para mostrar.</div>';
 
@@ -112,6 +112,20 @@ const Noticias = (() => {
     }
     return out.map(i => { const [ic, lb] = catOf(i); return `<b class="tkc">${ic} ${lb}</b> ${esc(i.t)}${i.s ? ` <small>${esc(i.s)}</small>` : ''}`; });
   }
+  // para FUNVS AL MINUTO adaptable: los titulares agrupados por bloque (VÉLEZ, PAÍS, ECONOMÍA…), con los mismos filtros de siempre
+  function tickerPools(n = 40) {
+    if (!data) return {};
+    const T = db.news.topics.length ? db.news.topics : ['portada'];
+    const pool = (data.items || []).filter(i => (i.tp || []).length && (!db.news.sources.length || db.news.sources.includes(i.s)) && (i.tp || []).some(t => T.includes(t) || t === 'velez'));
+    const by = {}, perSrc = {}; let br = 0, tot = 0;
+    for (const i of pool) {
+      if (tot >= n) break;
+      const bR = /\b(boca|river)\b/i.test(norm(i.t)); if ((perSrc[i.s] || 0) >= 4 || (bR && br >= 1)) continue;
+      perSrc[i.s] = (perSrc[i.s] || 0) + 1; if (bR) br++; tot++;
+      const [ic, lb] = catOf(i); (by[lb] = by[lb] || []).push(`<b class="tkc">${ic} ${lb}</b> ${esc(i.t)}${i.s ? ` <small>${esc(i.s)}</small>` : ''}`);
+    }
+    return by;
+  }
   function init() { onChange(() => { if (Nav.current === 'noticias') render(); }); }
-  return { init, render, load, byTopic, list, headlines, tickerItems, get loaded() { return !!data; } };
+  return { init, render, load, byTopic, list, headlines, tickerItems, tickerPools, get loaded() { return !!data; } };
 })();

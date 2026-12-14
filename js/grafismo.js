@@ -35,7 +35,7 @@ const Grafismo = (() => {
     const x = zq.shift(); if (!x) { zBusy = false; return; } zBusy = true;
     let el = $('barpop'); if (!el) { el = document.createElement('div'); el.id = 'barpop'; document.body.appendChild(el); }
     el.className = (x.opts.cls || '').replace(/\binfo\b/, '');
-    el.innerHTML = `<span class="bp-lbl">${x.lbl}</span><div class="bp-txt">${x.html}</div><b class="bp-time">${hm(Date.now())}</b>`;
+    el.innerHTML = `<span class="bp-lbl">${x.lbl}</span><div class="bp-txt">${x.html}</div><b class="bp-time">${hm(Date.now())}</b>${$('tvWx2')?.innerHTML ? `<b class="tk-wx">${$('tvWx2').innerHTML}</b>` : ''}`;   // hora y temperatura siempre
     let done = false; const off = () => { if (done) return; done = true; clearTimeout(t); document.body.classList.remove('bpon'); setTimeout(nextZ, 700); };
     el.onclick = () => { x.opts.onclick?.(); off(); };
     void el.offsetWidth; document.body.classList.add('bpon');

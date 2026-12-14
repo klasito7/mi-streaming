@@ -6,6 +6,8 @@
 const TV = (() => {
   let seekDrag = false; const mmssF = x => { x = Math.max(0, Math.floor(x || 0)); const h = Math.floor(x / 3600), m = Math.floor(x % 3600 / 60), sx = String(x % 60).padStart(2, '0'); return h ? `${h}:${String(m).padStart(2, '0')}:${sx}` : `${m}:${sx}`; };
   const PLACES = [['Monte Grande', -34.8157, -58.4687], ['CABA', -34.6037, -58.3816]];
+  // dónde estás: miércoles a viernes de 6 a 16 en la oficina (CABA); si no, en casa (Monte Grande)
+  const Wx0 = () => { const d = new Date(), h = d.getHours() + d.getMinutes() / 60, dd = d.getDay(); return dd >= 3 && dd <= 5 && h >= 6.5 && h < 15.5 ? 1 : 0; };
   const DIAS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
   const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
   let weather = S.get('tvWeather', null), on = S.get('tvOn', true), dragging = false, lastNp = '', uiTimer = null, tickerText = '';
@@ -36,6 +38,8 @@ const TV = (() => {
     const el = $('tvWx'); if (!el) return;
     el.innerHTML = weather ? weather.list.map(w => `<span><i>${w.ic}</i>${esc(w.name)} <b>${w.t}°</b></span>`).join('') : '';
     if ($('fWx')) $('fWx').innerHTML = el.innerHTML;
+    // en el zócalo: la temperatura de donde estás ahora (Monte Grande / CABA según el día y la hora), siempre
+    if ($('tvWx2') && weather?.list?.length) { const w = weather.list[Wx0()] || weather.list[0]; $('tvWx2').innerHTML = `<i>${w.ic}</i>${w.t}°`; $('tvWx2').title = weather.list.map(x => `${x.name} ${x.t}°`).join(' · '); }
   }
 
   /* ---------- Armado ---------- */
@@ -69,7 +73,7 @@ const TV = (() => {
           <input type="range" id="tvVol" min="0" max="1" step="0.05" title="Volumen">
           <button id="tvStar" title="Guardar este momento">⭐</button>
         </div>
-        <div class="hud-ticker" id="tvTicker"><span class="tk-lbl">FUNVS <b>AL MINUTO</b></span><div class="tk-wrap"><div class="tk-run" id="tvRun"></div></div><b class="tk-time" id="tvTime2"></b></div>
+        <div class="hud-ticker" id="tvTicker"><span class="tk-lbl">FUNVS <b>AL MINUTO</b></span><div class="tk-wrap"><div class="tk-run" id="tvRun"></div></div><b class="tk-time" id="tvTime2"></b><b class="tk-wx" id="tvWx2"></b></div>
         <button class="hud-exit" id="tvExit">✕ Salir de pantalla TV</button>
       </div>`);
     // en la página: arriba, dentro del encabezado; abajo, una franja propia (como un canal de TV)
@@ -230,8 +234,22 @@ const TV = (() => {
   async function updateTicker() {
     if (!$('player').classList.contains('tvmode')) return;
     if (!Noticias.loaded) { try { await Noticias.load(); } catch {} }
-    const cat = (ic, lb, t) => `<b class="tkc">${ic} ${lb}</b> ${esc(t.replace(/^\S+\s/, ''))}`;
-    const items = [...Fulbito.ticker().map(t => cat('⚽', 'FÚTBOL', t)), ...Motor.ticker().map(t => cat('🏁', 'MOTOR', t)), ...Noticias.tickerItems(18)];
+    // 🧠 FUNVS AL MINUTO adaptable: bloques (Vélez, tu agenda, fútbol, motor, en vivo y noticias por tema) y Gustos decide cuánto de cada uno
+    const tag = (ic, lb, t) => `<b class="tkc">${ic} ${lb}</b> ${t}`;
+    const fut = Fulbito.ticker().map(t => t.replace(/^\S+\s/, ''));
+    const pools = { ...Noticias.tickerPools(40) };
+    const add = (k, arr) => { if (arr.length) pools[k] = [...arr, ...(pools[k] || [])]; };
+    add('VÉLEZ', fut.filter(t => /v[eé]lez/i.test(t)).map(t => tag('💙', 'VÉLEZ', esc(t))));
+    add('FÚTBOL', fut.filter(t => !/v[eé]lez/i.test(t)).map(t => tag('⚽', 'FÚTBOL', esc(t))));
+    add('MOTOR', Motor.ticker().map(t => tag('🏁', 'MOTOR', esc(t.replace(/^\S+\s/, '')))));
+    // tus partidos marcados en la Agenda (hoy y mañana): solo hora y canal, nunca el resultado
+    const ag = typeof Agenda !== 'undefined' ? [...(db.agenda?.ver || []), ...(db.agenda?.notif || [])].filter(x => Date.parse(x.start) > Date.now() - 2 * 3600e3 && Date.parse(x.start) < Date.now() + 36 * 3600e3).sort((a, b) => Date.parse(a.start) - Date.parse(b.start)) : [];
+    const hoy = new Date().toDateString();
+    add('TU AGENDA', ag.slice(0, 5).map(x => tag('📅', 'TU AGENDA', `${new Date(x.start).toDateString() === hoy ? 'HOY' : 'MAÑANA'} ${fmtH(x.start)} · ${esc(x.home && x.away ? x.home + ' vs ' + x.away : x.ev || x.comp)}${x.channels?.length ? ' · 📺 ' + esc(x.channels[0]) : ''}`)));
+    const live = db.chans.filter(c => Canales.status[c.uid]?.st === 'live');
+    if (live.length) add('EN VIVO', [tag('🔴', 'EN VIVO', esc(live.slice(0, 6).map(c => c.name).join(' · ')) + (live.length > 6 ? ` y ${live.length - 6} más` : ''))]);
+    const ctx = { velezHoy:fut.some(t => /v[eé]lez/i.test(t)), motorHoy:(pools.MOTOR || []).length > 0, agendaHoy:ag.some(x => new Date(x.start).toDateString() === hoy) };
+    const items = Gustos.mezclar(pools, ctx);
     const txt = items.length ? items.join('<i>◆</i>') : 'FUNVS · Tu centro de entretenimiento';
     if (txt === tickerText) return;
     tickerText = txt;
@@ -249,9 +267,9 @@ const TV = (() => {
     $('tvTime').textContent = d.toLocaleTimeString('es-AR', { hour:'2-digit', minute:'2-digit', hourCycle:'h23' });
     $('tvDate').textContent = `${DIAS[d.getDay()]} ${d.getDate()} de ${MESES[d.getMonth()]}`;
     $('fTime').textContent = $('tvTime2').textContent = $('tvTime').textContent; $('fDate').textContent = $('tvDate').textContent;
-    // FUNVS AL MINUTO: entra a las y 00 y a las y 30, se queda 10 minutos; el resto del tiempo, hora, día y clima
-    const news = d.getMinutes() % 30 < 10;
-    if (news !== document.body.classList.contains('tknews')) { document.body.classList.toggle('tknews', news); if (news) updateTicker(); }
+    // FUNVS AL MINUTO siempre abajo, con la hora y la temperatura SIEMPRE a la vista (y la fecha, que alterna con la hora cada 10 s)
+    if (!document.body.classList.contains('tknews')) { document.body.classList.add('tknews'); updateTicker(); }
+    $('tvTime2').innerHTML = `${d.getSeconds() % 20 < 16 || !$('tvDate').textContent ? esc($('tvTime').textContent) : `<small>${esc($('tvDate').textContent.toUpperCase())}</small>`}`;
     const id = AudioMgr.active, s = id && AudioMgr.sink(id);
     const name = s && s.label ? s.label() : '';
     let tag = !s ? '' : s.radio ? 'RADIO' : s.music ? 'MÚSICA' : s.prem && s.prem() ? 'ESTRENO' : s.live && s.live() ? 'EN VIVO' : 'AHORA';

@@ -1082,11 +1082,13 @@ body.tvlock.tknews .hud-clock { transform:translateY(110%); }
 .tk-lbl, .tk-lbl b { color:#1238b5; }
 .tk-lbl { background:#fff; font-size:18px; padding:0 18px; }
 .tk-time { display:flex; align-items:center; padding:0 14px; background:linear-gradient(135deg, #2f6bff, #1238b5); font-size:20px; letter-spacing:1px; z-index:1; }
+.tk-time { min-width:86px; justify-content:center; } .tk-time small { font-size:13px; letter-spacing:.5px; }
+.tk-wx { display:flex; align-items:center; gap:5px; padding:0 14px; background:#fff; color:#0b1f5c; text-shadow:none; font-size:20px; z-index:1; } .tk-wx:empty { display:none; } .tk-wx i { font-style:normal; font-size:18px; }
 @media (max-width:600px) {
   body.tvlock .hud-clock, body.tvlock .hud-ticker { height:34px; bottom:0; }
   body.tvlock .hud-time { font-size:18px; padding:0 8px; } body.tvlock .hud-date { font-size:10px; padding:0 18px 0 8px; }
   body.tvlock .hud-wx { font-size:11px; } body.tvlock .hud-wx span { padding:0 6px; gap:3px; } body.tvlock .hud-wx i { font-size:13px; } body.tvlock .hud-wx b { font-size:12px; }
-  .tk-lbl { font-size:12px; padding:0 8px; } .tk-time { font-size:13px; padding:0 8px; }
+  .tk-lbl { font-size:12px; padding:0 8px; } .tk-time { font-size:13px; padding:0 8px; min-width:52px; } .tk-time small { font-size:9px; } .tk-wx { font-size:13px; padding:0 8px; } .tk-wx i { font-size:12px; }
 }
 body.tvlock .hud-wx span { white-space:nowrap; }
 
@@ -1432,7 +1434,7 @@ body.bkon #barpop { transform:translateY(110%); }
 .bp-al { background:#fff; color:#0033a0; font-weight:700; padding:3px 10px; border-radius:6px; } .bp-al.rain { background:#9fc0ff; color:#0b1f5c; }
 .bp-time { display:flex; align-items:center; padding:0 14px; background:#081548; font-size:19px; }
 html.dev-celu #barpop { padding:0 var(--edge, 18px) var(--edgeb, 10px); height:calc(46px + var(--edgeb, 10px)); }
-@media (max-width:600px) { #barpop { height:36px; } .bp-lbl { font-size:12px; padding:0 8px; } .bp-txt { font-size:14px; gap:10px; padding:0 8px; } .bp-time { display:none; } }
+@media (max-width:600px) { #barpop { height:36px; } .bp-lbl { font-size:12px; padding:0 8px; } .bp-txt { font-size:14px; gap:10px; padding:0 8px; } .bp-time { font-size:13px; padding:0 8px; } #barpop .tk-wx { font-size:13px; padding:0 8px; } }
 .hmrow { display:flex; gap:10px; flex-wrap:wrap; }
 .hmb { display:flex; align-items:center; gap:8px; padding:12px 16px; border-radius:14px; font-size:15px; font-weight:600; background:var(--panel2); }
 .hmb span { font-size:24px; }
