@@ -148,6 +148,27 @@ const FNoticias = (() => {
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
     try { wl?.release(); } catch {} wl = null;
   }
+  /* ---------- en Ahora: el mismo tablero, chico, rotando solo ---------- */
+  let mSeq = [], mI = 0;
+  function miniHtml() {
+    if (!mSeq.length || mI >= mSeq.length) { mSeq = plan(); mI = 0; }
+    const s = mSeq[mI] || { t:'FUNVS NOTICIAS', html:'<div class="fnempty">Cargando…</div>' }, d = new Date(), w = wx?.list?.[0]?.cur;
+    const next = []; for (let k = 1; k < Math.min(4, mSeq.length); k++) next.push(mSeq[(mI + k) % mSeq.length].lbl);
+    return `<div class="fnhead"><div class="fnlogo"><img src="img/vaca.jpg" alt=""><span class="f">FUN</span><span class="v">VS</span></div><div class="fntitle">${esc(s.t)}${s.sub ? ` <small>${esc(s.sub)}</small>` : ''}</div>
+        <div class="fnclock"><b>${hhmm(d)}</b><em>${w ? `${ico(w.weather_code, w.is_day)} ${Math.round(w.temperature_2m)}°` : ''}</em></div></div>
+      <div class="fnbody in">${s.html}</div>
+      <div class="fnmfoot"><span>Después: ${next.map(esc).join(' · ')}</span><button data-fnfull>⛶ Pantalla completa</button></div>`;
+  }
+  function trim(el) { const b = el?.querySelector('.fnbody'); if (!b) return; while (b.children.length > 2 && b.scrollHeight > b.clientHeight + 2) b.lastElementChild.remove(); }
+  function miniPaint() { const el = $('fnMini'); if (!el) return; el.innerHTML = miniHtml(); trim(el); el.querySelector('[data-fnfull]').onclick = open; }
+  setInterval(() => { if (Nav.current === 'inicio' && !document.hidden && $('fnMini') && !on) { mI++; miniPaint(); } }, DUR);
+  let mLoad = 0;
+  Inicio.add({ id:'fnews', order:4, html() {
+    if (!Noticias.loaded && Date.now() - mLoad > 60e3) { mLoad = Date.now(); Promise.all([Noticias.load().catch(() => {}), loadWx()]).then(() => { mSeq = []; miniPaint(); }); }
+    else if (!wx) loadWx().then(miniPaint);
+    return `<div class="fnews fnmini" id="fnMini">${miniHtml()}</div>`; },
+    bind(el) { trim(el); el.querySelector('[data-fnfull]').onclick = open; } });
+
   document.addEventListener('visibilitychange', async () => { if (on && !document.hidden) try { wl = await navigator.wakeLock?.request('screen'); } catch {} });
   return { open, close, get on() { return on; } };
 })();

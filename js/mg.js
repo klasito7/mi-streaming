@@ -114,10 +114,10 @@ const MG = (() => {
     // ojo: si mg.json no carga (sin conexión), NO volver a dibujar Ahora en seguida (eso hacía un bucle infinito que comía el procesador)
     if (!data) { if (Date.now() - mgTry > 60e3) { mgTry = Date.now(); load().then(d => { if (d && Nav.current === 'inicio') Inicio.render(); }); } return ''; }
     const r = data.trenRoca, rFresh = r?.d && Date.now() - Date.parse(r.d) < 6 * 3600e3 && r.estado === 'mal';
-    const L = data.noticias.slice(0, 3), cortes = data.luz?.ok ? [...(data.luz.media || []), ...(data.luz.baja || []), ...(data.luz.programados || [])] : [];
-    return `<h2 class="sec">📍 MG News <button class="lnk" data-go="mg" style="font-size:12px;margin-left:8px">ver todo →</button></h2>
-      ${rFresh ? `<p class="mgroca mal">⚠️ ${esc(r.t)}</p>` : ''}${cortes.length ? `<p class="mgroca mal">💡 Cortes de luz en ${esc([...new Set(cortes.map(x => x.loc))].join(', '))}</p>` : ''}
-      <div class="news">${L.map(i => `<a class="nitem" href="${esc(i.l)}" target="_blank" rel="noopener"><b>${esc(i.t)}</b><span>${esc(i.s || '')}</span></a>`).join('')}</div>`; },
+    const cortes = data.luz?.ok ? [...(data.luz.media || []), ...(data.luz.baja || []), ...(data.luz.programados || [])] : [];
+    // las noticias de Monte Grande viven en Mi día → MG News; acá solo aparece algo si hay un problema (tren Roca o cortes de luz)
+    if (!rFresh && !cortes.length) return '';
+    return `${rFresh ? `<p class="mgroca mal">⚠️ ${esc(r.t)}</p>` : ''}${cortes.length ? `<p class="mgroca mal">💡 Cortes de luz en ${esc([...new Set(cortes.map(x => x.loc))].join(', '))}</p>` : ''}<button class="lnk" data-go="mg" style="font-size:12px">Ver MG News →</button>`; },
     bind(el) { el.querySelector('[data-go]')?.addEventListener('click', () => Nav.go('mg')); } });
 
   /* 📺 MG NEWS en la barra, a horarios al azar entre las 7 y las 22 */

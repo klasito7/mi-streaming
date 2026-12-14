@@ -2839,3 +2839,14 @@ html.skin-luz .fnhead { border-bottom-color:#ff3fd8; } html.skin-luz .fnh { colo
 /* Fire Stick: sin brillos (más liviano) */
 html.skin-luz.tvapp * { text-shadow:none !important; } html.skin-luz.tvapp button, html.skin-luz.tvapp .card, html.skin-luz.tvapp #tvfoot { box-shadow:none !important; }
 html.skin-luz.tvapp button:focus-visible, html.skin-luz.tvapp .card:focus-visible { outline:2px solid #2ec5ff !important; }
+/* 📺 FUNVS Noticias chiquito, en Ahora */
+.fnews.fnmini { position:relative; inset:auto; z-index:auto; height:clamp(300px, 46vh, 420px); border-radius:14px; padding:14px 18px 10px; margin:4px 0 6px; border:1px solid #1d2a55; overflow:hidden; }
+.fnmini .fnhead { padding-bottom:8px; } .fnmini .fnlogo { font-size:18px; } .fnmini .fntitle { font-size:clamp(18px, 2.2vw, 26px); }
+.fnmini .fnclock { display:flex; gap:10px; } .fnmini .fnclock b { font-size:clamp(18px, 2.2vw, 28px); } .fnmini .fnclock em { font-size:clamp(13px, 1.5vw, 18px); }
+.fnmini .fnr { padding:6px 0; } .fnmini .fnh { font-size:clamp(12px, 1.3vw, 17px); width:clamp(44px, 5vw, 64px); } .fnmini .fnt { font-size:clamp(8px, .8vw, 10px); width:clamp(64px, 7vw, 100px); }
+.fnmini .fnx { font-size:clamp(13px, 1.4vw, 18px); -webkit-line-clamp:1; }
+.fnmini .fnwi { font-size:44px; } .fnmini .fnwnow > b { font-size:52px; } .fnmini .fnwnow div { font-size:18px; } .fnmini .fnwh span, .fnmini .fnwd span { font-size:18px; } .fnmini .fnwh b, .fnmini .fnwd b { font-size:14px; }
+.fnmini .fnwh > div:nth-child(n+6) { display:none; }
+.fnmfoot { display:flex; align-items:center; gap:10px; padding-top:8px; border-top:1px solid #ffffff17; font-size:12px; color:#8f9bc0; } .fnmfoot span { flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; text-transform:uppercase; letter-spacing:.5px; }
+.fnmfoot button { font-size:12px; padding:5px 12px; border-radius:16px; }
+@media (max-width:600px) { .fnews.fnmini { height:360px; padding:12px; } .fnmini .fnhead { flex-wrap:wrap; } .fnmini .fntitle { order:3; flex-basis:100%; } .fnmini .fnclock { margin-left:auto; } .fnmini .fnt { display:none; } .fnmini .fnx { -webkit-line-clamp:2; } }
