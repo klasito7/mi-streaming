@@ -58,7 +58,9 @@ const Radio = (() => {
     const v = $('v-radios');
     if (!v.dataset.built) {
       v.dataset.built = 1;
-      v.innerHTML = `<div id="rPocket"></div>
+      v.innerHTML = `<div class="seg rtabs" id="rTabs" role="tablist"><button data-rt="rep" role="tab">📻 Reproductor</button><button data-rt="fav" role="tab">⭐ Mis radios y buscar</button></div>
+        <div id="rRep"><div id="rPocket" class="pk-stage"></div></div>
+        <div id="rFav">
         <div class="secrow"><h2 class="sec">Mis radios</h2><div class="seg" id="rView"><button data-rv="lista">📻 Radios</button><button data-rv="grilla">🗓 Grilla</button><button id="rMap" title="Tus radios en un globo terráqueo">🌍 Mapa</button><button id="rLink" title="Agregar una radio pegando su link">＋ Con link</button></div></div><div id="rAdd" hidden></div><div id="rMine"></div>
         <h2 class="sec">Buscar radios</h2>
         <form class="rsearch" id="rForm">
@@ -68,7 +70,8 @@ const Radio = (() => {
           <button type="button" id="rTop">Más escuchadas</button>
         </form>
         <div id="rRes"></div>
-        <p class="mut" style="font-size:12px;margin-top:10px">Las radios salen de radio-browser.info, una lista comunitaria y gratuita. Si alguna no suena, probá con otra versión de la misma radio.</p>`;
+        <p class="mut" style="font-size:12px;margin-top:10px">Las radios salen de radio-browser.info, una lista comunitaria y gratuita. Si alguna no suena, probá con otra versión de la misma radio.</p></div>`;
+      $('rTabs').onclick = e => { const b = e.target.closest('[data-rt]'); if (b) { S.set('radTab', b.dataset.rt); render(); } };
       $('rForm').onsubmit = e => { e.preventDefault(); search($('rQ').value.trim()); };
       $('rTop').onclick = () => search('');
       $('rMap').onclick = e => { e.stopPropagation(); need('mapa').then(() => RadioMapa.open()); };
@@ -80,11 +83,15 @@ const Radio = (() => {
         if (del) { db.radios = db.radios.filter(x => x.url !== del.dataset.del); save(); render(); return; }
         const edr = e.target.closest('[data-edr]'); if (edr) { linkForm(db.radios.find(x => x.url === edr.dataset.edr)); return; }
         const c = e.target.closest('[data-url]');
-        if (c) { const r = db.radios.find(x => x.url === c.dataset.url) || results.find(x => x.url === c.dataset.url); if (r) play(r); }
+        if (c) { const r = db.radios.find(x => x.url === c.dataset.url) || results.find(x => x.url === c.dataset.url); if (r) { play(r); if (db.radios.includes(r)) { S.set('radTab', 'rep'); render(); } } }
       });
       v.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset.url) e.target.click(); });
     }
-    $('rPocket').innerHTML = Pocket.html();
+    // 📻 dos pestañas: el reproductor (solo la radio, a pantalla llena) y tus radios + buscar
+    const tab = S.get('radTab', 'rep');
+    $('rTabs').querySelectorAll('[data-rt]').forEach(b => { b.classList.toggle('on', b.dataset.rt === tab); b.setAttribute('aria-selected', b.dataset.rt === tab); });
+    $('rRep').hidden = tab !== 'rep'; $('rFav').hidden = tab === 'rep';
+    if (tab === 'rep') { $('rPocket').innerHTML = Pocket.html(true); Pocket.fit(); setTimeout(Pocket.fit, 80); setTimeout(Pocket.fit, 400); }
     const view = S.get('radView', 'lista');
     $('rView').querySelectorAll('[data-rv]').forEach(b => b.classList.toggle('on', b.dataset.rv === view));
     if (view === 'grilla') RadioGrilla.render($('rMine'), g => { $('rQ').value = g.alias[0]; $('rCountry').value = 'AR'; search(g.alias[0]); $('rForm').scrollIntoView({ behavior:'smooth' }); });

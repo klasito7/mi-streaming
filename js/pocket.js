@@ -13,6 +13,8 @@ const Pocket = (() => {
     const m = (r.name || '').match(/\b(5[3-9]\d|[6-9]\d\d|1[0-5]\d\d|160\d)\b/);
     return m ? +m[1] : Math.round(LO + 30 + (HI - LO - 60) * (n > 1 ? i / (n - 1) : .5));
   }
+  // nombre corto para las pantallitas ("Mitre AM 790. AAC alta. Ciudad…" → "Mitre AM 790")
+  const short = r => { let n = (r?.name || '').split(/\.\s|\s[-|–]\s|\s\(/)[0].trim(); return n.length > 26 ? n.slice(0, 25) + '…' : n; };
   const pct = f => (f - LO) / (HI - LO) * 100;
   const radios = () => db.radios || [];
   const audio = () => document.getElementById('radioAudio');
@@ -24,14 +26,14 @@ const Pocket = (() => {
     const { r, f } = curInfo(), a = audio(), on = !!r && a && !a.paused, vol = a ? (a.muted ? 0 : a.volume) : 1;
     const marks = [530, 600, 700, 800, 1000, 1200, 1400, 1600].map(m => `<i style="left:${pct(m)}%"><b>${m === 530 ? '53' : String(m).slice(0, -1)}</b></i>`).join('');
     const dots = radios().map((x, i) => `<u style="left:${pct(freq(x, i, radios().length))}%"></u>`).join('');
-    return `<div class="pocket ${big ? 'pk-big' : ''} ${on ? 'pk-on' : ''} ${AM.on ? 'pk-am' : 'pk-fm'}" role="group" aria-label="Radio AM de bolsillo">
+    return `<div class="pocket ${big ? 'pk-big' : ''} ${on ? 'pk-on' : ''} ${AM.on ? 'pk-am' : 'pk-fm'}" role="group" aria-label="Radio AM de bolsillo"><i class="pk-screw tl"></i><i class="pk-screw tr"></i><i class="pk-screw bl"></i><i class="pk-screw br"></i>
       <div class="pk-top"><span class="pk-brand">FUNVS</span><span class="pk-model">TRANSISTOR · 7</span><span class="pk-led" title="${on ? 'Sonando' : 'Apagada'}"></span></div>
       <div class="pk-dial" aria-hidden="true"><div class="pk-scale">${marks}${dots}</div><div class="pk-needle" style="left:${r ? pct(f) : 2}%"></div><span class="pk-band">${AM.on ? 'AM' : 'FM'} kHz×10</span></div>
-      <div class="pk-lcd" aria-live="polite">${r ? `<b>${esc(r.name)}</b><small>${r ? f + ' ' : ''}${on ? '● AL AIRE' : 'EN PAUSA'}</small>` : '<b>Elegí una radio</b><small>Girá la sintonía</small>'}</div>
+      <div class="pk-lcd" aria-live="polite">${r ? `<b>${esc(short(r))}</b><small>${r ? f + ' ' : ''}${on ? '● AL AIRE' : 'EN PAUSA'}</small>` : '<b>Elegí una radio</b><small>Girá la sintonía</small>'}</div>
       <div class="pk-mid">
         <div class="pk-knob vol" role="slider" tabindex="0" aria-label="Volumen" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(vol * 100)}" style="--r:${-135 + 270 * vol}deg"><i></i></div>
         <div class="pk-grill" aria-hidden="true"></div>
-        <div class="pk-knob tune" role="slider" tabindex="0" aria-label="Sintonía: cambiar de radio" aria-valuetext="${r ? esc(r.name) : 'Sin radio'}" style="--r:${r ? -135 + 270 * pct(f) / 100 : -135}deg"><i></i></div>
+        <div class="pk-knob tune" role="slider" tabindex="0" aria-label="Sintonía: cambiar de radio" aria-valuetext="${r ? esc(short(r)) : 'Sin radio'}" style="--r:${r ? -135 + 270 * pct(f) / 100 : -135}deg"><i></i></div>
       </div>
       <div class="pk-ctrl">
         <span class="pk-lbl">VOLUMEN</span>
@@ -57,13 +59,13 @@ const Pocket = (() => {
   }
   const knob = (k, label, val, txt) => `<div class="pk-knob ${k}" role="slider" tabindex="0" aria-label="${label}" ${k === 'vol' ? `aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(val * 100)}"` : `aria-valuetext="${esc(txt || '')}"`} style="--r:${-135 + 270 * val}deg"><i></i></div>`;
   const PW = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 3v8" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" fill="none"/><path d="M6.6 6.6a7.5 7.5 0 1 0 10.8 0" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" fill="none"/></svg>';
-  const lcdTxt = (s, sub) => s.r ? `<b>${esc(s.r.name)}</b><small>${sub}</small>` : '<b>Elegí una radio</b><small>Girá la sintonía</small>';
+  const lcdTxt = (s, sub) => s.r ? `<b>${esc(short(s.r))}</b><small>${sub}</small>` : '<b>Elegí una radio</b><small>Girá la sintonía</small>';
 
   // 📻 Radiograbador de mesa (CD + casete), marca inventada "SONORA"
   function boombox(big) {
     const s = st(), tune = s.r ? pct(s.f) / 100 : 0;
     return `<div class="pocket pk-s-boombox ${big ? 'pk-big' : ''} ${s.cls}" role="group" aria-label="Radiograbador">
-      <div class="bb-handle" aria-hidden="true"></div>
+      <div class="bb-handle" aria-hidden="true"></div><i class="pk-screw tl"></i><i class="pk-screw tr"></i><i class="pk-screw bl"></i><i class="pk-screw br"></i>
       <div class="bb-top">
         ${knob('vol', 'Volumen', s.vol)}
         <div class="bb-cd" aria-hidden="true"><span>COMPACT · DISC</span></div>
@@ -87,13 +89,13 @@ const Pocket = (() => {
     const nums = Array.from({ length:9 }, (_, k) => `<button data-pk="n${k}" ${k >= n ? 'disabled' : ''} aria-label="${k < n ? 'Memoria ' + (k + 1) + ': ' + esc(radios()[k].name) : 'Memoria vacía'}" class="${s.i === k ? 'on' : ''}">${k + 1}</button>`).join('');
     return `<div class="pocket pk-s-digital ${big ? 'pk-big' : ''} ${s.cls}" role="group" aria-label="Radio digital de bolsillo">
       <div class="dg-ant" aria-hidden="true"></div>
-      <div class="dg-body">
+      <div class="dg-body"><i class="pk-screw tl"></i><i class="pk-screw tr"></i><i class="pk-screw bl"></i><i class="pk-screw br"></i>
         <div class="dg-spk" aria-hidden="true"><b>KORVA</b></div>
         <div class="dg-right">
           <div class="dg-lcd" aria-live="polite">
             <div class="dg-row"><span class="dg-band">${AM.on ? 'AM' : 'FM'}</span><span>CH${String(s.i >= 0 ? s.i + 1 : 0).padStart(2, '0')}</span><span class="dg-bat"></span></div>
             <div class="dg-freq">${s.r ? (AM.on ? s.f : s.fm) : '- - -'}<small>${AM.on ? 'kHz' : 'MHz'}</small></div>
-            <div class="dg-name">${s.r ? esc(s.r.name) + (s.on ? '' : ' · PAUSA') : 'ELEGÍ UNA MEMORIA'}</div>
+            <div class="dg-name">${s.r ? esc(short(s.r)) + (s.on ? '' : ' · PAUSA') : 'ELEGÍ UNA MEMORIA'}</div>
           </div>
           <div class="dg-cap">AM/FM DIGITAL RADIO · MP3 · REC</div>
           <div class="dg-grid">
@@ -113,7 +115,7 @@ const Pocket = (() => {
     const am = [16, 13, 10, 8, 7, 6, 5.3], fm = [108, 106, 102, 97, 92, 88];
     return `<div class="pocket pk-s-plata ${big ? 'pk-big' : ''} ${s.cls}" role="group" aria-label="Radio plateada de bolsillo">
       <div class="pl-ant" aria-hidden="true"></div>
-      <div class="pl-body">
+      <div class="pl-body"><i class="pk-screw tl"></i><i class="pk-screw tr"></i><i class="pk-screw bl"></i><i class="pk-screw br"></i>
         <div class="pl-grill" aria-hidden="true"></div>
         <div class="pl-panel">
           <div class="pl-brand">VINTRA</div>
@@ -183,8 +185,22 @@ const Pocket = (() => {
       const t = document.createElement('div'); t.innerHTML = html(p.classList.contains('pk-big')); const n = t.firstElementChild;
       const ae = document.activeElement && p.contains(document.activeElement) ? document.activeElement : null;
       const key = ae ? (ae.dataset.pk ? `[data-pk="${ae.dataset.pk}"]` : ae.classList.contains('vol') ? '.pk-knob.vol' : ae.classList.contains('tune') ? '.pk-knob.tune' : '') : '';
-      p.replaceWith(n); if (key) n.querySelector(key)?.focus();
+      p.replaceWith(n); if (n.closest('.pk-stage')) fit(); if (key) n.querySelector(key)?.focus();
     });
   }
-  return { html, sync };
+  // 📐 el reproductor ocupa todo el lugar disponible (como Handyvs): agranda o achica la radio para que entre entera
+  function fit() {
+    const st = document.querySelector('.pk-stage'); if (!st || !st.offsetParent) return;
+    const p = st.querySelector('.pocket'); if (!p) return;
+    p.style.zoom = 1;
+    // lo que esté fijo abajo (barra de hora, cartel de "Ahora"…) no tiene que tapar la radio
+    let lim = innerHeight;
+    document.querySelectorAll('body > *, body > * > *').forEach(e => { const cs = getComputedStyle(e); if (cs.position !== 'fixed' || cs.display === 'none' || cs.visibility === 'hidden') return; const r = e.getBoundingClientRect(); if (r.height > 0 && r.width > innerWidth * .4 && r.top > innerHeight * .45 && r.top < lim) lim = r.top; });
+    const availH = lim - st.getBoundingClientRect().top - 10, availW = st.clientWidth - 8;
+    const mt = parseFloat(getComputedStyle(p).marginTop) || 0;
+    const z = Math.max(.55, Math.min(availW / p.offsetWidth, availH / (p.offsetHeight + mt), 2.2));
+    p.style.zoom = z.toFixed(3);
+  }
+  addEventListener('resize', () => { clearTimeout(fit._t); fit._t = setTimeout(fit, 150); });
+  return { html, sync, fit };
 })();

@@ -2894,9 +2894,9 @@ html.skin-luz.tvapp button:focus-visible, html.skin-luz.tvapp .card:focus-visibl
 .pk-sw i:after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#f6ead7;transition:left .2s}
 .pocket.pk-am .pk-sw i:after{left:22px;background:#ffcf5a}
 .pocket.pk-am .pk-sw span:last-child,.pocket.pk-fm .pk-sw span:first-child{color:#ffcf5a}
-html.skin-luz .pocket{display:block;box-sizing:border-box;--c1:#1a0f2e;--c2:#07060d;box-shadow:0 0 0 1px #3fd0ff55,0 0 24px #ff4fb833,inset 0 -6px 12px rgba(0,0,0,.5)}
-html.skin-luz .pk-led{background:#2a1030}html.skin-luz .pocket.pk-on .pk-led{background:#ff4fb8;box-shadow:0 0 10px #ff4fb8}
-html.skin-luz .pk-lcd{color:#3fd0ff;background:#050a14}
+html.skin-luz .pocket:not([class*=pk-s-]){box-sizing:border-box;--c1:#1a0f2e;--c2:#07060d;box-shadow:0 0 0 1px #3fd0ff55,0 0 24px #ff4fb833,inset 0 -6px 12px rgba(0,0,0,.5)}
+html.skin-luz .pocket:not([class*=pk-s-]) .pk-led{background:#2a1030}html.skin-luz .pocket.pk-on .pk-led{background:#ff4fb8;box-shadow:0 0 10px #ff4fb8}
+html.skin-luz .pocket:not([class*=pk-s-]) .pk-lcd{color:#3fd0ff;background:#050a14}
 @media (prefers-reduced-motion:reduce){.pocket.pk-on .pk-grill{animation:none}.pk-needle,.pk-knob{transition:none}}
 html.dev-tv .pocket.pk-big{width:400px}
 html.dev-tv .pocket.pk-big{width:340px;padding:10px 14px 12px}
@@ -3013,3 +3013,32 @@ html.dev-tv .pocket.pk-big.pk-s-plata .pl-col{font-size:10px}
 html.dev-tv .pocket.pk-big.pk-s-plata .pl-ctrl{margin-top:6px}
 html.dev-tv .pocket.pk-big.pk-s-boombox{width:340px}
 html.dev-tv .pocket.pk-big.pk-s-plata,html.dev-tv .pocket.pk-big.pk-s-boombox,html.dev-tv .pocket.pk-big.pk-s-digital{zoom:.72}
+
+/* ===== 📻 Radios: pestaña Reproductor (solo la radio, a pantalla llena) ===== */
+.rtabs{display:flex;gap:6px;margin:0 0 10px;position:relative;z-index:2}
+.pk-stage .dg-ant,.pk-stage .pl-ant{z-index:0}
+.rtabs button{flex:1}
+.pk-stage{display:flex;justify-content:center;align-items:flex-start;margin:0;min-height:0}
+.pk-stage .pocket{margin-top:0;flex:none}
+.pk-stage .pocket.pk-s-boombox{margin-top:24px}
+html:has(#v-radios.show #rRep:not([hidden])) #radiobar{display:none!important}
+html:has(#v-radios.show #rRep:not([hidden])) #v-radios{padding-bottom:0}
+/* que un nombre largo no rompa nada */
+.dg-body>*,.dg-right>*,.bb-mid>*,.pl-body>*,.pk-mid>*{min-width:0}
+.dg-name,.pk-lcd b,.pk-lcd small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+/* tornillos, como un aparato de verdad */
+.pk-screw{position:absolute;width:9px;height:9px;border-radius:50%;z-index:1;pointer-events:none;
+  background:radial-gradient(circle at 35% 35%,#f2f2f2,#9a9a9a 55%,#4a4a4a);box-shadow:0 1px 1px rgba(0,0,0,.6)}
+.pk-screw:after{content:"";position:absolute;left:1px;right:1px;top:4px;height:1px;background:#3a3a3a;transform:rotate(35deg)}
+.pk-screw.tl{left:9px;top:9px}.pk-screw.tr{right:9px;top:9px}.pk-screw.bl{left:9px;bottom:9px}.pk-screw.br{right:9px;bottom:9px}
+.pocket:not(.pk-s-boombox):not(.pk-s-digital):not(.pk-s-plata)>.pk-screw.tl,.pocket:not(.pk-s-boombox):not(.pk-s-digital):not(.pk-s-plata)>.pk-screw.tr{top:auto;bottom:9px}
+.pk-s-boombox>.pk-screw.tl,.pk-s-boombox>.pk-screw.tr{top:auto;bottom:40%}
+.dg-body,.pl-body{position:relative}
+.dg-body .pk-screw{width:7px;height:7px}
+.pl-body .pk-screw{width:7px;height:7px;background:radial-gradient(circle at 35% 35%,#fff,#b9bdc1 55%,#6a6e72)}
+.pl-body .pk-screw.tr,.pl-body .pk-screw.br{right:auto;left:calc(66% - 6px)}
+/* texturas: plástico con grano fino */
+.pocket:not(.pk-s-digital):not(.pk-s-plata),.dg-body,.pl-body{background-blend-mode:normal}
+.dg-body::before,.pl-body::before,.pocket.pk-s-boombox::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:.08;
+  background:repeating-linear-gradient(90deg,#fff 0 1px,transparent 1px 3px)}
+.pocket.pk-s-boombox::before{border-radius:60px 60px 34px 34px}
