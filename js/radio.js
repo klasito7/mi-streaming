@@ -136,7 +136,7 @@ const Radio = (() => {
     const isHls = /\.m3u8(\?|$)/i.test(r.url) || r.hls;
     if (isHls && !audio.canPlayType('application/vnd.apple.mpegurl')) {
       try {
-        await loadScript('https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js');
+        await loadScript('https://cdn.jsdelivr.net/npm/hls.js@1.5.13/dist/hls.min.js');   // versión fija (no se actualiza sola desde afuera)
         // más colchón para los datos móviles (si la señal tiembla, no se corta enseguida)
         hls = new Hls({ maxBufferLength:40, liveSyncDurationCount:4, liveMaxLatencyDurationCount:12, manifestLoadingMaxRetry:6, levelLoadingMaxRetry:6, fragLoadingMaxRetry:6 });
         hls.on(Hls.Events.ERROR, (e, d) => { if (d.fatal) { if (d.type === Hls.ErrorTypes.NETWORK_ERROR) hls.startLoad(); else if (d.type === Hls.ErrorTypes.MEDIA_ERROR) hls.recoverMediaError(); } });
