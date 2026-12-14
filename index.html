@@ -18,7 +18,7 @@
 <header>
   <div class="top">
     <h1>📺 Mi Centro</h1>
-    <span class="upd" id="sync"></span>
+    <span class="upd" id="sync" role="button" tabindex="0" title="Tocá para sincronizar ya" style="cursor:pointer"></span>
     <span class="upd" id="upd"></span>
     <button id="btnGraf" title="Mostrar u ocultar el grafismo FUNVS">📡 Grafismo</button>
     <button id="btnDnd" title="No molestar">🔔</button>
@@ -202,6 +202,7 @@
   <label>Token de GitHub <small class="mut">(compu, tele y celu con lo mismo)</small></label>
   <input id="setTok" placeholder="ghp_..." autocomplete="off">
   <div class="msg" id="syncState"></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px"><button type="button" id="syncNowBtn" class="pri" style="width:auto">☁ Sincronizar ahora</button><button type="button" id="syncRecover" style="width:auto">🛟 Recuperar canales perdidos</button></div>
   <p style="margin-top:4px">Código de sincronización: <b id="syncCode" style="color:var(--txt);user-select:all"></b></p>
   <details><summary style="cursor:pointer;color:var(--mut);font-size:13px">¿Cómo lo saco?</summary>
   <p style="margin-top:6px">Tus canales, radios, ligas, noticias y la clave de YouTube se guardan en un archivo privado de tu cuenta de GitHub, y todos los dispositivos con este token usan lo mismo.</p>
@@ -230,7 +231,7 @@
 
 <script src="js/lite.js?v=187"></script>
 <script src="js/diag.js?v=187"></script>
-<script src="js/core.js?v=187"></script>
+<script src="js/core.js?v=188"></script>
 <script src="js/player.js?v=187"></script>
 <script src="js/guia.js?v=179"></script>
 <script src="js/canales.js?v=179"></script>
@@ -296,7 +297,7 @@
 <script src="js/fragotime.js?v=179"></script>
 <script src="js/novelas.js?v=179"></script>
 <script src="js/flash420.js?v=179"></script>
-<script src="js/main.js?v=187"></script>
+<script src="js/main.js?v=188"></script>
 <script src="js/app.js?v=187"></script>
 </body>
 </html>

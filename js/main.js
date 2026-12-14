@@ -88,6 +88,8 @@ const Nav = (() => {
 /* ---------- Ajustes ---------- */
 function initSettings() {
   $('setDiag').onclick = () => { $('dlgSet').close(); Diag.show(); };
+  $('syncNowBtn').onclick = () => syncNow(true); $('syncRecover').onclick = () => recoverChans();
+  $('sync').onclick = () => syncNow(true); $('sync').onkeydown = e => { if (e.key === 'Enter') syncNow(true); };
   document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => b.closest('dialog').close());
   $('setHud').onchange = e => TV.setOn(e.target.checked);
   const zf = () => S.get('zapFx', { on:true, sound:false });

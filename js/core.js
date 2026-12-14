@@ -140,6 +140,45 @@ function mergeInto(r) {
   if (r.key && !db.key) db.key = r.key;
   return n;
 }
+/* 🔀 Mezcla de 3 vías por sección: cada aparato recuerda cómo estaba cada sección la última vez que sincronizó (la "base").
+   Si solo cambió de un lado, gana ese lado; si cambiaron los dos (ej. agregaste canales en la compu mientras la tele guardaba
+   otra cosa), se juntan: listas por id/canal sin duplicar, y en lo demás gana lo de este aparato.
+   Antes ganaba el último que guardaba TODO, y la tele podía borrar lo que agregaste en la compu. */
+const hJ = v => { const t = JSON.stringify(v ?? null); let h = 5381; for (let i = 0; i < t.length; i++) h = (h * 33 ^ t.charCodeAt(i)) >>> 0; return h.toString(36) + ':' + t.length; };
+const syncBase = () => S.get('syncBase', {});
+const setBase = () => { const b = {}; SYNC_KEYS.forEach(k => b[k] = hJ(db[k])); S.set('syncBase', b); };
+const idOf = x => x && typeof x === 'object' ? (x.uid || x.id || x.url || (x.ref && (x.ref.channelId || x.ref.handle || x.ref.name || x.ref.video || x.ref)) || null) : x;
+function combine(k, a, b) {
+  if (Array.isArray(a) && Array.isArray(b)) {
+    const out = [...a];
+    for (const x of b) {
+      const ix = idOf(x);
+      const dup = k === 'chans' ? out.some(y => y && x && x.platform && y.platform && sameCh(y, x)) : ix != null && typeof ix !== 'object' ? out.some(y => idOf(y) === ix) : out.some(y => JSON.stringify(y) === JSON.stringify(x));
+      if (!dup) out.push(x);
+    }
+    return out;
+  }
+  if (a && b && typeof a === 'object' && typeof b === 'object' && !Array.isArray(a) && !Array.isArray(b)) {
+    const out = { ...b, ...a };
+    for (const kk of Object.keys(b)) if (kk in a) out[kk] = combine(k, a[kk], b[kk]);
+    return out;
+  }
+  return a === undefined ? b : a;
+}
+// mezcla lo remoto (r) en db; devuelve true si db cambió
+function merge3(r) {
+  const base = syncBase(), D = DEFAULTS(); let ch = false;
+  for (const k of SYNC_KEYS) {
+    if (r[k] === undefined) continue;
+    const hl = hJ(db[k]), hr = hJ(r[k]); if (hl === hr) continue;
+    const lc = base[k] !== hl, rc = base[k] !== hr;
+    if (k === 'stats') { const mine = db.stats?.[DEVICE]; db.stats = { ...(r.stats || {}), ...(mine ? { [DEVICE]:mine } : {}) }; ch = true; continue; }
+    if (rc && !lc) { db[k] = r[k]; ch = true; }
+    else if (rc && lc) { db[k] = combine(k, db[k] ?? D[k], r[k]); ch = true; }
+  }
+  return ch;
+}
+let syncBusy = null;
 async function findGist() {
   for (let p = 1; p <= 5; p++) {
     const list = await gh(`/gists?per_page=100&page=${p}`);
@@ -172,15 +211,14 @@ async function pull(firstTime = false) {
     const r = JSON.parse(f.truncated ? await (await fetch(f.raw_url)).text() : f.content);
     if (firstTime) {
       mergeInto(r); if (r.refresh) db.refresh = r.refresh;
-      db.updatedAt = Date.now(); saveLocal(); await push(); fireChange();
-    } else if ((r.updatedAt || 0) > (db.updatedAt || 0)) {
-      const D = DEFAULTS(), mine = db.stats && db.stats[DEVICE];
-      SYNC_KEYS.forEach(k => { db[k] = r[k] !== undefined ? r[k] : (db[k] ?? D[k]); });
-      if (mine) { db.stats = db.stats || {}; db.stats[DEVICE] = mine; }
-      db.updatedAt = r.updatedAt;
-      saveLocal(); fireChange();
-    } else if ((db.updatedAt || 0) > (r.updatedAt || 0)) {
-      await push();
+      db.updatedAt = Date.now(); saveLocal(); await push(r); fireChange();
+    } else {
+      const changed = merge3(r);
+      // si acá hay algo que allá no está (o se juntaron cambios de los dos lados), lo subo; si no, quedo igual que allá
+      const differ = SYNC_KEYS.some(k => r[k] !== undefined && hJ(db[k]) !== hJ(r[k]));
+      if (differ) { db.updatedAt = Math.max(Date.now(), (r.updatedAt || 0) + 1); saveLocal(); await push(r); }
+      else { db.updatedAt = r.updatedAt || db.updatedAt; saveLocal(); setBase(); }
+      if (changed) fireChange();
     }
     syncDone();
   } catch (e) { syncFail(e); }
@@ -212,15 +250,52 @@ function programsIcs() {
 }
 // link fijo al .ics (sin número de versión, así siempre trae el último)
 const icsUrl = () => db.sync && db.sync.gistId && db.sync.owner ? `https://gist.githubusercontent.com/${db.sync.owner}/${db.sync.gistId}/raw/${ICS_FILE}` : '';
-async function push() {
+async function push(fresh) {
   if (!db.sync.token) return;
   clearTimeout(pushTimer); pushTimer = null;
   try {
     if (!db.sync.gistId) { await pull(); return; }
+    // 🔀 antes de subir, miro qué hay allá: si otro aparato guardó algo mientras tanto, lo junto con lo mío (no lo piso)
+    if (!fresh) try {
+      const g0 = await gh('/gists/' + db.sync.gistId), f0 = g0.files?.[SYNC_FILE];
+      if (f0) { const r0 = JSON.parse(f0.truncated ? await (await fetch(f0.raw_url)).text() : f0.content); if (merge3(r0)) { saveLocal(); fireChange(); } }
+    } catch (e) { if (e.status === 401 || e.status === 403) throw e; }
     const g = await gh('/gists/' + db.sync.gistId, { method:'PATCH', body:JSON.stringify({ files:{ [SYNC_FILE]:{ content:payload() }, [ICS_FILE]:{ content:programsIcs() } } }) });
+    setBase();
     if (g && g.owner && g.owner.login && db.sync.owner !== g.owner.login) { db.sync.owner = g.owner.login; saveLocal(); }
     syncDone();
   } catch (e) { syncFail(e); }
+}
+// ☁ Sincronizar ya: trae lo de los otros aparatos y sube lo de este (tocando "☁ Sincronizado" arriba o en Ajustes)
+async function syncNow(msg) {
+  if (!db.sync.token) { if (msg) toast('Para sincronizar falta el token de GitHub (⚙ Ajustes → Datos)', { cls:'info' }); return; }
+  if (syncBusy) return syncBusy;
+  const n0 = (db.chans || []).length;
+  syncInfo = { ok:null }; showSync();
+  syncBusy = (async () => { await pull(); if (pushTimer) await push(); })().finally(() => { syncBusy = null; });
+  await syncBusy;
+  if (msg) { const d = (db.chans || []).length - n0; toast(syncInfo.ok ? `<b>☁ Sincronizado</b><small>${d > 0 ? `Llegaron ${d} canal${d === 1 ? '' : 'es'} nuevo${d === 1 ? '' : 's'}` : 'Todo al día en este aparato'}</small>` : `<b>☁ No se pudo sincronizar</b><small>${esc(syncInfo.err || '')}</small>`, { cls:'info', ms:4000 }); }
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden && db.sync?.token && Date.now() - (syncInfo.at || 0) > 60e3) syncNow(); });
+setInterval(() => { if (!document.hidden && db.sync?.token && !pushTimer) syncNow(); }, 3 * 60e3);
+// 🛟 recuperar canales que se perdieron: revisa las versiones viejas del archivo de sincronización y suma los que falten
+async function recoverChans() {
+  if (!db.sync.token || !db.sync.gistId) return toast('Falta conectar la sincronización', { cls:'info' });
+  toast('<b>🛟 Buscando canales en versiones anteriores…</b>', { cls:'info', ms:3000 });
+  try {
+    const hist = (await gh('/gists/' + db.sync.gistId)).history || [];
+    let n = 0, r = 0;
+    for (const h of hist.slice(0, 40)) {
+      try {
+        const g = await gh('/gists/' + db.sync.gistId + '/' + h.version), f = g.files?.[SYNC_FILE]; if (!f) continue;
+        const x = JSON.parse(f.truncated ? await (await fetch(f.raw_url)).text() : f.content); r++;
+        (x.cats || []).forEach(k => { if (!db.cats.includes(k)) db.cats.push(k); });
+        (x.chans || []).forEach(c => { if (c && c.platform && c.ref && !db.chans.some(y => sameCh(y, c))) { db.chans.push({ ...c, uid:c.uid || uid() }); n++; } });
+      } catch {}
+    }
+    if (n) { save(); fireChange(); }
+    toast(`<b>🛟 ${n ? `Recuperé ${n} canal${n === 1 ? '' : 'es'}` : 'No faltaba ningún canal'}</b><small>Revisé ${r} versiones anteriores${n ? '. Si alguno lo habías borrado a propósito, sacalo de nuevo.' : ''}</small>`, { cls:'info', ms:8000 });
+  } catch (e) { toast(`<b>No pude revisar</b><small>${esc(e.message)}</small>`, { cls:'info' }); }
 }
 function schedulePush() { if (db.sync && db.sync.token) { clearTimeout(pushTimer); pushTimer = setTimeout(push, 1500); } }
 function syncDone() { syncInfo = { ok:true, at:new Date(), err:'' }; showSync(); }
