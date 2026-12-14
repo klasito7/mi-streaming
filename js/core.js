@@ -46,7 +46,7 @@ const REPO = (() => {
 
 /* ---------- Datos ---------- */
 const DEVICE = S.get('deviceId', null) || (() => { const d = 'd' + Math.random().toString(36).slice(2, 8); S.set('deviceId', d); return d; })();
-const SYNC_KEYS = ['cats', 'chans', 'key', 'refresh', 'radios', 'futbol', 'news', 'velez', 'programs', 'motor', 'music', 'prode', 'moments', 'stats', 'rap', 'oauth', 'boxeo', 'series', 'juegos', 'diario', 'tg', 'servicios', 'nav', 'peliculas', 'retro', 'radEdit', 'radPedido', 'secUse', 'secUseSince', 'resume', 'recs', 'remote', 'flashSeen', 'radGeo', 'geo', 'estGeo', 'resWidgets', 'grillaIcal', 't420m', 'humor', 'ytq', 'ytShare', 'plan', 'tandas', 'vacaFotos', 'grafStyle', 'paseos', 'vaca', 'fechas', 'figusGist', 'vistos', 'notifs', 'nichos', 'frago', 'skin', 'nichosSeed', 'gta6Chans', 'barrio', 'espiral', 'torrevs', 'agenda', 'gustos', 'alminuto', 'cuentas'];
+const SYNC_KEYS = ['cats', 'chans', 'key', 'refresh', 'radios', 'futbol', 'news', 'velez', 'programs', 'motor', 'music', 'prode', 'moments', 'stats', 'rap', 'oauth', 'boxeo', 'series', 'juegos', 'diario', 'tg', 'servicios', 'nav', 'peliculas', 'retro', 'radEdit', 'radPedido', 'secUse', 'secUseSince', 'resume', 'recs', 'remote', 'flashSeen', 'radGeo', 'geo', 'estGeo', 'resWidgets', 'grillaIcal', 't420m', 'humor', 'ytq', 'ytShare', 'plan', 'tandas', 'vacaFotos', 'grafStyle', 'paseos', 'vaca', 'fechas', 'figusGist', 'vistos', 'notifs', 'nichos', 'frago', 'skin', 'nichosSeed', 'gta6Chans', 'barrio', 'espiral', 'torrevs', 'agenda', 'gustos', 'alminuto', 'cuentas', 'icsGist'];
 // 🔔 qué avisos querés ver (se elige en Ajustes → Notificaciones)
 const NOTIFS = { fulbito:['⚽', 'Goles y resultados de los partidos que elegiste', true], avisos:['🔔', 'Programas, radios y cosas que marcaste con la campanita', true], viaje:['🚆', 'Avisos del viaje (tren y colectivo)', true], efem:['💙', 'Efemérides de Vélez (a las 13)', true], porteno:['🎻', 'Modo porteño: datos de Buenos Aires', true], figus:['🦴', 'Colección: cuando Vaca vuelve del reparto', true], mg:['📍', 'MG News (las noticias de Monte Grande igual quedan en su sección)', false] };
 const notifOn = k => !k || !NOTIFS[k] ? true : ((db.notifs || {})[k] ?? NOTIFS[k][2]);
@@ -207,7 +207,9 @@ async function pull(firstTime = false) {
     if (g.owner && g.owner.login && db.sync.owner !== g.owner.login) { db.sync.owner = g.owner.login; saveLocal(); }
     const f = g.files[SYNC_FILE];
     if (!f) { await push(); return; }
-    if (!g.files[ICS_FILE] && db.programs && db.programs.length) schedulePush();   // primera vez: sube el calendario
+    // 🔒 el calendario (.ics) ya no va en este Gist: quien tenía el link del calendario podía leer tus datos de al lado. Va en uno aparte.
+    if (g.files[ICS_FILE] && !db.sync.icsInMain) { db.sync.icsInMain = true; saveLocal(); schedulePush(); }
+    if (!db.icsGist && db.programs && db.programs.length) schedulePush();
     const r = JSON.parse(f.truncated ? await (await fetch(f.raw_url)).text() : f.content);
     if (firstTime) {
       mergeInto(r); if (r.refresh) db.refresh = r.refresh;
@@ -249,7 +251,18 @@ function programsIcs() {
   return L.join('\r\n') + '\r\n';
 }
 // link fijo al .ics (sin número de versión, así siempre trae el último)
-const icsUrl = () => db.sync && db.sync.gistId && db.sync.owner ? `https://gist.githubusercontent.com/${db.sync.owner}/${db.sync.gistId}/raw/${ICS_FILE}` : '';
+const icsUrl = () => db.icsGist && db.icsGist.id && db.icsGist.owner ? `https://gist.githubusercontent.com/${db.icsGist.owner}/${db.icsGist.id}/raw/${ICS_FILE}` : '';
+// 📅 el calendario en su propio Gist (solo el .ics, nada más)
+async function pushIcs() {
+  if (!(db.programs || []).length) return;
+  const ics = programsIcs(), h = hJ(ics.replace(/DTSTAMP:\S+/g, ''));
+  if (db.icsGist?.id && S.get('icsHash', '') === h) return;
+  if (!db.icsGist?.id) {
+    const g = await gh('/gists', { method:'POST', body:JSON.stringify({ description:'FUNVS · calendario de programas (solo el .ics)', public:false, files:{ [ICS_FILE]:{ content:ics } } }) });
+    db.icsGist = { id:g.id, owner:g.owner?.login || db.sync.owner }; db.updatedAt = Date.now(); saveLocal();
+  } else await gh('/gists/' + db.icsGist.id, { method:'PATCH', body:JSON.stringify({ files:{ [ICS_FILE]:{ content:ics } } }) });
+  S.set('icsHash', h);
+}
 async function push(fresh) {
   if (!db.sync.token) return;
   clearTimeout(pushTimer); pushTimer = null;
@@ -260,7 +273,11 @@ async function push(fresh) {
       const g0 = await gh('/gists/' + db.sync.gistId), f0 = g0.files?.[SYNC_FILE];
       if (f0) { const r0 = JSON.parse(f0.truncated ? await (await fetch(f0.raw_url)).text() : f0.content); if (merge3(r0)) { saveLocal(); fireChange(); } }
     } catch (e) { if (e.status === 401 || e.status === 403) throw e; }
-    const g = await gh('/gists/' + db.sync.gistId, { method:'PATCH', body:JSON.stringify({ files:{ [SYNC_FILE]:{ content:payload() }, [ICS_FILE]:{ content:programsIcs() } } }) });
+    try { await pushIcs(); } catch (e) { console.warn('ics', e); }
+    const files = { [SYNC_FILE]:{ content:payload() } };
+    if (db.sync.icsInMain) files[ICS_FILE] = null;   // lo saco del Gist de datos (una sola vez)
+    const g = await gh('/gists/' + db.sync.gistId, { method:'PATCH', body:JSON.stringify({ files }) });
+    if (db.sync.icsInMain) { db.sync.icsInMain = false; saveLocal(); if ((db.programs || []).length) toast('<b>📅 Cambió el link del calendario de tus programas</b><small>Por seguridad ahora vive aparte. En Calendario tocá 📅 para agregarlo de nuevo a Google Calendar (y borrá el viejo).</small>', { cls:'info', ms:15000, force:true }); }
     setBase();
     if (g && g.owner && g.owner.login && db.sync.owner !== g.owner.login) { db.sync.owner = g.owner.login; saveLocal(); }
     syncDone();
@@ -377,7 +394,10 @@ function niceErr(t) {
   for (const [re, x] of R) t = t.replace(re, x);
   return t;
 }
-function warn(t) { $('warns').innerHTML = `<div class="warn">${esc(niceErr(t))}<button onclick="this.parentNode.remove()">OK</button></div>`; }
+function warn(t) { $('warns').innerHTML = `<div class="warn">${esc(niceErr(t))}<button data-warnx>OK</button></div>`; }
+// 🔒 sin código en el HTML (la regla de seguridad CSP no lo deja): cerrar avisos y esconder imágenes rotas, desde acá
+document.addEventListener('click', e => { const b = e.target.closest?.('[data-warnx]'); if (b) b.parentNode.remove(); });
+document.addEventListener('error', e => { const t = e.target; if (t && t.tagName === 'IMG' && t.dataset && t.dataset.err) { if (t.dataset.err === 'rm') t.remove(); else t.style.visibility = 'hidden'; } }, true);
 /* ⛅ Clima: Open-Meteo combinando tres modelos (ECMWF europeo, GFS de EE.UU. e ICON alemán) y promediándolos.
    El promedio de varios modelos suele acertar más que uno solo. Si algo falla, cae al pronóstico normal de Open-Meteo. */
 const METEO_MODELS = ['ecmwf_ifs025', 'gfs_seamless', 'icon_seamless'];
@@ -438,6 +458,9 @@ function muted(text) {
   const t = ' ' + norm(text).replace(/[^a-z0-9ñ]+/g, ' ') + ' ';
   return L.some(w => { const k = norm(w).replace(/[^a-z0-9ñ ]+/g, ' ').trim(); return k && t.includes(' ' + k + ' '); });
 }
+// 📶 con datos móviles (o ahorro de datos) los archivos pesados se renuevan 3 veces menos seguido
+const netSlow = () => { try { const c = navigator.connection; return !!c && (c.saveData || c.type === 'cellular' || /(^|-)(2g|3g)$/.test(c.effectiveType || '')); } catch { return false; } };
+const ttl = min => min * (netSlow() ? 3 : 1) * 60e3;
 let lastInput = 0;
 ['pointerdown', 'keydown', 'touchstart'].forEach(ev => addEventListener(ev, () => { lastInput = Date.now(); }, { capture:true, passive:true }));
 function toast(html, { cls = '', ms = 9000, onclick, force } = {}) {

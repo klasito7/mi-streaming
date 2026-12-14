@@ -6,14 +6,14 @@
 const Clasicos = (() => {
   let data = null, at = 0, view = S.get('clView', 'home'), q = '', hist = {}, sum = {};
   async function load(force) {
-    if (!force && data && Date.now() - at < 15 * 60e3) return data;
+    if (!force && data && Date.now() - at < (Nav.current === 'clasicos' ? 15 * 60e3 : ttl(60))) return data;   // abierto: cada 15 min; si no, cada hora (3 h con datos móviles)
     try { const j = await (await fetch(REPO.data + 'clasicos.json?t=' + Math.floor(Date.now() / 600e3))).json(); if (j && j.derbies) { data = j; at = Date.now(); data.by = Object.fromEntries(j.derbies.map(d => [d.id, d])); } } catch {}
     return data;
   }
   const flag = p => (data?.paises || []).find(x => x[0] === p)?.[1] || '⭐';
   const dName = d => (d.es && !/rivalry|derby/i.test(d.es) ? d.es : d.n || '').replace(/ rivalry$/i, '').replace(/\s*[,;:·–-]+\s*$/, '').trim();
   const hora = t => new Date(t).toLocaleString('es-AR', { weekday:'short', day:'numeric', month:'short', hour:'2-digit', minute:'2-digit', hourCycle:'h23' });
-  const logo = s => s.logo ? `<img class="cllogo" src="${esc(s.logo)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">` : '<span class="cllogo">⚽</span>';
+  const logo = s => s.logo ? `<img class="cllogo" src="${esc(s.logo)}" alt="" loading="lazy" data-err="hide">` : '<span class="cllogo">⚽</span>';
   const gcal = f => { const t = new Date(f.date), e = new Date(+t + 2 * 3600e3), z = x => x.toISOString().replace(/[-:]|\.\d{3}/g, '');
     return 'https://calendar.google.com/calendar/render?' + new URLSearchParams({ action:'TEMPLATE', text:`⚔️ ${f.h} vs ${f.a}`, dates:`${z(t)}/${z(e)}`, details:`${dName(data.by[f.d])} · ${f.lg}` }); };
 
@@ -163,7 +163,8 @@ const Clasicos = (() => {
     const typing = document.activeElement && /INPUT|TEXTAREA/.test(document.activeElement.tagName);
     if (changed && !typing && view === 'home') Fulbito.render(true);
   }
-  function init() { load(); setTimeout(check, 15e3); setInterval(check, 5 * 60e3); setInterval(live, 90e3); }
+  function init() { setTimeout(load, 30e3); setTimeout(check, 45e3);   // 960 KB: no hace falta apenas abrís
+    setInterval(check, 5 * 60e3); setInterval(live, 90e3); }
   const todayCount = () => (data?.fixtures || []).filter(f => f.st === 'in' || (f.st === 'pre' && new Date(f.date).toDateString() === new Date().toDateString())).length;
   return { init, render, load, todayCount };
 })();

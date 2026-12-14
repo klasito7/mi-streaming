@@ -218,12 +218,8 @@ const TV = (() => {
       ${db.radios.length ? `<div class="tvart-row"><span>📻 Tus radios</span>${db.radios.slice(0, 10).map((x, i) => `<button data-radio="${i}" class="${r && r.url === x.url ? 'on' : ''}">${esc(x.name)}</button>`).join('')}</div>` : ''}
       ${live.length ? `<div class="tvart-row"><span>● En vivo ahora</span>${live.slice(0, 8).map(c => `<button data-chan="${c.uid}">${esc(c.name)}</button>`).join('')}</div>` : ''}`;
     $('tvArtC').innerHTML = r ? `
-        <div class="tvart-logo" style="${r.logo ? `background-image:url('${esc(r.logo)}')` : ''}">${r.logo ? '' : '📻'}</div>
-        <div class="tvart-kicker">RADIO EN VIVO</div>
-        <div class="tvart-name">${esc(r.name)}</div>
+        ${Pocket.html(true)}
         <div class="tvart-sub">${esc(r.tags || r.place || '')}</div>
-        <button class="tvart-play">${a.paused ? '▶' : '❚❚'}</button>
-        <div class="eq big"><i></i><i></i><i></i><i></i><i></i></div>
         ${picks}`
       : `<div class="tvart-logo idle"><img class="pet" src="img/vaca.jpg" alt=""><span class="f">FUN</span><span class="v">VS</span></div>
         <div class="tvart-name">¿Qué ponemos?</div>

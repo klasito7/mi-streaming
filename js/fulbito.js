@@ -145,7 +145,7 @@ const Fulbito = (() => {
     const ini = (t.abbreviation || (t.shortDisplayName || t.displayName || '?').split(/\s+/).map(w => w[0]).join('')).slice(0, 3).toUpperCase();
     const col = t.color && t.color !== '000000' ? '#' + t.color : `hsl(${[...(t.displayName || '')].reduce((a, c) => a + c.charCodeAt(0), 0) % 360} 45% 38%)`;
     const src = t.logo || (t.logos && t.logos[0]?.href) || (t.id ? `https://a.espncdn.com/i/teamlogos/soccer/500/${t.id}.png` : '');
-    return `<span class="crest" style="--cc:${esc(col)}"><b>${esc(ini)}</b>${src ? `<img src="${esc(src)}" alt="" loading="lazy" onerror="this.remove()">` : ''}</span>`;
+    return `<span class="crest" style="--cc:${esc(col)}"><b>${esc(ini)}</b>${src ? `<img src="${esc(src)}" alt="" loading="lazy" data-err="rm">` : ''}</span>`;
   }
   function matchRow(m, opt = {}) {
     const rc = cls => { const n = m.reds?.[cls] || 0; return n && m.state !== 'pre' ? `<i class="rc" title="${n} expulsado${n > 1 ? 's' : ''}">${'🟥'.repeat(Math.min(n, 3))}</i>` : ''; };

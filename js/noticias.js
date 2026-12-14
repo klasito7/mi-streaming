@@ -6,7 +6,7 @@ const Noticias = (() => {
   let data = null, loading = null, filter = S.get('newsFilter', 'actualidad'), limit = 60, editing = false, srcQ = '';
 
   async function load(force) {
-    if (data && !force && Date.now() - data._at < 10 * 60e3) return data;
+    if (data && !force && Date.now() - data._at < ttl(15)) return data;   // 750 KB: cada 15 min (45 con datos móviles)
     if (!loading) loading = fetch(REPO.data + 'news.json?t=' + Math.floor(Date.now() / 300e3))
       .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
       .then(j => { j._at = Date.now(); j.items = (j.items || []).filter(i => !muted(i.t)); data = j; return j; })

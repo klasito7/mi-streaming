@@ -58,7 +58,7 @@ const Radio = (() => {
     const v = $('v-radios');
     if (!v.dataset.built) {
       v.dataset.built = 1;
-      v.innerHTML = `
+      v.innerHTML = `<div id="rPocket"></div>
         <div class="secrow"><h2 class="sec">Mis radios</h2><div class="seg" id="rView"><button data-rv="lista">📻 Radios</button><button data-rv="grilla">🗓 Grilla</button><button id="rMap" title="Tus radios en un globo terráqueo">🌍 Mapa</button><button id="rLink" title="Agregar una radio pegando su link">＋ Con link</button></div></div><div id="rAdd" hidden></div><div id="rMine"></div>
         <h2 class="sec">Buscar radios</h2>
         <form class="rsearch" id="rForm">
@@ -84,6 +84,7 @@ const Radio = (() => {
       });
       v.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset.url) e.target.click(); });
     }
+    $('rPocket').innerHTML = Pocket.html();
     const view = S.get('radView', 'lista');
     $('rView').querySelectorAll('[data-rv]').forEach(b => b.classList.toggle('on', b.dataset.rv === view));
     if (view === 'grilla') RadioGrilla.render($('rMine'), g => { $('rQ').value = g.alias[0]; $('rCountry').value = 'AR'; search(g.alias[0]); $('rForm').scrollIntoView({ behavior:'smooth' }); });
@@ -110,6 +111,7 @@ const Radio = (() => {
   /* ---------- Reproductor de abajo ---------- */
   function bar() {
     const b = $('radiobar');
+    try { Pocket.sync(); } catch {}
     if (!cur) { b.classList.remove('show'); return; }
     b.classList.add('show');
     b.innerHTML = `<div class="lg" style="${cur.logo ? `background-image:url('${esc(cur.logo)}')` : ''}"></div>
@@ -129,11 +131,36 @@ const Radio = (() => {
   }
   function err() { toast(`<b>No pude reproducir ${esc(cur?.name || 'la radio')}</b><small>Puede que esté caída o que no permita escucharse desde otra página. Probá otra versión de la misma radio.</small>`, { cls:'info' }); }
   let userPaused = false;   // si la pausaste vos, el vigilante no la vuelve a prender
+  let amWanted = false, bindAudio = null;
+  // cambia el <audio> por uno nuevo (con o sin permiso CORS). Un audio que ya pasó por el filtro queda atado a él para siempre.
+  function swapAudio(cors) {
+    const old = audio, el = document.createElement('audio');
+    el.id = 'radioAudio'; el.preload = 'none'; if (cors) el.crossOrigin = 'anonymous';
+    el.volume = old.volume;
+    try { old.pause(); old.removeAttribute('src'); old.load(); } catch {}
+    old.replaceWith(el); audio = el; bindAudio(el);
+  }
+  // prende/apaga el filtro AM mientras suena
+  async function setAM(v) {
+    AM.set(v);
+    if (!cur) return;
+    const isHls = /\.m3u8(\?|$)/i.test(cur.url) || cur.hls;
+    if (v && !AM.usable(cur, isHls)) { toast('<b>📻 Esta radio no deja usar el filtro AM</b><small>Suena normal. Con otras radios sí anda.</small>', { cls:'info', ms:4000 }); return; }
+    if (audio._am) { AM.apply(audio, v && AM.usable(cur, isHls)); amWanted = v; }
+    else if (v) play(cur);   // hay que reconectar con permiso (corta un segundo)
+  }
   async function play(r) {
     cur = r; userPaused = false;
     if (hls) { hls.destroy(); hls = null; }
-    audio.muted = false;
     const isHls = /\.m3u8(\?|$)/i.test(r.url) || r.hls;
+    // 📻 filtro AM: hace falta un audio "con permiso" (CORS). Si esta radio no lo da, uso uno común y suena normal.
+    const wantAM = AM.on && AM.usable(r, isHls);
+    if (audio._am && !AM.usable(r, isHls)) swapAudio(false);
+    else if (wantAM && !audio._am && !isHls && audio.crossOrigin == null) swapAudio(true);
+    if (wantAM && !audio._am) { if (!isHls) audio.crossOrigin = 'anonymous'; await AM.attach(audio); }
+    AM.apply(audio, wantAM);
+    amWanted = wantAM;
+    audio.muted = false;
     if (isHls && !audio.canPlayType('application/vnd.apple.mpegurl')) {
       try {
         await loadScript('https://cdn.jsdelivr.net/npm/hls.js@1.5.13/dist/hls.min.js');   // versión fija (no se actualiza sola desde afuera)
@@ -143,7 +170,7 @@ const Radio = (() => {
         hls.loadSource(r.url); hls.attachMedia(audio);
       } catch { audio.src = r.url; }
     } else audio.src = r.url;
-    audio.play().catch(err);
+    const el = audio; el.play().catch(() => setTimeout(() => { if (el === audio && cur === r) err(); }, 50));   // si cambié de audio (filtro AM sin permiso), no es error
     bar(); render(); TV.refresh();
     try { InfoBar.forRadio(r); } catch {}
   }
@@ -151,32 +178,41 @@ const Radio = (() => {
 
   function init() {
     audio = $('radioAudio');
-    audio.addEventListener('play', () => AudioMgr.focus('radio'));
-    ['pause', 'playing'].forEach(ev => audio.addEventListener(ev, () => { if (cur) bar(); }));
-    audio.addEventListener('volumechange', () => {   // solo actualizo el texto (para no cortar el arrastre del volumen)
-      const st = $('rbSt'); if (st && cur) st.innerHTML = audio.paused ? 'En pausa' : audio.muted ? '🔇 Silenciada (está sonando otra cosa)' : '<span class="st-live">●</span> Sonando';
-    });
     // 🔁 si una radio en vivo "termina" o se traba, se reconecta sola. Con datos móviles la señal va y viene:
     // reintenta con espera creciente (hasta 30 s) y sin rendirse mientras la estés escuchando; solo avisa después de 8 seguidos
     let retries = 0, lastOk = 0, recT = null;
     const reconnect = why => { if (!cur || userPaused) return; if (Date.now() - lastOk > 60e3 && retries > 8) retries = 0; retries++;
       if (retries === 8) err();
       clearTimeout(recT); recT = setTimeout(() => { if (!cur || userPaused) return; const r = cur; if (hls) { try { hls.destroy(); } catch {} hls = null; } audio.src = ''; play(r); }, Math.min(30e3, 1200 * retries)); };
-    audio.addEventListener('playing', () => { lastOk = Date.now(); retries = 0;
-      // 🎧 que no arranque muda (pasaba con los auriculares: había que mover el volumen para que suene)
-      if (audio.muted && !Player.slots.some(s => s && !s.audio && !s.mutedByApp)) audio.muted = false;
-      if (audio.volume < .05) audio.volume = 1; });
-    // si se pausó sola por falta de datos (o en la tele), la retomo; si fue por sacarte los auriculares, NO (no quiero que suene por el parlante)
-    audio.addEventListener('pause', () => { if (!userPaused && cur && (audio.readyState < 3 || Lite.tv)) setTimeout(() => { if (cur && audio.paused && !userPaused) audio.play().catch(() => reconnect('pause')); }, 1500); });
+    bindAudio = el => {
+      el.addEventListener('play', () => AudioMgr.focus('radio'));
+      ['pause', 'playing'].forEach(ev => el.addEventListener(ev, () => { if (cur) bar(); }));
+      el.addEventListener('volumechange', () => {   // solo actualizo el texto (para no cortar el arrastre del volumen)
+        if (el._am) AM.apply(el, amWanted);   // la estática sigue al volumen
+        try { Pocket.sync(); } catch {}
+        const st = $('rbSt'); if (st && cur) st.innerHTML = audio.paused ? 'En pausa' : audio.muted ? '🔇 Silenciada (está sonando otra cosa)' : '<span class="st-live">●</span> Sonando';
+      });
+      el.addEventListener('playing', () => { lastOk = Date.now(); retries = 0; if (amWanted && cur && !hls && el.crossOrigin != null) AM.markCors(cur.url, true);
+        // 🎧 que no arranque muda (pasaba con los auriculares: había que mover el volumen para que suene)
+        if (audio.muted && !Player.slots.some(s => s && !s.audio && !s.mutedByApp)) audio.muted = false;
+        if (audio.volume < .05) audio.volume = 1; });
+      // si se pausó sola por falta de datos (o en la tele), la retomo; si fue por sacarte los auriculares, NO (no quiero que suene por el parlante)
+      el.addEventListener('pause', () => { if (!userPaused && cur && (audio.readyState < 3 || Lite.tv)) setTimeout(() => { if (cur && audio.paused && !userPaused) audio.play().catch(() => reconnect('pause')); }, 1500); });
+      el.addEventListener('ended', () => reconnect('ended'));
+      el.addEventListener('stalled', () => setTimeout(() => { if (cur && audio.readyState < 3 && !audio.paused) reconnect('stalled'); }, 8000));
+      el.addEventListener('error', () => {
+        // la radio no dio permiso para el filtro AM: la marco y la vuelvo a poner sin filtro
+        if (cur && el.crossOrigin != null && el === audio && amWanted && !hls) { AM.markCors(cur.url, false); swapAudio(false); toast('<b>📻 Esta radio no deja usar el filtro AM</b><small>La pongo normal.</small>', { cls:'info', ms:4000 }); play(cur); return; }
+        if (el !== audio) return;
+        if (cur && audio.getAttribute('src')) { if (retries < 2) reconnect('ended'); else err(); } });
+    };
+    bindAudio(audio);
     // vigilante: si dice que suena pero el tiempo no avanza (se quedó sin datos), reconecto
     let lastT = 0, still = 0;
     setInterval(() => { if (!cur || userPaused || audio.paused) { still = 0; return; }
       if (audio.currentTime === lastT) { if (++still >= 3) { still = 0; reconnect('trabada'); } } else { still = 0; lastT = audio.currentTime; } }, 5000);
     addEventListener('online', () => { if (cur && !userPaused) { retries = 0; reconnect('online'); } });
     try { navigator.connection?.addEventListener('change', () => { if (cur && !userPaused && (audio.paused || audio.readyState < 3)) reconnect('red'); }); } catch {}
-    audio.addEventListener('ended', () => reconnect('ended'));
-    audio.addEventListener('stalled', () => setTimeout(() => { if (cur && audio.readyState < 3 && !audio.paused) reconnect('stalled'); }, 8000));
-    audio.addEventListener('error', () => { if (cur && audio.getAttribute('src')) { if (retries < 2) reconnect('ended'); else err(); } });
     AudioMgr.register('radio', { mute() { audio.muted = true; }, unmute() { audio.muted = false; },
       label:() => cur ? cur.name : '', live:() => !!cur && !audio.paused, radio:true,
       paused:() => audio.paused, toggle:() => audio.paused ? (userPaused = false, audio.play().catch(() => {})) : (userPaused = true, audio.pause()),
@@ -188,5 +224,5 @@ const Radio = (() => {
   const trucha = s => /storage\.googleapis\.com|\/webchat\/|\.(mp3|wav|ogg|m4a)(\?|$)/i.test(s.url_resolved || s.url || '') && !(+s.bitrate > 0);
   async function find(q, country = 'Argentina') { const l = await rb(`stations/search?name=${encodeURIComponent(q)}&country=${encodeURIComponent(country)}&hidebroken=true&order=clickcount&reverse=true&limit=15`);
     return (l || []).filter(s => !trucha(s) && s.lastcheckok !== 0).sort((a, b) => (+b.bitrate > 0) - (+a.bitrate > 0)).map(toRadio); }
-  return { init, render, play, stop, skip, find, get current() { return cur; } };
+  return { init, render, play, stop, skip, find, setAM, get current() { return cur; }, get audio() { return audio; } };
 })();

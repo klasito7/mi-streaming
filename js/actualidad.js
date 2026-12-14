@@ -5,7 +5,7 @@
 const Actualidad = (() => {
   let data = null, at = 0;
   async function load() {
-    if (data && Date.now() - at < 10 * 60e3) return data;
+    if (data && Date.now() - at < ttl(20)) return data;   // 1 MB: cada 20 min (1 h con datos móviles)
     try { const j = await (await fetch(REPO.data + 'actualidad.json?t=' + Math.floor(Date.now() / 600e3))).json(); if (j && j.topics) { j.topics = j.topics.filter(t => !muted(t.t)); j.ahora = (j.ahora || []).filter(id => j.topics.some(t => t.id === id)); data = j; at = Date.now(); data.by = Object.fromEntries(j.topics.map(t => [t.id, t])); } } catch {}
     return data;
   }
