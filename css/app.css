@@ -2905,3 +2905,111 @@ html.dev-tv .pocket.pk-big .pk-knob{width:52px;height:52px}
 html.dev-tv .pocket.pk-big .pk-sw{margin-top:8px}
 html.skin-luz .pk-grill{background:radial-gradient(circle,#000 2.2px,transparent 2.6px) 0 0/10px 10px,linear-gradient(#1b1236,#0d0920);box-shadow:inset 0 3px 8px #000,0 0 0 1px #2ec5ff33}
 html.skin-luz .pocket.pk-on .pk-pow{color:#ff3fd8}
+
+/* ===== 📻 Modelos de radio ===== */
+.pk-skin{display:block;margin:12px auto 0;padding:5px 12px;border-radius:14px;background:rgba(0,0,0,.25)!important;font-size:12px!important;font-weight:700;letter-spacing:.04em;opacity:.85}
+.pocket button[disabled]{opacity:.35;cursor:default}
+
+/* Radiograbador */
+.pocket.pk-s-boombox{--c1:#5d636b;--c2:#2c3036;width:min(380px,100%);padding:28px 14px 14px;border-radius:60px 60px 34px 34px;margin-top:22px;
+  background:linear-gradient(#6e747c 0%,#4b5058 38%,#25282d 39%,#1d2024 100%);color:#d8dde3}
+.pk-s-boombox .bb-handle{position:absolute;left:24%;right:24%;top:-24px;height:44px;border:11px solid #1c1e22;border-bottom:0;border-radius:16px 16px 0 0}
+.pk-s-boombox .bb-top{display:flex;align-items:center;gap:10px;justify-content:space-between}
+.pk-s-boombox .pk-knob{width:52px;height:52px;background:repeating-conic-gradient(#2a2d32 0 10deg,#16181b 10deg 20deg);box-shadow:0 3px 6px rgba(0,0,0,.6),inset 0 0 0 6px #33373d}
+.pk-s-boombox .pk-knob i{background:#e8edf2}
+.bb-cd{flex:1;height:44px;border-radius:50% 50% 14px 14px/70% 70% 14px 14px;background:linear-gradient(#3b4047,#25292e);box-shadow:inset 0 2px 4px rgba(0,0,0,.6),0 1px 0 #7c838c;display:grid;place-items:center}
+.bb-cd span{font-size:8px;letter-spacing:.3em;color:#8d959e;font-weight:800}
+.bb-keys{display:flex;justify-content:center;gap:4px;margin:10px 0 8px}
+.pocket .bb-keys button{background:linear-gradient(#3a3e44,#24272b);border-radius:4px;padding:7px 10px;font-size:12px;min-width:44px;min-height:34px;box-shadow:0 2px 0 #0d0e10}
+.pocket.pk-on .bb-keys [data-pk=pow]{color:#7cff8a}
+.bb-mid{display:grid;grid-template-columns:1fr 1.5fr 1fr;gap:8px;align-items:stretch}
+.bb-spk{border-radius:50%;aspect-ratio:1;align-self:center;background:radial-gradient(circle,#0b0c0e 1.4px,transparent 1.8px) 0 0/6px 6px,radial-gradient(circle at 50% 45%,#2b2f34,#121315);box-shadow:inset 0 0 0 4px #2a2d32,inset 0 4px 10px #000}
+.pocket.pk-on .bb-spk{animation:pkThump 1.1s ease-in-out infinite}
+.bb-center{display:flex;flex-direction:column;gap:8px}
+.bb-panel{display:flex;flex-direction:column;align-items:center;gap:4px;background:#121417;border-radius:16px;padding:6px 8px}
+.bb-pw{font-size:7px;letter-spacing:.2em;color:#9aa3ad;display:flex;gap:4px;align-items:center}
+.bb-pw .pk-led{width:6px;height:6px}
+.pk-s-boombox .bb-lcd{margin:0;width:100%;min-height:34px;background:linear-gradient(#a9b39a,#8f9a80);color:#1d2318;box-shadow:inset 0 1px 4px rgba(0,0,0,.5)}
+.pk-s-boombox .bb-lcd b{font-size:12px}.pk-s-boombox .bb-lcd small{font-size:10px}
+.pocket.pk-s-boombox:not(.pk-on) .bb-lcd{color:#47503d}
+.bb-tape{position:relative;height:54px;border-radius:6px;background:linear-gradient(#202327,#15171a);box-shadow:inset 0 0 0 2px #2f3338;display:flex;align-items:center;justify-content:center;gap:22px;overflow:hidden}
+.bb-tape b{position:absolute;top:4px;left:0;right:0;text-align:center;font-size:12px;letter-spacing:.25em;color:#8f979f}
+.bb-tape small{position:absolute;bottom:3px;left:0;right:0;text-align:center;font-size:6px;letter-spacing:.2em;color:#b5413a}
+.bb-reel{width:16px;height:16px;border-radius:50%;margin-top:6px;border:3px dotted #555b62}
+.pocket.pk-on .bb-reel{animation:pkSpin 2.5s linear infinite}
+@keyframes pkSpin{to{transform:rotate(360deg)}}
+
+/* Digital de bolsillo */
+.pocket.pk-s-digital{background:none;box-shadow:none;padding:30px 0 0;width:min(380px,100%);color:#d9d9d9}
+.dg-ant{position:absolute;top:6px;right:30px;width:62%;height:5px;border-radius:3px;background:linear-gradient(#f4f4f4,#8c8c8c);transform:rotate(-14deg);transform-origin:right center;box-shadow:0 1px 2px #0008}
+.dg-ant:after{content:"";position:absolute;left:-6px;top:-3px;width:10px;height:10px;border-radius:50%;background:#ccc}
+.dg-body{display:grid;grid-template-columns:38% 1fr;gap:10px;padding:14px;border-radius:18px;background:linear-gradient(145deg,#2a2a2c,#111112);box-shadow:inset 0 1px 0 #444,0 12px 26px #000a}
+.dg-spk{position:relative;border-radius:10px;background:radial-gradient(circle,#050505 1.5px,transparent 1.9px) 0 0/7px 7px,#1b1b1c}
+.dg-spk b{position:absolute;top:8px;left:10px;font-size:15px;color:#c9c9c9;letter-spacing:.06em;font-weight:600}
+.dg-right{display:flex;flex-direction:column;gap:6px}
+.dg-lcd{border-radius:6px;padding:6px 8px;background:linear-gradient(#c7d6cf,#a9bcb3);color:#1c2421;font-family:ui-monospace,monospace;box-shadow:inset 0 2px 5px #0008,0 0 0 3px #0c0c0c}
+.dg-row{display:flex;gap:8px;font-size:10px;font-weight:700;align-items:center}
+.dg-band{border:1px solid #1c2421;border-radius:3px;padding:0 3px}
+.dg-bat{margin-left:auto;width:16px;height:7px;border:1px solid #1c2421;border-radius:1px;background:linear-gradient(90deg,#1c2421 70%,transparent 0)}
+.dg-freq{font-size:30px;font-weight:700;line-height:1.05;text-align:right;letter-spacing:-.02em}
+.dg-freq small{font-size:11px;margin-left:3px}
+.dg-name{font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-transform:uppercase}
+.pocket.pk-s-digital:not(.pk-on) .dg-lcd{opacity:.8}
+.dg-cap{font-size:6.5px;letter-spacing:.06em;color:#bdbdbd;text-align:center}
+.dg-grid{display:grid;grid-template-columns:1fr auto;gap:6px}
+.dg-nums{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+.pocket .dg-nums button,.pocket .dg-side button,.pocket .dg-nav button{background:linear-gradient(#2e2e30,#18181a);border-radius:6px;min-height:30px;font-size:12px;box-shadow:0 2px 0 #000,inset 0 1px 0 #444}
+.pocket .dg-nums button.on{color:#ffb04a}
+.dg-side{display:flex;flex-direction:column;gap:5px}
+.pocket .dg-side button{font-size:9px;padding:0 6px;font-weight:700}
+.pocket.pk-on .dg-pow{color:#ffb04a}
+.dg-nav{display:flex;gap:5px;align-items:center}
+.pocket .dg-nav>button{width:34px;height:34px;border-radius:50%!important}
+.dg-vol{margin-left:auto;display:flex;align-items:center;gap:4px}
+.pocket .dg-vol button{width:30px;min-height:28px!important}
+.dg-vol i{width:26px;height:6px;border-radius:3px;background:linear-gradient(90deg,#ffb04a calc(var(--v)*100%),#333 0)}
+.dg-model{display:flex;justify-content:flex-end;align-items:center;gap:6px;font-size:13px;font-weight:800;color:#ff8a2a;font-style:italic}
+.dg-model .pk-led{width:7px;height:7px}
+.pk-s-digital .pk-skin{color:#ddd}
+
+/* Plateada de dial vertical */
+.pocket.pk-s-plata{background:none;box-shadow:none;padding:26px 0 0;width:min(380px,100%);color:#2b2d30}
+.pl-ant{position:absolute;top:8px;left:8%;width:62%;height:5px;border-radius:3px;background:linear-gradient(#fafafa,#9a9a9a);transform:rotate(-16deg);transform-origin:left center;box-shadow:0 1px 2px #0006}
+.pl-ant:after{content:"";position:absolute;right:-6px;top:-3px;width:10px;height:10px;border-radius:3px;background:#bbb}
+.pl-body{display:grid;grid-template-columns:1fr 34% auto;gap:10px;padding:14px 10px 14px 14px;border-radius:16px 22px 22px 16px;background:linear-gradient(160deg,#f2f3f4,#c4c7ca 55%,#a9adb1);box-shadow:inset 0 1px 0 #fff,inset 0 -3px 6px #0003,0 12px 24px #0008}
+.pl-grill{border-radius:8px;background:radial-gradient(circle,#55595e 2px,transparent 2.4px) 0 0/9px 9px,linear-gradient(#e3e5e7,#cfd2d5);box-shadow:inset 0 1px 3px #0003}
+.pocket.pk-s-plata.pk-on .pl-grill{animation:pkThump 1.1s ease-in-out infinite}
+.pl-panel{border-radius:8px;padding:8px;background:linear-gradient(#5e6266,#44474b);color:#eef0f2;box-shadow:inset 0 0 0 2px #8d9296}
+.pl-brand{font-weight:900;font-size:15px;letter-spacing:.04em;font-style:italic}
+.pl-tunerow{display:flex;align-items:center;justify-content:space-between;margin:4px 0 6px;font-size:9px}
+.pl-tunelbl{border:1px solid #cfd3d6;border-radius:9px;padding:1px 7px;font-weight:700}
+.pl-dial{position:relative;display:grid;grid-template-columns:1fr 1fr 12px;gap:2px}
+.pl-col{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px}
+.pl-col b{font-size:12px}
+.pl-col span{border-top:1px solid #cfd3d6aa;width:100%;text-align:center;line-height:1.35}
+.pl-col em{font-style:normal;font-size:7px;line-height:1.1;text-align:center;margin-top:2px}
+.pl-track{position:relative;border-radius:3px;background:#2c2e31;margin:18px 0 22px}
+.pl-ptr{position:absolute;left:2px;right:2px;height:12px;margin-bottom:-6px;border-radius:2px;background:#e5272d;box-shadow:0 0 5px #e5272d;transition:bottom .6s cubic-bezier(.3,1.4,.5,1)}
+.pl-edge{display:flex;flex-direction:column;justify-content:space-around;gap:10px}
+.pk-s-plata .pk-knob{width:28px;height:62px;border-radius:8px;background:repeating-linear-gradient(#b9bdc1 0 3px,#8e9297 3px 6px);box-shadow:inset 0 0 0 1px #777,0 2px 4px #0005;transform:none}
+.pk-s-plata .pk-knob i{display:none}
+.pk-s-plata .pk-knob:after{content:"";position:absolute;left:3px;right:3px;height:4px;border-radius:2px;background:#e5272d;top:calc(8% + (var(--r) + 135deg) / 270deg * 76%)}
+.pk-s-plata .pl-lcd{margin:10px 0 0;background:#2d3033;color:#e9ecef}
+.pocket.pk-s-plata:not(.pk-on) .pl-lcd{color:#9ba1a6}
+.pl-ctrl{display:flex;justify-content:center;align-items:center;gap:8px;margin-top:10px}
+.pocket .pl-ctrl>button:not(.pk-pow):not(.pl-sw){width:42px;height:42px;border-radius:12px;background:linear-gradient(#eceef0,#b8bcc0);color:#2b2d30;box-shadow:0 2px 4px #0005}
+.pk-s-plata .pk-pow{width:50px;height:50px;background:linear-gradient(#eceef0,#b8bcc0);color:#45494d}
+.pk-s-plata .pk-pow.pk-on{background:#e5272d;color:#fff}
+.pocket .pl-sw{display:flex;align-items:center;gap:6px;padding:6px 10px;border-radius:18px;background:linear-gradient(#eceef0,#b8bcc0);color:#2b2d30;font-size:12px;font-weight:800}
+.pl-sw i{width:32px;height:16px;border-radius:8px;background:#5a5e62;position:relative}
+.pl-sw i:after{content:"";position:absolute;top:2px;left:18px;width:12px;height:12px;border-radius:50%;background:#fff;transition:left .2s}
+.pocket.pk-s-plata.pk-am .pl-sw i:after{left:2px;background:#e5272d}
+.pk-s-plata .pk-skin{color:#ddd}
+html.dev-tv .pocket.pk-big.pk-s-boombox,html.dev-tv .pocket.pk-big.pk-s-digital,html.dev-tv .pocket.pk-big.pk-s-plata{width:380px}
+@media (prefers-reduced-motion:reduce){.pocket.pk-on .bb-reel,.pocket.pk-on .bb-spk,.pocket.pk-s-plata.pk-on .pl-grill{animation:none}}
+html.dev-tv .pocket.pk-big .pk-skin,html.dev-tv .pocket.pk-big.pk-s-plata .pl-lcd{display:none}
+html.dev-tv .pocket.pk-big.pk-s-plata{width:330px}
+html.dev-tv .pocket.pk-big.pk-s-plata .pl-col{font-size:10px}
+html.dev-tv .pocket.pk-big.pk-s-plata .pl-ctrl{margin-top:6px}
+html.dev-tv .pocket.pk-big.pk-s-boombox{width:340px}
+html.dev-tv .pocket.pk-big.pk-s-plata,html.dev-tv .pocket.pk-big.pk-s-boombox,html.dev-tv .pocket.pk-big.pk-s-digital{zoom:.72}

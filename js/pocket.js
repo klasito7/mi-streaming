@@ -20,7 +20,7 @@ const Pocket = (() => {
     const r = Radio.current, list = radios(), i = r ? list.findIndex(x => x.url === r.url) : -1;
     return { r, i, f: r ? freq(r, Math.max(0, i), list.length) : 0 };
   }
-  function html(big) {
+  function clasica(big) {
     const { r, f } = curInfo(), a = audio(), on = !!r && a && !a.paused, vol = a ? (a.muted ? 0 : a.volume) : 1;
     const marks = [530, 600, 700, 800, 1000, 1200, 1400, 1600].map(m => `<i style="left:${pct(m)}%"><b>${m === 530 ? '53' : String(m).slice(0, -1)}</b></i>`).join('');
     const dots = radios().map((x, i) => `<u style="left:${pct(freq(x, i, radios().length))}%"></u>`).join('');
@@ -41,8 +41,100 @@ const Pocket = (() => {
         <span class="pk-lbl">SINTONÍA</span>
       </div>
       <button class="pk-sw" data-pk="band" role="switch" aria-checked="${AM.on}" aria-label="Filtro AM ${AM.on ? 'prendido' : 'apagado'}"><span>FM</span><i></i><span>AM</span></button>
+      ${skinBtn()}
     </div>`;
   }
+
+  /* ---------- Modelos (skins) de la radio: todos propios, con marcas inventadas ---------- */
+  const SKINS = [['clasica', 'Transistor rojo'], ['boombox', 'Radiograbador'], ['digital', 'Digital de bolsillo'], ['plata', 'Plateada de dial']];
+  const skin = () => { const k = S.get('radioSkin', 'clasica'); return SKINS.some(x => x[0] === k) ? k : 'clasica'; };
+  const skinBtn = () => `<button class="pk-skin" data-pk="skin" aria-label="Cambiar el modelo de radio (ahora: ${SKINS.find(x => x[0] === skin())[1]})">🎨 ${SKINS.find(x => x[0] === skin())[1]} ›</button>`;
+  const fmOf = (i, n) => (88.1 + (107.9 - 88.1) * (n > 1 ? i / (n - 1) : .5)).toFixed(1);
+  function st() {
+    const { r, i, f } = curInfo(), a = audio(), on = !!r && a && !a.paused, vol = a ? (a.muted ? 0 : a.volume) : 1;
+    const fm = r ? fmOf(Math.max(0, i), radios().length) : '';
+    return { r, i, f, fm, on, vol, cls:`${on ? 'pk-on' : ''} ${AM.on ? 'pk-am' : 'pk-fm'}` };
+  }
+  const knob = (k, label, val, txt) => `<div class="pk-knob ${k}" role="slider" tabindex="0" aria-label="${label}" ${k === 'vol' ? `aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(val * 100)}"` : `aria-valuetext="${esc(txt || '')}"`} style="--r:${-135 + 270 * val}deg"><i></i></div>`;
+  const PW = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 3v8" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" fill="none"/><path d="M6.6 6.6a7.5 7.5 0 1 0 10.8 0" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" fill="none"/></svg>';
+  const lcdTxt = (s, sub) => s.r ? `<b>${esc(s.r.name)}</b><small>${sub}</small>` : '<b>Elegí una radio</b><small>Girá la sintonía</small>';
+
+  // 📻 Radiograbador de mesa (CD + casete), marca inventada "SONORA"
+  function boombox(big) {
+    const s = st(), tune = s.r ? pct(s.f) / 100 : 0;
+    return `<div class="pocket pk-s-boombox ${big ? 'pk-big' : ''} ${s.cls}" role="group" aria-label="Radiograbador">
+      <div class="bb-handle" aria-hidden="true"></div>
+      <div class="bb-top">
+        ${knob('vol', 'Volumen', s.vol)}
+        <div class="bb-cd" aria-hidden="true"><span>COMPACT · DISC</span></div>
+        ${knob('tune', 'Sintonía: cambiar de radio', tune, s.r ? s.r.name : 'Sin radio')}
+      </div>
+      <div class="bb-keys"><button data-pk="prev" aria-label="Radio anterior">◀◀</button><button data-pk="pow" aria-label="${s.on ? 'Pausar' : 'Encender'}" aria-pressed="${s.on}">▶ ❚❚</button><button data-pk="next" aria-label="Radio siguiente">▶▶</button><button data-pk="band" role="switch" aria-checked="${AM.on}" aria-label="Filtro AM">${AM.on ? 'AM' : 'FM'}</button></div>
+      <div class="bb-mid">
+        <div class="bb-spk" aria-hidden="true"></div>
+        <div class="bb-center">
+          <div class="bb-panel"><span class="bb-pw"><i class="pk-led"></i>POWER</span><div class="pk-lcd bb-lcd" aria-live="polite">${lcdTxt(s, s.r ? (AM.on ? 'AM ' + s.f + ' kHz' : 'FM ' + s.fm + ' MHz') + (s.on ? ' · ●' : ' · pausa') : '')}</div><span class="bb-pw">STEREO</span></div>
+          <div class="bb-tape" aria-hidden="true"><b>SONORA</b><span class="bb-reel"></span><span class="bb-reel"></span><small>CASSETTE · RECORDER</small></div>
+        </div>
+        <div class="bb-spk" aria-hidden="true"></div>
+      </div>
+      ${skinBtn()}
+    </div>`;
+  }
+  // 📟 Digital de bolsillo con pantallita y teclado, marca inventada "KORVA"
+  function digital(big) {
+    const s = st(), n = Math.min(9, radios().length);
+    const nums = Array.from({ length:9 }, (_, k) => `<button data-pk="n${k}" ${k >= n ? 'disabled' : ''} aria-label="${k < n ? 'Memoria ' + (k + 1) + ': ' + esc(radios()[k].name) : 'Memoria vacía'}" class="${s.i === k ? 'on' : ''}">${k + 1}</button>`).join('');
+    return `<div class="pocket pk-s-digital ${big ? 'pk-big' : ''} ${s.cls}" role="group" aria-label="Radio digital de bolsillo">
+      <div class="dg-ant" aria-hidden="true"></div>
+      <div class="dg-body">
+        <div class="dg-spk" aria-hidden="true"><b>KORVA</b></div>
+        <div class="dg-right">
+          <div class="dg-lcd" aria-live="polite">
+            <div class="dg-row"><span class="dg-band">${AM.on ? 'AM' : 'FM'}</span><span>CH${String(s.i >= 0 ? s.i + 1 : 0).padStart(2, '0')}</span><span class="dg-bat"></span></div>
+            <div class="dg-freq">${s.r ? (AM.on ? s.f : s.fm) : '- - -'}<small>${AM.on ? 'kHz' : 'MHz'}</small></div>
+            <div class="dg-name">${s.r ? esc(s.r.name) + (s.on ? '' : ' · PAUSA') : 'ELEGÍ UNA MEMORIA'}</div>
+          </div>
+          <div class="dg-cap">AM/FM DIGITAL RADIO · MP3 · REC</div>
+          <div class="dg-grid">
+            <div class="dg-nums">${nums}</div>
+            <div class="dg-side"><button data-pk="pow" class="dg-pow" aria-label="${s.on ? 'Pausar' : 'Encender'}" aria-pressed="${s.on}">${PW}</button><button data-pk="band" role="switch" aria-checked="${AM.on}" aria-label="Filtro AM">FM/AM</button></div>
+          </div>
+          <div class="dg-nav"><button data-pk="prev" aria-label="Radio anterior">⏮</button><button data-pk="pow" aria-label="Reproducir o pausar">⏯</button><button data-pk="next" aria-label="Radio siguiente">⏭</button><span class="dg-vol"><button data-pk="volup" aria-label="Subir volumen">＋</button><i style="--v:${s.vol}"></i><button data-pk="voldn" aria-label="Bajar volumen">－</button></span></div>
+          <div class="dg-model"><i class="pk-led"></i>V-FUN</div>
+        </div>
+      </div>
+      ${skinBtn()}
+    </div>`;
+  }
+  // 🥈 Plateada de bolsillo con dial vertical, marca inventada "VINTRA"
+  function plata(big) {
+    const s = st(), pos = s.r ? pct(s.f) : 4;
+    const am = [16, 13, 10, 8, 7, 6, 5.3], fm = [108, 106, 102, 97, 92, 88];
+    return `<div class="pocket pk-s-plata ${big ? 'pk-big' : ''} ${s.cls}" role="group" aria-label="Radio plateada de bolsillo">
+      <div class="pl-ant" aria-hidden="true"></div>
+      <div class="pl-body">
+        <div class="pl-grill" aria-hidden="true"></div>
+        <div class="pl-panel">
+          <div class="pl-brand">VINTRA</div>
+          <div class="pl-tunerow"><span class="pl-tunelbl">TUNE</span><small>W-FUN</small></div>
+          <div class="pl-dial" aria-hidden="true">
+            <div class="pl-col"><b>AM</b>${am.map(x => `<span>${x}</span>`).join('')}<em>X100<br>KHz</em></div>
+            <div class="pl-col"><b>FM</b>${fm.map(x => `<span>${x}</span>`).join('')}<em>MHz</em></div>
+            <div class="pl-track"><div class="pl-ptr" style="bottom:${pos}%"></div></div>
+          </div>
+        </div>
+        <div class="pl-edge">
+          ${knob('tune', 'Sintonía: cambiar de radio', s.r ? pos / 100 : 0, s.r ? s.r.name : 'Sin radio')}
+          ${knob('vol', 'Volumen', s.vol)}
+        </div>
+      </div>
+      <div class="pl-lcd pk-lcd" aria-live="polite">${lcdTxt(s, s.r ? (AM.on ? 'AM ' + s.f + ' kHz' : 'FM ' + s.fm + ' MHz') + (s.on ? ' · ● AL AIRE' : ' · EN PAUSA') : '')}</div>
+      <div class="pl-ctrl"><button data-pk="prev" aria-label="Radio anterior">◀</button><button data-pk="pow" class="pk-pow ${s.on ? 'pk-on' : ''}" aria-label="${s.on ? 'Pausar' : 'Encender'}" aria-pressed="${s.on}">${PW}</button><button data-pk="next" aria-label="Radio siguiente">▶</button><button data-pk="band" class="pl-sw" role="switch" aria-checked="${AM.on}" aria-label="Filtro AM"><span>AM</span><i></i><span>FM</span></button></div>
+      ${skinBtn()}
+    </div>`;
+  }
+  const html = big => ({ boombox, digital, plata }[skin()] || clasica)(big);
   // un solo manejador para todas las radios dibujadas (sección Radios y Pantalla TV)
   const setVol = v => { const a = audio(); if (!a) return; v = Math.max(0, Math.min(1, Math.round(v * 20) / 20)); a.volume = v; if (v > 0 && a.muted) AudioMgr.focus('radio'); S.set('vol', v); };
   const step = d => { if (!radios().length) return toast('Primero guardá alguna radio (abajo, en Buscar radios).', { ms:3000 }); const { r } = curInfo(); if (!r) Radio.play(radios()[d > 0 ? 0 : radios().length - 1]); else Radio.skip(d); };
@@ -51,6 +143,9 @@ const Pocket = (() => {
     if (k === 'prev') step(-1);
     else if (k === 'next') step(1);
     else if (k === 'pow') { if (!Radio.current) return step(1); const s = AudioMgr.sink('radio'); s && s.toggle(); }
+    else if (k === 'skin') { const i = SKINS.findIndex(x => x[0] === skin()), n = SKINS[(i + 1) % SKINS.length]; S.set('radioSkin', n[0]); toast('🎨 Radio: <b>' + n[1] + '</b>', { ms:1500 }); }
+    else if (k === 'volup' || k === 'voldn') setVol((a ? a.volume : 1) + (k === 'volup' ? .1 : -.1));
+    else if (/^n\d$/.test(k)) { const r = radios()[+k.slice(1)]; if (r) Radio.play(r); }
     else if (k === 'band') { Radio.setAM(!AM.on); toast(AM.on ? '📻 <b>AM</b> · suena a radio de bolsillo' : '📻 <b>FM</b> · sonido limpio', { ms:1800 }); }
     setTimeout(sync, 120);
   }
@@ -86,8 +181,9 @@ const Pocket = (() => {
     document.querySelectorAll('.pocket').forEach(p => {
       if (drag && p.contains(drag.k)) { const a = audio(), v = a ? (a.muted ? 0 : a.volume) : 1, kv = p.querySelector('.pk-knob.vol'); kv.style.setProperty('--r', (-135 + 270 * v) + 'deg'); kv.setAttribute('aria-valuenow', Math.round(v * 100)); return; }
       const t = document.createElement('div'); t.innerHTML = html(p.classList.contains('pk-big')); const n = t.firstElementChild;
-      const f = document.activeElement && p.contains(document.activeElement) ? [...p.querySelectorAll('[tabindex],button')].indexOf(document.activeElement) : -1;
-      p.replaceWith(n); if (f >= 0) n.querySelectorAll('[tabindex],button')[f]?.focus();
+      const ae = document.activeElement && p.contains(document.activeElement) ? document.activeElement : null;
+      const key = ae ? (ae.dataset.pk ? `[data-pk="${ae.dataset.pk}"]` : ae.classList.contains('vol') ? '.pk-knob.vol' : ae.classList.contains('tune') ? '.pk-knob.tune' : '') : '';
+      p.replaceWith(n); if (key) n.querySelector(key)?.focus();
     });
   }
   return { html, sync };
