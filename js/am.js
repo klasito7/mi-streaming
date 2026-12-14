@@ -30,7 +30,8 @@ const AM = (() => {
     const ng = c.createGain(); ng.gain.value = 0; noise.connect(f('bandpass', 2300, .6)).connect(ng); noise.start();
     [mono, f('highpass', 300, .7), f('highpass', 300, .7), f('peaking', 600, .8, 2), f('peaking', 1100, .9, 4), pre, sh, f('lowpass', 3600, .7), f('lowpass', 3600, .7), comp, out]
       .reduce((a, b) => a.connect(b));
-    el._am = { src, first:mono, out, ng, on:null };
+    const master = c.createGain(); master.connect(c.destination);
+    el._am = { src, first:mono, out, ng, master, on:null };
   }
   // enruta el elemento: por el filtro (want) o directo
   function apply(el, want) {
@@ -38,7 +39,7 @@ const AM = (() => {
     if (g.on !== want) {
       const c = ac();
       try { g.src.disconnect(); } catch {} try { g.out.disconnect(); } catch {} try { g.ng.disconnect(); } catch {}
-      if (want) { g.src.connect(g.first); g.out.connect(c.destination); g.ng.connect(c.destination); } else g.src.connect(c.destination);
+      if (want) { g.src.connect(g.first); g.out.connect(g.master); g.ng.connect(g.master); } else g.src.connect(g.master);
       g.on = want;
     }
     g.ng.gain.value = want ? stat * .035 * (el.muted ? 0 : el.volume) : 0;
@@ -50,5 +51,14 @@ const AM = (() => {
     usable: (r, isHls) => isHls || cors[r.url] !== false,
     markCors(url, ok) { cors[url] = ok; S.set('amCors', cors); },
     attach, apply, ready,
+    // 🌙 apagado programado: el último minuto baja a cero desde el propio audio (sigue andando aunque el celu congele la página)
+    sleepRamp(el, at) {
+      const g = el && el._am; if (!g || !ctx) return false;
+      const p = g.master.gain, now = ctx.currentTime; p.cancelScheduledValues(now); p.setValueAtTime(p.value, now);
+      if (!at) { p.setValueAtTime(1, now); return true; }
+      const secs = Math.max(0, (at - Date.now()) / 1000);
+      p.setValueAtTime(1, now + Math.max(0, secs - 60)); p.linearRampToValueAtTime(0, now + secs + .05);
+      return true;
+    },
   };
 })();

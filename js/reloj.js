@@ -6,17 +6,18 @@
      Necesita FUNVS abierto en ese aparato (en la tele, la app abierta; la pantalla no se apaga sola).
    ========================================================= */
 const Reloj = (() => {
-  let sleepAt = 0, sleepTotal = 0, fading = false, baseVol = null, snoozeAt = 0, lastFire = S.get('alarmLast', '');
+  let sleepAt = +S.get('sleepAt', 0) || 0, sleepTotal = +S.get('sleepTotal', 0) || 0, fading = false, baseVol = null, snoozeAt = 0, lastFire = S.get('alarmLast', '');
   const alarm = () => S.get('alarm', { on:false, time:'07:30', days:[1, 2, 3, 4, 5], radio:'', vol:0.7 });
   const DAYS = ['D', 'L', 'M', 'M', 'J', 'V', 'S'];
   const sink = () => { const id = AudioMgr.active; return id ? AudioMgr.sink(id) : null; };
 
   /* ---------- 🌙 Dormir ---------- */
   function sleepIn(min) {
-    if (!min) { sleepAt = 0; fading = false; restoreVol(); toast('🌙 Apagado automático cancelado', { ms:2000 }); return paint(); }
-    sleepAt = Date.now() + min * 60e3; sleepTotal = min; fading = false;
+    if (!min) { sleepAt = 0; fading = false; restoreVol(); keep(); toast('🌙 Apagado automático cancelado', { ms:2000 }); return paint(); }
+    sleepAt = Date.now() + min * 60e3; sleepTotal = min; fading = false; keep();
     toast(`🌙 Se apaga en ${min} minutos`, { ms:2500 }); paint();
   }
+  function keep() { S.set('sleepAt', sleepAt); S.set('sleepTotal', sleepTotal); try { Radio.sleepChanged(); } catch {} }
   function untilShowEnds() {
     const r = Radio.current, p = r && RadioGrilla.nowFor(r);
     if (!p) { toast('Esta radio no tiene grilla: elegí minutos', { cls:'info', ms:2500 }); return; }
@@ -36,7 +37,7 @@ const Reloj = (() => {
       if (!fading) { fading = true; baseVol = s.getVol(); }
       try { s.setVol(Math.max(0, baseVol * left / 60e3)); } catch {}
     }
-    if (left <= 0) { sleepAt = 0; fading = false; allOff(); }
+    if (left <= 0) { sleepAt = 0; fading = false; S.set('sleepAt', 0); allOff(); try { const a = $('radioAudio'); if (a._am) AM.sleepRamp(a, 0); } catch {} }
     paint();
   }
   function openSleep() {
@@ -153,10 +154,14 @@ const Reloj = (() => {
     $('fCtl').parentElement.querySelector('.fclock')?.insertAdjacentHTML('beforeend', '<button id="fAlarm" class="fal" title="Despertador">⏰</button>');
     $('fSleep').onclick = openSleep; $('fAlarm').onclick = openAlarm;
     setInterval(() => { sleepTick(); alarmTick(); }, 5000);
+    // con la pantalla apagada el celu frena los relojes de la página: reviso también al volver y con el propio audio
+    document.addEventListener('visibilitychange', () => { sleepTick(); alarmTick(); });
+    let lastAu = 0; document.addEventListener('timeupdate', () => { if (sleepAt && Date.now() - lastAu > 3000) { lastAu = Date.now(); sleepTick(); } }, true);
+    if (sleepAt && sleepAt < Date.now()) { sleepAt = 0; S.set('sleepAt', 0); }   // si ya pasó (se recargó la página), no apago nada
     paint();
   }
   Inicio.add({ id:'reloj', order:5, html() { const a = alarm(), left = sleepAt ? Math.ceil((sleepAt - Date.now()) / 60e3) : 0;
     return `<div class="inchips"><button data-r="sleep">🌙 ${sleepAt ? `Se apaga en ${left}′` : 'Apagar en…'}</button><button data-r="alarm">⏰ ${a.on ? `Despertador ${a.time} · ${a.days.map(x => DAYS[x]).join('')}` : 'Despertador'}</button></div>`; },
     bind(el) { el.querySelector('[data-r=sleep]').onclick = openSleep; el.querySelector('[data-r=alarm]').onclick = openAlarm; } });
-  return { init, openSleep, openAlarm, sleepIn, get sleepLeft() { return sleepAt ? Math.max(0, Math.ceil((sleepAt - Date.now()) / 60e3)) : 0; }, get sleepTotal() { return sleepAt ? sleepTotal : 0; } };
+  return { init, openSleep, openAlarm, sleepIn, get sleepLeft() { return sleepAt ? Math.max(0, Math.ceil((sleepAt - Date.now()) / 60e3)) : 0; }, get sleepTotal() { return sleepAt ? sleepTotal : 0; }, get sleepAt() { return sleepAt; } };
 })();

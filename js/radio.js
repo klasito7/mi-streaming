@@ -153,7 +153,7 @@ const Radio = (() => {
     if (!cur) return;
     const isHls = /\.m3u8(\?|$)/i.test(cur.url) || cur.hls;
     if (v && !AM.usable(cur, isHls)) { toast('<b>📻 Esta radio no deja usar el filtro AM</b><small>Suena normal. Con otras radios sí anda.</small>', { cls:'info', ms:4000 }); return; }
-    if (audio._am) { AM.apply(audio, v && AM.usable(cur, isHls)); amWanted = v; }
+    if (audio._am) { AM.apply(audio, v && AM.usable(cur, isHls)); amWanted = true; }
     else if (v) play(cur);   // hay que reconectar con permiso (corta un segundo)
   }
   async function play(r) {
@@ -162,11 +162,14 @@ const Radio = (() => {
     const isHls = /\.m3u8(\?|$)/i.test(r.url) || r.hls;
     // 📻 filtro AM: hace falta un audio "con permiso" (CORS). Si esta radio no lo da, uso uno común y suena normal.
     const wantAM = AM.on && AM.usable(r, isHls);
+    // 🌙 si hay apagado programado también paso el sonido por el audio "con permiso": así se apaga aunque el celu congele la página
+    const wantGraph = (wantAM || (Reloj.sleepAt > Date.now())) && AM.usable(r, isHls);
     if (audio._am && !AM.usable(r, isHls)) swapAudio(false);
-    else if (wantAM && !audio._am && !isHls && audio.crossOrigin == null) swapAudio(true);
-    if (wantAM && !audio._am) { if (!isHls) audio.crossOrigin = 'anonymous'; await AM.attach(audio); }
+    else if (wantGraph && !audio._am && !isHls && audio.crossOrigin == null) swapAudio(true);
+    if (wantGraph && !audio._am) { if (!isHls) audio.crossOrigin = 'anonymous'; await AM.attach(audio); }
     AM.apply(audio, wantAM);
-    amWanted = wantAM;
+    AM.sleepRamp(audio, Reloj.sleepAt);
+    amWanted = wantGraph;
     audio.muted = false;
     if (isHls && !audio.canPlayType('application/vnd.apple.mpegurl')) {
       try {
@@ -195,7 +198,7 @@ const Radio = (() => {
       el.addEventListener('play', () => AudioMgr.focus('radio'));
       ['pause', 'playing'].forEach(ev => el.addEventListener(ev, () => { if (cur) bar(); }));
       el.addEventListener('volumechange', () => {   // solo actualizo el texto (para no cortar el arrastre del volumen)
-        if (el._am) AM.apply(el, amWanted);   // la estática sigue al volumen
+        if (el._am) AM.apply(el, AM.on && amWanted);   // la estática sigue al volumen
         try { Pocket.sync(); } catch {}
         const st = $('rbSt'); if (st && cur) st.innerHTML = audio.paused ? 'En pausa' : audio.muted ? '🔇 Silenciada (está sonando otra cosa)' : '<span class="st-live">●</span> Sonando';
       });
@@ -209,7 +212,7 @@ const Radio = (() => {
       el.addEventListener('stalled', () => setTimeout(() => { if (cur && audio.readyState < 3 && !audio.paused) reconnect('stalled'); }, 8000));
       el.addEventListener('error', () => {
         // la radio no dio permiso para el filtro AM: la marco y la vuelvo a poner sin filtro
-        if (cur && el.crossOrigin != null && el === audio && amWanted && !hls) { AM.markCors(cur.url, false); swapAudio(false); toast('<b>📻 Esta radio no deja usar el filtro AM</b><small>La pongo normal.</small>', { cls:'info', ms:4000 }); play(cur); return; }
+        if (cur && el.crossOrigin != null && el === audio && amWanted && !hls) { AM.markCors(cur.url, false); swapAudio(false); if (AM.on) toast('<b>📻 Esta radio no deja usar el filtro AM</b><small>La pongo normal.</small>', { cls:'info', ms:4000 }); play(cur); return; }
         if (el !== audio) return;
         if (cur && audio.getAttribute('src')) { if (retries < 2) reconnect('ended'); else err(); } });
     };
@@ -231,5 +234,12 @@ const Radio = (() => {
   const trucha = s => /storage\.googleapis\.com|\/webchat\/|\.(mp3|wav|ogg|m4a)(\?|$)/i.test(s.url_resolved || s.url || '') && !(+s.bitrate > 0);
   async function find(q, country = 'Argentina') { const l = await rb(`stations/search?name=${encodeURIComponent(q)}&country=${encodeURIComponent(country)}&hidebroken=true&order=clickcount&reverse=true&limit=15`);
     return (l || []).filter(s => !trucha(s) && s.lastcheckok !== 0).sort((a, b) => (+b.bitrate > 0) - (+a.bitrate > 0)).map(toRadio); }
-  return { init, render, play, stop, skip, find, setAM, get current() { return cur; }, get audio() { return audio; } };
+  // 🌙 lo llama el apagado automático al programarse o cancelarse
+  function sleepChanged() {
+    if (!cur || audio.paused) return;
+    if (audio._am) return AM.sleepRamp(audio, Reloj.sleepAt);
+    const isHls = /\.m3u8(\?|$)/i.test(cur.url) || cur.hls;
+    if (Reloj.sleepAt && AM.usable(cur, isHls)) play(cur);   // reconecta con permiso (corta un segundo)
+  }
+  return { init, render, play, stop, skip, find, setAM, sleepChanged, get current() { return cur; }, get audio() { return audio; } };
 })();
