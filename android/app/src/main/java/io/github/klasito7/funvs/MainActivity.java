@@ -56,12 +56,17 @@ public class MainActivity extends Activity {
     s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true); s.setDatabaseEnabled(true);
     s.setMediaPlaybackRequiresUserGesture(false);       // que el canal arranque solo
     s.setLoadWithOverviewMode(true); s.setUseWideViewPort(true);
+    s.setTextZoom(100);                                  // 1.5: la letra del sistema agrandada pisaba los carteles en la tele
     s.setSupportMultipleWindows(false); s.setJavaScriptCanOpenWindowsAutomatically(true);
     if (Build.VERSION.SDK_INT >= 21) s.setMixedContentMode(WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE);
     s.setUserAgentString(s.getUserAgentString() + " FUNVSApp/2" + (tv ? " FUNVSTV" : ""));
     CookieManager.getInstance().setAcceptCookie(true);
     if (Build.VERSION.SDK_INT >= 21) CookieManager.getInstance().setAcceptThirdPartyCookies(web, true);   // Twitch / YouTube
-    web.setBackgroundColor(Color.rgb(23, 25, 32));
+    // 1.5: fondo transparente. En la Fire Stick el video puede dibujarse en una capa DETRÁS de la página (por agujero);
+    // con fondo opaco esa capa quedaba tapada y se veía todo negro. El color de fondo lo pone la página igual.
+    web.setBackgroundColor(Color.TRANSPARENT);
+    root.setBackgroundColor(Color.TRANSPARENT);
+    getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(Color.rgb(23, 25, 32)));
     web.setWebViewClient(new WebViewClient() {
       @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
         if (Build.VERSION.SDK_INT >= 21 && !r.isForMainFrame()) return false;

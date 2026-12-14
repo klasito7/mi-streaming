@@ -20,6 +20,9 @@ const Device = (() => {
   const h = document.documentElement;
   h.classList.add('dev-' + mode);
   if (mode === 'tv') h.classList.add('tvapp', 'dpad');
+  // 📺 la tele siempre con lienzo de 960 px de ancho (como 1080p): con la Fire Stick en 720p o con la letra agrandada
+  // la página medía ~640 px y los carteles de abajo se pisaban entre sí y el video quedaba chiquito
+  if (mode === 'tv') { const fit = () => { const w = Math.max(screen.width || 0, innerWidth); if (w && w < 940) { const m = document.querySelector('meta[name=viewport]'); if (m) m.content = `width=960, initial-scale=${(w / 960).toFixed(3)}, maximum-scale=${(w / 960).toFixed(3)}, user-scalable=no`; } }; fit(); }
   if (mode === 'celu') { h.style.setProperty('--edge', edge + 'px'); h.style.setProperty('--edgeb', Math.round(edge * .6) + 'px'); }
   function set(m) { try { localStorage.setItem('device', JSON.stringify(m)); } catch {} location.reload(); }
   function setEdge(px) { try { localStorage.setItem('deviceEdge', JSON.stringify(+px)); } catch {} h.style.setProperty('--edge', px + 'px'); h.style.setProperty('--edgeb', Math.round(px * .6) + 'px'); }

@@ -203,14 +203,22 @@ const Player = (() => {
         if (Device.mode === 'tv') { let bad = 0; const w = setInterval(() => { if (s.seq !== my) return clearInterval(w);
           let st; try { st = p.getPlayerState(); } catch { return; }
           if (st === 2 && !s.userPause && !document.hidden) { try { p.playVideo(); } catch {} }
-          if (st === 3 || st === -1 || st === 5) { if (++bad >= 4) { bad = 0; if (!s.dead) mountVideo(i); } } else bad = 0; }, 15e3); }
+          if (st === 3 || st === -1 || st === 5) { if (++bad >= 4) { bad = 0; if (!s.dead) mountVideo(i); } } else bad = 0;
+          // 🩺 dice "reproduciendo" pero el tiempo no avanza (pantalla negra, trabado): lo vuelvo a cargar; a la segunda, ofrezco la app de YouTube
+          let ct = -1; try { ct = p.getCurrentTime(); } catch {}
+          if (s.remC !== s.c.uid) { s.remC = s.c.uid; s.remounts = 0; }
+          if (st === 1 && !document.hidden && ct === s.lastCt) { s.frozen = (s.frozen || 0) + 1; if (s.frozen >= 2) { s.frozen = 0; s.remounts = (s.remounts || 0) + 1;
+            if (s.remounts <= 2) { Diag.log('trabado: recargo ' + s.c.name); mountVideo(i); }
+            else if (s.remounts === 3) toast(`<b>${esc(s.c.name)} no arranca acá</b><small>Tocá para verlo en la app de YouTube (con tu cuenta, sin anuncios)</small>`, { cls:'info', ms:15000, onclick:() => action(i, 'yt') }); } }
+          else s.frozen = 0;
+          s.lastCt = ct; }, 15e3); }
         AudioMgr.register(sid, { mute() { try { p.mute(); } catch {} setMutedUI(true); }, unmute() { try { p.unMute(); } catch {} setMutedUI(false); },
           label:() => s.c.name, live:() => { const x = Canales.status[s.c.uid] || {}; return x.st === 'live' && !x.prem; }, prem:() => !!(Canales.status[s.c.uid] || {}).prem && (Canales.status[s.c.uid] || {}).st === 'live',
           paused:() => { try { return p.getPlayerState() !== 1; } catch { return false; } },
           toggle:() => { try { if (p.getPlayerState() === 1) { s.userPause = true; p.pauseVideo(); } else { s.userPause = false; p.playVideo(); } } catch {} },
           // ⏪ ⏩ (también en los vivos con DVR: YouTube deja volver atrás hasta unas horas) y volver al vivo
           seek:d => { try { const t = p.getCurrentTime(), D = p.getDuration(); p.seekTo(Math.max(0, D ? Math.min(t + d, D - 1) : t + d), true); if (p.getPlayerState() === 2) p.playVideo(); } catch {} },
-          behind:() => { try { const x = Canales.status[s.c.uid] || {}; if (x.st !== 'live') return 0; return Math.max(0, p.getDuration() - p.getCurrentTime()); } catch { return 0; } },
+          behind:() => { try { const x = Canales.status[s.c.uid] || {}; if (x.st !== 'live') return 0; const t = p.getCurrentTime(); if (!(t > 5) || p.getPlayerState() !== 1) return 0; return Math.max(0, p.getDuration() - t); } catch { return 0; } },   // si el video no arrancó (tiempo en 0) no es "diferido"
           toLive:() => { try { p.seekTo(p.getDuration() + 60, true); p.playVideo(); } catch {} },
           pos:() => { try { const x = Canales.status[s.c.uid] || {}; if (x.st === 'live') return { t:0, d:0 }; return { t:p.getCurrentTime() || 0, d:p.getDuration() || 0 }; } catch { return { t:0, d:0 }; } },
           seekTo:x => { try { p.seekTo(Math.max(0, x), true); if (p.getPlayerState() !== 1) p.playVideo(); } catch {} },

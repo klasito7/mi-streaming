@@ -87,6 +87,7 @@ const Nav = (() => {
 
 /* ---------- Ajustes ---------- */
 function initSettings() {
+  $('setDiag').onclick = () => { $('dlgSet').close(); Diag.show(); };
   document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => b.closest('dialog').close());
   $('setHud').onchange = e => TV.setOn(e.target.checked);
   const zf = () => S.get('zapFx', { on:true, sound:false });

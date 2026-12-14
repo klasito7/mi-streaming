@@ -361,7 +361,7 @@ function toast(html, { cls = '', ms = 9000, onclick, force } = {}) {
   html = niceErr(html);
   if (!force && /goal|race/.test(cls) && DND.active()) { DND.add(html); return; }   // No molestar: se guarda para después
   // en la Pantalla TV los avisos salen en la barra de abajo (no tapan el video); el cartelito del zapping sigue igual
-  if (document.body.classList.contains('tvlock') && !/zapt/.test(cls) && typeof Grafismo !== 'undefined') return Grafismo.barPop(/goal/.test(cls) ? '⚽ GOL' : 'FUNVS', html, { cls, ms:Math.min(ms, 12000), onclick });
+  if (document.body.classList.contains('tvlock') && !/zapt/.test(cls) && typeof Grafismo !== 'undefined') return Grafismo.barPop(/race/.test(cls) ? '🏁 MOTOR' : /goal/.test(cls) ? '⚽ GOL' : 'FUNVS', html, { cls, ms:Math.min(ms, 12000), onclick });
   const d = document.createElement('div');
   d.className = 'toast ' + cls; d.innerHTML = html;
   d.onclick = () => { if (onclick) onclick(); d.remove(); };
