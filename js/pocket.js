@@ -15,6 +15,10 @@ const Pocket = (() => {
   }
   // nombre corto para las pantallitas ("Mitre AM 790. AAC alta. Ciudad…" → "Mitre AM 790")
   const short = r => { let n = (r?.name || '').split(/\.\s|\s[-|–]\s|\s\(/)[0].trim(); return n.length > 26 ? n.slice(0, 25) + '…' : n; };
+  // 🌙 temporizador de suspensión: la tecla SLEEP va pasando 15 → 30 → 45 → 60 → 90 min → apagado (como en las radios de verdad)
+  const ZZ = [15, 30, 45, 60, 90];
+  const zzTxt = () => { try { const l = Reloj.sleepLeft; return l ? '💤 ' + l + ' min' : ''; } catch { return ''; } };
+  const zzBtn = (cls, lbl) => `<button class="${cls} ${zzTxt() ? 'pk-zon' : ''}" data-pk="zz" aria-label="Temporizador de suspensión${zzTxt() ? ': se apaga en ' + zzTxt().slice(3) : ': apagado'}. Tocá para cambiar">${lbl}</button>`;
   const pct = f => (f - LO) / (HI - LO) * 100;
   const radios = () => db.radios || [];
   const audio = () => document.getElementById('radioAudio');
@@ -29,7 +33,7 @@ const Pocket = (() => {
     return `<div class="pocket ${big ? 'pk-big' : ''} ${on ? 'pk-on' : ''} ${AM.on ? 'pk-am' : 'pk-fm'}" role="group" aria-label="Radio AM de bolsillo"><i class="pk-screw tl"></i><i class="pk-screw tr"></i><i class="pk-screw bl"></i><i class="pk-screw br"></i>
       <div class="pk-top"><span class="pk-brand">FUNVS</span><span class="pk-model">TRANSISTOR · 7</span><span class="pk-led" title="${on ? 'Sonando' : 'Apagada'}"></span></div>
       <div class="pk-dial" aria-hidden="true"><div class="pk-scale">${marks}${dots}</div><div class="pk-needle" style="left:${r ? pct(f) : 2}%"></div><span class="pk-band">${AM.on ? 'AM' : 'FM'} kHz×10</span></div>
-      <div class="pk-lcd" aria-live="polite">${r ? `<b>${esc(short(r))}</b><small>${r ? f + ' ' : ''}${on ? '● AL AIRE' : 'EN PAUSA'}</small>` : '<b>Elegí una radio</b><small>Girá la sintonía</small>'}</div>
+      <div class="pk-lcd" aria-live="polite">${r ? `<b>${esc(short(r))}</b><small>${r ? f + ' ' : ''}${on ? '● AL AIRE' : 'EN PAUSA'} <span class="pk-zz">${zzTxt()}</span></small>` : '<b>Elegí una radio</b><small>Girá la sintonía</small>'}</div>
       <div class="pk-mid">
         <div class="pk-knob vol" role="slider" tabindex="0" aria-label="Volumen" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(vol * 100)}" style="--r:${-135 + 270 * vol}deg"><i></i></div>
         <div class="pk-grill" aria-hidden="true"></div>
@@ -43,6 +47,7 @@ const Pocket = (() => {
         <span class="pk-lbl">SINTONÍA</span>
       </div>
       <button class="pk-sw" data-pk="band" role="switch" aria-checked="${AM.on}" aria-label="Filtro AM ${AM.on ? 'prendido' : 'apagado'}"><span>FM</span><i></i><span>AM</span></button>
+      ${zzBtn('pk-zzb', '🌙 SLEEP')}
       ${skinBtn()}
     </div>`;
   }
@@ -59,7 +64,7 @@ const Pocket = (() => {
   }
   const knob = (k, label, val, txt) => `<div class="pk-knob ${k}" role="slider" tabindex="0" aria-label="${label}" ${k === 'vol' ? `aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(val * 100)}"` : `aria-valuetext="${esc(txt || '')}"`} style="--r:${-135 + 270 * val}deg"><i></i></div>`;
   const PW = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 3v8" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" fill="none"/><path d="M6.6 6.6a7.5 7.5 0 1 0 10.8 0" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" fill="none"/></svg>';
-  const lcdTxt = (s, sub) => s.r ? `<b>${esc(short(s.r))}</b><small>${sub}</small>` : '<b>Elegí una radio</b><small>Girá la sintonía</small>';
+  const lcdTxt = (s, sub) => s.r ? `<b>${esc(short(s.r))}</b><small>${sub} <span class="pk-zz">${zzTxt()}</span></small>` : '<b>Elegí una radio</b><small>Girá la sintonía</small>';
 
   // 📻 Radiograbador de mesa (CD + casete), marca inventada "SONORA"
   function boombox(big) {
@@ -71,7 +76,7 @@ const Pocket = (() => {
         <div class="bb-cd" aria-hidden="true"><span>COMPACT · DISC</span></div>
         ${knob('tune', 'Sintonía: cambiar de radio', tune, s.r ? s.r.name : 'Sin radio')}
       </div>
-      <div class="bb-keys"><button data-pk="prev" aria-label="Radio anterior">◀◀</button><button data-pk="pow" aria-label="${s.on ? 'Pausar' : 'Encender'}" aria-pressed="${s.on}">▶ ❚❚</button><button data-pk="next" aria-label="Radio siguiente">▶▶</button><button data-pk="band" role="switch" aria-checked="${AM.on}" aria-label="Filtro AM">${AM.on ? 'AM' : 'FM'}</button></div>
+      <div class="bb-keys"><button data-pk="prev" aria-label="Radio anterior">◀◀</button><button data-pk="pow" aria-label="${s.on ? 'Pausar' : 'Encender'}" aria-pressed="${s.on}">▶ ❚❚</button><button data-pk="next" aria-label="Radio siguiente">▶▶</button><button data-pk="band" role="switch" aria-checked="${AM.on}" aria-label="Filtro AM">${AM.on ? 'AM' : 'FM'}</button>${zzBtn('', 'SLEEP')}</div>
       <div class="bb-mid">
         <div class="bb-spk" aria-hidden="true"></div>
         <div class="bb-center">
@@ -93,14 +98,14 @@ const Pocket = (() => {
         <div class="dg-spk" aria-hidden="true"><b>KORVA</b></div>
         <div class="dg-right">
           <div class="dg-lcd" aria-live="polite">
-            <div class="dg-row"><span class="dg-band">${AM.on ? 'AM' : 'FM'}</span><span>CH${String(s.i >= 0 ? s.i + 1 : 0).padStart(2, '0')}</span><span class="dg-bat"></span></div>
+            <div class="dg-row"><span class="dg-band">${AM.on ? 'AM' : 'FM'}</span><span>CH${String(s.i >= 0 ? s.i + 1 : 0).padStart(2, '0')}</span><span class="pk-zz">${zzTxt()}</span><span class="dg-bat"></span></div>
             <div class="dg-freq">${s.r ? (AM.on ? s.f : s.fm) : '- - -'}<small>${AM.on ? 'kHz' : 'MHz'}</small></div>
             <div class="dg-name">${s.r ? esc(short(s.r)) + (s.on ? '' : ' · PAUSA') : 'ELEGÍ UNA MEMORIA'}</div>
           </div>
           <div class="dg-cap">AM/FM DIGITAL RADIO · MP3 · REC</div>
           <div class="dg-grid">
             <div class="dg-nums">${nums}</div>
-            <div class="dg-side"><button data-pk="pow" class="dg-pow" aria-label="${s.on ? 'Pausar' : 'Encender'}" aria-pressed="${s.on}">${PW}</button><button data-pk="band" role="switch" aria-checked="${AM.on}" aria-label="Filtro AM">FM/AM</button></div>
+            <div class="dg-side"><button data-pk="pow" class="dg-pow" aria-label="${s.on ? 'Pausar' : 'Encender'}" aria-pressed="${s.on}">${PW}</button><button data-pk="band" role="switch" aria-checked="${AM.on}" aria-label="Filtro AM">FM/AM</button>${zzBtn('', 'SLEEP')}</div>
           </div>
           <div class="dg-nav"><button data-pk="prev" aria-label="Radio anterior">⏮</button><button data-pk="pow" aria-label="Reproducir o pausar">⏯</button><button data-pk="next" aria-label="Radio siguiente">⏭</button><span class="dg-vol"><button data-pk="volup" aria-label="Subir volumen">＋</button><i style="--v:${s.vol}"></i><button data-pk="voldn" aria-label="Bajar volumen">－</button></span></div>
           <div class="dg-model"><i class="pk-led"></i>V-FUN</div>
@@ -132,7 +137,7 @@ const Pocket = (() => {
         </div>
       </div>
       <div class="pl-lcd pk-lcd" aria-live="polite">${lcdTxt(s, s.r ? (AM.on ? 'AM ' + s.f + ' kHz' : 'FM ' + s.fm + ' MHz') + (s.on ? ' · ● AL AIRE' : ' · EN PAUSA') : '')}</div>
-      <div class="pl-ctrl"><button data-pk="prev" aria-label="Radio anterior">◀</button><button data-pk="pow" class="pk-pow ${s.on ? 'pk-on' : ''}" aria-label="${s.on ? 'Pausar' : 'Encender'}" aria-pressed="${s.on}">${PW}</button><button data-pk="next" aria-label="Radio siguiente">▶</button><button data-pk="band" class="pl-sw" role="switch" aria-checked="${AM.on}" aria-label="Filtro AM"><span>AM</span><i></i><span>FM</span></button></div>
+      <div class="pl-ctrl"><button data-pk="prev" aria-label="Radio anterior">◀</button><button data-pk="pow" class="pk-pow ${s.on ? 'pk-on' : ''}" aria-label="${s.on ? 'Pausar' : 'Encender'}" aria-pressed="${s.on}">${PW}</button><button data-pk="next" aria-label="Radio siguiente">▶</button><button data-pk="band" class="pl-sw" role="switch" aria-checked="${AM.on}" aria-label="Filtro AM"><span>AM</span><i></i><span>FM</span></button>${zzBtn('pl-zz', '🌙')}</div>
       ${skinBtn()}
     </div>`;
   }
@@ -148,6 +153,10 @@ const Pocket = (() => {
     else if (k === 'skin') { const i = SKINS.findIndex(x => x[0] === skin()), n = SKINS[(i + 1) % SKINS.length]; S.set('radioSkin', n[0]); toast('🎨 Radio: <b>' + n[1] + '</b>', { ms:1500 }); }
     else if (k === 'volup' || k === 'voldn') setVol((a ? a.volume : 1) + (k === 'volup' ? .1 : -.1));
     else if (/^n\d$/.test(k)) { const r = radios()[+k.slice(1)]; if (r) Radio.play(r); }
+    else if (k === 'zz') {
+      const cur = Reloj.sleepTotal, nx = cur ? ZZ.find(m => m > cur) || 0 : ZZ[0];
+      Reloj.sleepIn(nx);
+    }
     else if (k === 'band') { Radio.setAM(!AM.on); toast(AM.on ? '📻 <b>AM</b> · suena a radio de bolsillo' : '📻 <b>FM</b> · sonido limpio', { ms:1800 }); }
     setTimeout(sync, 120);
   }
@@ -202,5 +211,8 @@ const Pocket = (() => {
     p.style.zoom = z.toFixed(3);
   }
   addEventListener('resize', () => { clearTimeout(fit._t); fit._t = setTimeout(fit, 150); });
-  return { html, sync, fit };
+  // actualiza solo el contador de la suspensión (cada segundo, sin redibujar la radio)
+  function zz() { const t = zzTxt(); document.querySelectorAll('.pocket .pk-zz').forEach(e => { if (e.textContent !== t) e.textContent = t; });
+    document.querySelectorAll('.pocket [data-pk=zz]').forEach(b => b.classList.toggle('pk-zon', !!t)); }
+  return { html, sync, fit, zz };
 })();

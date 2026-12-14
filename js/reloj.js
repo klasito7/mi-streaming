@@ -140,6 +140,7 @@ const Reloj = (() => {
 
   /* ---------- en la barra de abajo ---------- */
   function paint() {
+    try { Pocket.zz(); } catch {}
     const b = $('fSleep'); if (!b) return;
     const left = sleepAt ? Math.max(0, Math.ceil((sleepAt - Date.now()) / 60e3)) : 0, a = alarm();
     b.textContent = sleepAt ? `🌙 ${left}′` : '🌙'; b.classList.toggle('on', !!sleepAt);
@@ -157,5 +158,5 @@ const Reloj = (() => {
   Inicio.add({ id:'reloj', order:5, html() { const a = alarm(), left = sleepAt ? Math.ceil((sleepAt - Date.now()) / 60e3) : 0;
     return `<div class="inchips"><button data-r="sleep">🌙 ${sleepAt ? `Se apaga en ${left}′` : 'Apagar en…'}</button><button data-r="alarm">⏰ ${a.on ? `Despertador ${a.time} · ${a.days.map(x => DAYS[x]).join('')}` : 'Despertador'}</button></div>`; },
     bind(el) { el.querySelector('[data-r=sleep]').onclick = openSleep; el.querySelector('[data-r=alarm]').onclick = openAlarm; } });
-  return { init, openSleep, openAlarm, sleepIn };
+  return { init, openSleep, openAlarm, sleepIn, get sleepLeft() { return sleepAt ? Math.max(0, Math.ceil((sleepAt - Date.now()) / 60e3)) : 0; }, get sleepTotal() { return sleepAt ? sleepTotal : 0; } };
 })();

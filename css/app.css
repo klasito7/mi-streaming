@@ -3042,3 +3042,11 @@ html:has(#v-radios.show #rRep:not([hidden])) #v-radios{padding-bottom:0}
 .dg-body::before,.pl-body::before,.pocket.pk-s-boombox::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:.08;
   background:repeating-linear-gradient(90deg,#fff 0 1px,transparent 1px 3px)}
 .pocket.pk-s-boombox::before{border-radius:60px 60px 34px 34px}
+/* 🌙 SLEEP en las radios */
+.pocket .pk-zzb{display:block;margin:10px auto 0;padding:6px 14px;border-radius:14px;background:rgba(0,0,0,.28);font-size:12px;font-weight:800;letter-spacing:.12em}
+.pocket [data-pk=zz].pk-zon{color:#ffcf5a;box-shadow:0 0 0 1px #ffcf5a88,0 0 10px #ffcf5a44}
+.pk-zz:empty{display:none}
+.pk-zz{white-space:nowrap}
+.dg-row .pk-zz{margin-left:auto;font-size:9px}.dg-row .pk-zz+.dg-bat{margin-left:6px}
+.pocket .pl-zz{width:42px;height:42px;border-radius:12px;background:linear-gradient(#eceef0,#b8bcc0);color:#2b2d30;box-shadow:0 2px 4px #0005;font-size:18px}
+.pocket .dg-side button[data-pk=zz]{font-size:8px}
