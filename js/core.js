@@ -406,19 +406,92 @@ const METEO_MODELS = ['ecmwf_ifs025', 'gfs_seamless', 'icon_seamless'];
 // La nubosidad "total" cuenta los cirros altos y finitos, que con sol pleno igual dan 60-80 %: por eso uso nubes bajas y
 // medias (las que tapan el sol) y los altos con poco peso, y la MEDIANA de los modelos (si uno delira, no manda).
 // Para el día entero: qué parte del día hubo sol (horas de sol / horas de luz).
-const CLOUD_OF = { current:['cloud_cover_low', 'cloud_cover_mid', 'cloud_cover_high'], hourly:['cloud_cover_low', 'cloud_cover_mid', 'cloud_cover_high'], daily:['sunshine_duration', 'daylight_duration'] };
+// También pido la lluvia en milímetros: un modelo puede poner "llovizna" sin que caiga una gota; si no hay mm, no hay llovizna.
+const CLOUD_OF = { current:['cloud_cover_low', 'cloud_cover_mid', 'cloud_cover_high', 'precipitation'], hourly:['cloud_cover_low', 'cloud_cover_mid', 'cloud_cover_high', 'precipitation'], daily:['sunshine_duration', 'daylight_duration', 'precipitation_sum', 'precipitation_hours'] };
 const median = a => { const n = a.filter(x => typeof x === 'number').sort((x, y) => x - y); return n.length ? (n.length % 2 ? n[n.length >> 1] : (n[n.length / 2 - 1] + n[n.length / 2]) / 2) : null; };
-function wxCode(codes, cover) {
+// wetOk: ¿los modelos dan lluvia de verdad? (ahora/por hora: ≥ 0,1 mm; el día: ≥ 2 h de lluvia o ≥ 1 mm). null = no se sabe.
+function wxCode(codes, cover, wetOk = null) {
   const c = codes.filter(x => x != null); if (!c.length) return null;
-  const wet = c.filter(x => x >= 45), need = c.length >= 2 ? 2 : 1;
+  const need = c.length >= 2 ? 2 : 1;
+  let wet = c.filter(x => x >= 45);
+  // lluvia/llovizna/tormenta sin milímetros = falsa alarma de los modelos: la saco y decido por las nubes
+  if (wetOk === false) wet = wet.filter(x => x === 45 || x === 48);
   if (wet.length >= need) { const f = {}; wet.forEach(x => f[x] = (f[x] || 0) + 1); return +Object.entries(f).sort((a, b) => b[1] - a[1] || a[0] - b[0])[0][0]; }
   if (cover == null) return Math.min(...c);
   return cover < 25 ? 0 : cover < 50 ? 1 : cover < 80 ? 2 : 3;
 }
 // "cuánto tapa" cada modelo (0-100)
+const rainOf = (sec, get) => sec === 'daily'
+  ? (() => { const h = get('precipitation_hours'), s = get('precipitation_sum'); return h == null && s == null ? null : (h || 0) >= 2 || (s || 0) >= 1; })()
+  : (() => { const r = get('precipitation'); return r == null ? null : r >= 0.1; })();
 const coverOf = (sec, get) => sec === 'daily'
   ? (() => { const s = get('sunshine_duration'), d = get('daylight_duration'); return s != null && d ? Math.max(0, Math.min(100, 100 - s / d * 100 * 1.15)) : null; })()
   : (() => { const l = get('cloud_cover_low'), m = get('cloud_cover_mid'), h = get('cloud_cover_high'); return l == null && m == null ? null : Math.min(100, Math.max(l || 0, (m || 0) * .8) + (h || 0) * .15); })();
+/* 🛫 Clima OBSERVADO (no pronosticado): el parte METAR de los aeropuertos, que miden cada hora qué está pasando de verdad
+   (llovizna, lluvia, niebla, nubes, temperatura). Ezeiza (SAEZ) está a ~12 km de Monte Grande; Aeroparque (SABE) para CABA.
+   Si el lugar está a menos de 40 km de un aeropuerto y el parte tiene menos de 100 min, el "ahora" sale de ahí.
+   Si no se puede leer (sin internet, el servicio no responde), queda el pronóstico de los modelos. */
+const OBS_ST = [['SAEZ', -34.822, -58.536, 'Ezeiza'], ['SABE', -34.559, -58.416, 'Aeroparque']];
+const kmBetween = (a, b, c, d) => { const R = 6371, r = Math.PI / 180, x = (d - b) * r * Math.cos((a + c) / 2 * r), y = (c - a) * r; return Math.sqrt(x * x + y * y) * R; };
+function parseMetar(raw) {
+  const T = String(raw || '').trim().split(/\s+/); if (T.length < 3) return null;
+  let code = null, sky = -1, t = null, at = null;
+  const sev = x => x.startsWith('+') ? 2 : x.startsWith('-') ? 0 : 1;
+  for (const k of T) {
+    if (k === 'RMK' || k === 'TEMPO' || k === 'BECMG' || k === 'NOSIG') break;          // de acá en adelante es pronóstico, no lo que pasa
+    let m;
+    if ((m = k.match(/^(\d{2})(\d{2})(\d{2})Z$/))) { const n = new Date(); const d = new Date(Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), +m[1], +m[2], +m[3])); if (d - n > 864e5) d.setUTCMonth(d.getUTCMonth() - 1); at = d.getTime(); continue; }
+    if ((m = k.match(/^(M?\d{2})\/(M?\d{2})?$/))) { t = +m[1].replace('M', '-'); continue; }
+    if (/^(CAVOK|NSC|SKC|CLR|NCD)$/.test(k)) { sky = Math.max(sky, 0); continue; }
+    if ((m = k.match(/^(FEW|SCT|BKN|OVC|VV)(\d{3}|\/\/\/)/))) {
+      const base = +m[2] || 0, high = base >= 200;                                        // cirros altos (más de 6 km) casi no tapan el sol
+      const v = m[1] === 'FEW' ? 1 : m[1] === 'SCT' ? (high ? 1 : 2) : m[1] === 'BKN' ? (high ? 2 : 3) : 3;
+      sky = Math.max(sky, v); continue;
+    }
+    if (/^(\+|-)?(SH|TS|FZ|MI|BC|PR|DR|BL)?(DZ|RA|SN|SG|PL|GR|GS|FG|BR|HZ|UP)+$/.test(k) || /^(\+|-)?TS$/.test(k)) {
+      let c = null, s = sev(k);
+      if (/TS/.test(k)) c = 95;
+      else if (/SN|SG|PL/.test(k)) c = [71, 73, 75][s];
+      else if (/SH/.test(k) && /RA|GS|GR/.test(k)) c = [80, 81, 82][s];
+      else if (/RA/.test(k)) c = [61, 63, 65][s];
+      else if (/DZ/.test(k)) c = [51, 53, 55][s];
+      else if (/FG/.test(k) && !/^(MI|BC|PR)/.test(k.replace(/^[+-]/, ''))) c = 45;     // niebla de verdad (no bancos sueltos)
+      if (c != null && (code == null || c > code)) code = c;                              // BR (neblina) y HZ (bruma) no cambian el ícono
+    }
+  }
+  if (code == null) code = sky < 0 ? null : sky;
+  return code == null && t == null ? null : { c:code, t, at };
+}
+async function metarObs() {
+  const K = 'metarObs', old = S.get(K, null);
+  if (old && Date.now() - old.got < (old.fail ? 30 : 15) * 60e3) return old.fail ? null : old.st;
+  try {
+    const ac = new AbortController(); setTimeout(() => ac.abort(), 7000);
+    const r = await fetch('https://aviationweather.gov/api/data/metar?ids=' + OBS_ST.map(x => x[0]).join(',') + '&format=json&hours=2', { signal:ac.signal });
+    const arr = await r.json(), st = {};
+    for (const x of Array.isArray(arr) ? arr : []) {
+      const id = x.icaoId, o = parseMetar(x.rawOb); if (!id || !o) continue;
+      if (x.obsTime) o.at = x.obsTime * 1000;
+      if (typeof x.temp === 'number') o.t = Math.round(x.temp * 10) / 10;
+      if (!st[id] || (o.at || 0) > (st[id].at || 0)) st[id] = o;
+    }
+    if (!Object.keys(st).length) throw 0;
+    S.set(K, { got:Date.now(), st }); return st;
+  } catch { S.set(K, { got:Date.now(), fail:true }); return null; }
+}
+async function applyObs(j) {
+  const Ls = (Array.isArray(j) ? j : [j]).filter(L => L && L.current && 'weather_code' in L.current && typeof L.latitude === 'number');
+  if (!Ls.length) return;
+  const st = await metarObs(); if (!st) return;
+  for (const L of Ls) {
+    const near = OBS_ST.map(s => ({ s, km:kmBetween(L.latitude, L.longitude, s[1], s[2]) })).filter(x => x.km < 40 && st[x.s[0]]).sort((a, b) => a.km - b.km)[0];
+    if (!near) continue;
+    const o = st[near.s[0]]; if (!o.at || Date.now() - o.at > 100 * 60e3) continue;
+    if (o.c != null) L.current.weather_code = o.c;
+    if (o.t != null && 'temperature_2m' in L.current) L.current.temperature_2m = o.t;
+    L.current._obs = near.s[3];
+  }
+}
 async function meteo(q, opts = {}) {
   const base = 'https://api.open-meteo.com/v1/forecast?';
   const p = new URLSearchParams(q);
@@ -437,7 +510,9 @@ async function meteo(q, opts = {}) {
       const codes = M.map(m => raw('weather_code', m)).filter(v => v != null); if (!codes.length) return;
       const at = (v, i) => Array.isArray(v) ? v[i] : v;
       const cov = i => median(M.map(m => coverOf(sec, k => at(raw(k, m), i))));
-      o.weather_code = Array.isArray(codes[0]) ? codes[0].map((_, i) => wxCode(codes.map(v => v?.[i]), cov(i))) : wxCode(codes, cov(0));
+      // ¿llueve? lo deciden la mayoría de los modelos (si 2 de 3 dan milímetros)
+      const wetOk = i => { const r = M.map(m => rainOf(sec, k => at(raw(k, m), i))).filter(x => x != null); return r.length ? r.filter(Boolean).length >= Math.max(1, Math.ceil(r.length / 2 + .01)) : null; };
+      o.weather_code = Array.isArray(codes[0]) ? codes[0].map((_, i) => wxCode(codes.map(v => v?.[i]), cov(i), wetOk(i))) : wxCode(codes, cov(0), wetOk(0));
       o._cover = Array.isArray(codes[0]) ? codes[0].map((_, i) => cov(i)) : cov(0);
     }
   };
@@ -445,11 +520,11 @@ async function meteo(q, opts = {}) {
   try {
     p.set('models', METEO_MODELS.join(','));
     const j = await (await fetch(base + p, opts)).json(); if (j.error) throw 0;
-    run(j, METEO_MODELS);
+    run(j, METEO_MODELS); await applyObs(j);
     const first = Array.isArray(j) ? j[0] : j;
     if (first.current && first.current.temperature_2m == null && p.get('current')) throw 0;
     if (!Array.isArray(j)) j._models = METEO_MODELS; return j;
-  } catch { p.delete('models'); return run(await (await fetch(base + p, opts)).json(), null); }
+  } catch { p.delete('models'); const j = run(await (await fetch(base + p, opts)).json(), null); await applyObs(j); return j; }
 }
 /* 🙈 Temas silenciados en las noticias (FUNVS al minuto, Noticias, Último momento, Actualidad). Se editan en ⚙ Ajustes. */
 const MUTE_DEF = ['boca', 'river', 'xeneize', 'millonario', 'millonarios', 'riquelme', 'bombonera'];
