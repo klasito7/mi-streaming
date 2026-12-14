@@ -42,7 +42,7 @@ const Noticias = (() => {
           <button data-f="all" class="${filter === 'all' ? 'on' : ''}">Todo</button>
           ${topics.map(t => `<button data-f="${t.id}" class="${filter === t.id ? 'on' : ''}">${esc(t.label)}</button>`).join('')}
         </div>
-        <button id="nBoard" class="pri">📺 FUNVS Noticias</button><button id="nEdit">Temas y fuentes</button>
+        <button id="nBoard" class="pri">📺 FUNVS Noticias</button><button id="nAlMin">⚙ Al minuto</button><button id="nEdit">Temas y fuentes</button>
       </div>
       <p class="mut" style="font-size:12px;margin:-4px 2px 10px">${db.news.sources.length ? db.news.sources.length + ' fuentes elegidas' : 'Todas las fuentes'} · actualizado ${ago(data.updated)}</p>
       ${filter === 'actualidad' ? '<div id="nAct"></div>' : list(items, limit)}
@@ -51,7 +51,7 @@ const Noticias = (() => {
     HScroll.attach($('nTabs'));
     if (filter === 'actualidad') Actualidad.render($('nAct'));
     $('nEdit').onclick = () => { editing = true; render(); };
-    $('nBoard').onclick = () => FNoticias.open();
+    $('nBoard').onclick = () => FNoticias.open(); $('nAlMin').onclick = () => AlMinuto.open();
     if ($('nMore')) $('nMore').onclick = () => { limit += 60; render(); };
   }
 
@@ -97,7 +97,12 @@ const Noticias = (() => {
      máximo 3 por medio y como mucho 1 de Boca/River (si no los silenciaste del todo) */
   const CAT = { velez:['💙', 'VÉLEZ'], exvelez:['💙', 'EX VÉLEZ'], futbol:['⚽', 'FÚTBOL'], deportes:['🏆', 'DEPORTES'], portada:['📰', 'PORTADA'], argentina:['🇦🇷', 'PAÍS'],
     economia:['💼', 'ECONOMÍA'], mundo:['🌍', 'MUNDO'], espectaculos:['🎬', 'ESPECTÁCULOS'], tecnologia:['💻', 'TECNO'], ciencia:['🔬', 'CIENCIA'], salud:['🩺', 'SALUD'] };
-  const catOf = i => { const t = (i.tp || []).find(x => CAT[x]) || (i.tp || []).find(x => /^motor|^piloto/.test(x)) || (i.tp || []).find(x => /^box/.test(x));
+  // tus temas primero (⭐ los de FUNVS al minuto); "Vélez" solo si el título habla de Vélez, si no es "Ex Vélez" (Otamendi en River…)
+  const catOf = i => {
+    const u = (i.tp || []).find(x => /^u:/.test(x) && typeof AlMinuto !== 'undefined' && AlMinuto.tema(x)); if (u) { const t = AlMinuto.tema(u); return [t.ic || '⭐', t.name.toUpperCase()]; }
+    if ((i.tp || []).some(x => x === 'velez' || x === 'exvelez')) return /v[eé]lez|fort[ií]n|liniers|amalfitani/i.test(i.t) ? CAT.velez : CAT.exvelez;
+    return catOf0(i); };
+  const catOf0 = i => { const t = (i.tp || []).find(x => CAT[x]) || (i.tp || []).find(x => /^motor|^piloto/.test(x)) || (i.tp || []).find(x => /^box/.test(x));
     return CAT[t] || (/^motor|^piloto/.test(t || '') ? ['🏁', 'MOTOR'] : /^box/.test(t || '') ? ['🥊', 'BOXEO'] : ['📰', 'NOTICIAS']); };
   function tickerItems(n) {
     if (!data) return [];
@@ -117,7 +122,7 @@ const Noticias = (() => {
   function tickerPools(n = 40) {
     if (!data) return {};
     const T = db.news.topics.length ? db.news.topics : ['portada'];
-    const pool = (data.items || []).filter(i => (i.tp || []).length && (!db.news.sources.length || db.news.sources.includes(i.s)) && (i.tp || []).some(t => T.includes(t) || t === 'velez'));
+    const pool = (data.items || []).filter(i => (i.tp || []).length && (!db.news.sources.length || db.news.sources.includes(i.s) || i.tp.some(t => /^u:/.test(t))) && (i.tp || []).some(t => T.includes(t) || t === 'velez' || /^u:/.test(t)) && !AlMinuto.banned(i.t) && AlMinuto.on(catOf(i)[1]));
     const by = {}, perSrc = {}; let br = 0, tot = 0;
     for (const i of pool) {
       if (tot >= n) break;
@@ -131,7 +136,7 @@ const Noticias = (() => {
   function boardItems(n = 14) {
     if (!data) return [];
     const T = db.news.topics.length ? db.news.topics : ['portada'];
-    const pool = (data.items || []).filter(i => (i.tp || []).length && (!db.news.sources.length || db.news.sources.includes(i.s)) && (i.tp || []).some(t => T.includes(t) || t === 'velez'))
+    const pool = (data.items || []).filter(i => (i.tp || []).length && (!db.news.sources.length || db.news.sources.includes(i.s) || i.tp.some(t => /^u:/.test(t))) && (i.tp || []).some(t => T.includes(t) || t === 'velez' || /^u:/.test(t)) && !AlMinuto.banned(i.t) && AlMinuto.on(catOf(i)[1]))
       .sort((a, b) => Date.parse(b.d) - Date.parse(a.d));
     const out = [], per = {}, seen = new Set(); let br = 0;
     for (const i of pool) {

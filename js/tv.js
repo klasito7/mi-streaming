@@ -249,6 +249,7 @@ const TV = (() => {
     const live = db.chans.filter(c => Canales.status[c.uid]?.st === 'live');
     if (live.length) add('EN VIVO', [tag('🔴', 'EN VIVO', esc(live.slice(0, 6).map(c => c.name).join(' · ')) + (live.length > 6 ? ` y ${live.length - 6} más` : ''))]);
     const ctx = { velezHoy:fut.some(t => /v[eé]lez/i.test(t)), motorHoy:(pools.MOTOR || []).length > 0, agendaHoy:ag.some(x => new Date(x.start).toDateString() === hoy) };
+    for (const k of Object.keys(pools)) if (!AlMinuto.on(k)) delete pools[k];
     const items = Gustos.mezclar(pools, ctx);
     const txt = items.length ? items.join('<i>◆</i>') : 'FUNVS · Tu centro de entretenimiento';
     if (txt === tickerText) return;
@@ -267,16 +268,17 @@ const TV = (() => {
     $('tvTime').textContent = d.toLocaleTimeString('es-AR', { hour:'2-digit', minute:'2-digit', hourCycle:'h23' });
     $('tvDate').textContent = `${DIAS[d.getDay()]} ${d.getDate()} de ${MESES[d.getMonth()]}`;
     $('fTime').textContent = $('tvTime2').textContent = $('tvTime').textContent; $('fDate').textContent = $('tvDate').textContent;
-    // FUNVS AL MINUTO siempre abajo, con la hora y la temperatura SIEMPRE a la vista (y la fecha, que alterna con la hora cada 10 s)
-    if (!document.body.classList.contains('tknews')) { document.body.classList.add('tknews'); updateTicker(); }
+    // FUNVS AL MINUTO con la hora y la temperatura SIEMPRE a la vista (y la fecha, que alterna con la hora)
+    const news = AlMinuto.ahora(d);   // entra cada X minutos (⚙ FUNVS al minuto); el resto, hora · fecha · clima
+    if (news !== document.body.classList.contains('tknews')) { document.body.classList.toggle('tknews', news); if (news) updateTicker(); }
     $('tvTime2').innerHTML = `${d.getSeconds() % 20 < 16 || !$('tvDate').textContent ? esc($('tvTime').textContent) : `<small>${esc($('tvDate').textContent.toUpperCase())}</small>`}`;
     const id = AudioMgr.active, s = id && AudioMgr.sink(id);
     const name = s && s.label ? s.label() : '';
     let tag = !s ? '' : s.radio ? 'RADIO' : s.music ? 'MÚSICA' : s.prem && s.prem() ? 'ESTRENO' : s.live && s.live() ? 'EN VIVO' : 'AHORA';
     // ⏪ si atrasaste el vivo: DIFERIDO −m:ss (a la izquierda del canal), como en la tele
     let behind = 0; try { behind = tag === 'EN VIVO' && s.behind ? s.behind() : 0; } catch {}
-    if (behind > 30) tag = 'DIFERIDO';
-    const dtxt = behind > 30 ? `−${Math.floor(behind / 3600) ? Math.floor(behind / 3600) + ':' + String(Math.floor(behind % 3600 / 60)).padStart(2, '0') : Math.floor(behind / 60)}:${String(Math.floor(behind % 60)).padStart(2, '0')}` : '';
+    if (behind > 300) tag = 'DIFERIDO';   // hasta 5 min atrás es "en vivo" (YouTube siempre va un poco atrás)
+    const dtxt = behind > 300 ? `−${Math.floor(behind / 3600) ? Math.floor(behind / 3600) + ':' + String(Math.floor(behind % 3600 / 60)).padStart(2, '0') : Math.floor(behind / 60)}:${String(Math.floor(behind % 60)).padStart(2, '0')}` : '';
     document.body.classList.toggle('npon', !!name);
     // que el cartel de arriba (con el título del vivo) no tape los botones de Canales / Pantallas
     // (y si los botones están escondidos, que llegue hasta el logo); la zona segura del video arranca justo debajo del grafismo
@@ -316,7 +318,7 @@ const TV = (() => {
       const q = s.pos?.() || { t:0, d:0 }, fs = $('fSeek'); fs.hidden = !(q.d > 0); document.body.classList.toggle('fseekon', q.d > 0);
       if (q.d > 0 && !seekDrag) { $('fsPos').value = Math.round(q.t / q.d * 1000); $('fsCur').textContent = mmssF(q.t); $('fsDur').textContent = mmssF(q.d); }
       [$('tvBack'), $('tvFwd'), fc0.querySelector('[data-c=back]'), fc0.querySelector('[data-c=fwd]')].forEach(b => b.style.display = sk ? '' : 'none');
-      [$('tvLive'), fc0.querySelector('[data-c=live]')].forEach(b => { b.style.display = s.behind && s.live?.() ? '' : 'none'; b.classList.toggle('behind', bh > 25); b.textContent = bh > 25 ? `● VIVO −${bh >= 3600 ? Math.floor(bh / 3600) + 'h' : ''}${Math.floor(bh % 3600 / 60)}m` : '● VIVO'; });
+      [$('tvLive'), fc0.querySelector('[data-c=live]')].forEach(b => { b.style.display = s.behind && s.live?.() ? '' : 'none'; b.classList.toggle('behind', bh > 300); b.textContent = bh > 300 ? `● VIVO −${bh >= 3600 ? Math.floor(bh / 3600) + 'h' : ''}${Math.floor(bh % 3600 / 60)}m` : '● VIVO'; });
       $('tvPlay').textContent = s.paused && s.paused() ? '▶' : '❚❚';
       const m = s.muted ? s.muted() : false;
       $('tvMute').textContent = m ? '🔇' : '🔊';
@@ -367,5 +369,5 @@ const TV = (() => {
   }
   setInterval(petTick, 12000);
   setInterval(npCycle, 40000);
-  return { build, open, close, refresh, setOn, pets, get on() { return on; } };
+  return { build, open, close, refresh, setOn, pets, ticker:() => { tickerText = ''; updateTicker(); }, get on() { return on; } };
 })();

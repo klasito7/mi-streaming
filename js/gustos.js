@@ -49,7 +49,8 @@ const Gustos = (() => {
   function weights(ctx = {}) {
     decay();
     const w = G().w, max = Math.max(1, ...Object.values(w)), out = {};
-    for (const k of new Set([...Object.keys(BASE), ...Object.keys(w)])) out[k] = (BASE[k] || .5) + 6 * (w[k] || 0) / max;
+    const mios = Object.fromEntries((typeof AlMinuto !== 'undefined' ? AlMinuto.temas() : []).map(t => [t.name.toUpperCase(), 3]));   // ⭐ los temas que elegiste vos arrancan pesados
+    for (const k of new Set([...Object.keys(BASE), ...Object.keys(w), ...Object.keys(mios)])) out[k] = (BASE[k] || mios[k] || .5) + 6 * (w[k] || 0) / max;
     if (ctx.velezHoy) out['VÉLEZ'] *= 2;
     if (ctx.motorHoy) out['MOTOR'] *= 1.6;
     if (ctx.agendaHoy) out['TU AGENDA'] *= 1.5;

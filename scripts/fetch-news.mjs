@@ -15,6 +15,9 @@ if (process.env.GIST_ID) {
     if (p && p.id && p.name) cfg.topics.push({ id:'prog:' + p.id, label:p.name, q:`"${p.name}" when:4d` });
   }
   console.log(`Programas del calendario: ${(data?.programs || []).length}`);
+  // ⭐ tus temas de FUNVS al minuto
+  for (const t of data?.alminuto?.temas || []) if (t && t.id && t.q) cfg.topics.push({ id:'u:' + t.id, label:t.name, q:`${t.q} when:3d` });
+  console.log(`Temas de FUNVS al minuto: ${(data?.alminuto?.temas || []).length}`);
 }
 const urlFor = t => t.home ? `https://news.google.com/rss?${LOC}`
   : t.topic ? `https://news.google.com/rss/headlines/section/topic/${t.topic}?${LOC}`

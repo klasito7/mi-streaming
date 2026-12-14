@@ -88,6 +88,7 @@ const Nav = (() => {
 /* ---------- Ajustes ---------- */
 function initSettings() {
   $('setDiag').onclick = () => { $('dlgSet').close(); Diag.show(); };
+  $('setAlMin').onclick = () => { $('dlgSet').close(); AlMinuto.open(); };
   $('syncNowBtn').onclick = () => syncNow(true); $('syncRecover').onclick = () => recoverChans();
   $('sync').onclick = () => syncNow(true); $('sync').onkeydown = e => { if (e.key === 'Enter') syncNow(true); };
   document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => b.closest('dialog').close());
