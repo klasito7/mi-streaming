@@ -2853,16 +2853,16 @@ html.skin-luz.tvapp button:focus-visible, html.skin-luz.tvapp .card:focus-visibl
 
 /* ===== 📻 Radio AM de bolsillo ===== */
 #rPocket{display:flex;justify-content:center;margin:4px 0 14px}
-.pocket{--c1:#b8452f;--c2:#7d2a1c;width:min(340px,100%);border-radius:26px 26px 30px 30px;padding:14px 16px 16px;position:relative;
+.pocket{display:block;box-sizing:border-box;--c1:#b8452f;--c2:#7d2a1c;width:min(340px,100%);border-radius:26px 26px 30px 30px;padding:14px 16px 16px;position:relative;
   background:linear-gradient(160deg,var(--c1),var(--c2));box-shadow:inset 0 2px 0 rgba(255,255,255,.25),inset 0 -6px 12px rgba(0,0,0,.35),0 14px 30px rgba(0,0,0,.45);
   color:#f6ead7;font-family:inherit;user-select:none;-webkit-user-select:none}
 .pk-knob{touch-action:none}
-.pocket.big{width:min(420px,80vw)}
+.pocket.pk-big{width:min(420px,80vw)}
 .pk-top{display:flex;align-items:center;gap:8px;margin-bottom:8px}
 .pk-brand{font-weight:900;letter-spacing:.18em;font-size:14px}
 .pk-model{font-size:9px;letter-spacing:.2em;opacity:.7;flex:1}
 .pk-led{width:10px;height:10px;border-radius:50%;background:#4a1a12;box-shadow:inset 0 1px 2px rgba(0,0,0,.6)}
-.pocket.on .pk-led{background:#ff3b2f;box-shadow:0 0 8px #ff3b2f,0 0 2px #fff inset}
+.pocket.pk-on .pk-led{background:#ff3b2f;box-shadow:0 0 8px #ff3b2f,0 0 2px #fff inset}
 .pk-dial{position:relative;height:46px;border-radius:8px;background:linear-gradient(#f3e6c4,#e2cf9f);box-shadow:inset 0 2px 5px rgba(0,0,0,.45);overflow:hidden;color:#3a2a18}
 .pk-scale{position:absolute;inset:6px 10px 14px}
 .pk-scale i{position:absolute;top:0;width:1px;height:10px;background:#3a2a18}
@@ -2876,7 +2876,7 @@ html.skin-luz.tvapp button:focus-visible, html.skin-luz.tvapp .card:focus-visibl
 .pocket:not(.on) .pk-lcd{color:#6f9c66}
 .pk-mid{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px}
 .pk-grill{height:92px;border-radius:12px;background:radial-gradient(circle,#2b1510 2.2px,transparent 2.6px) 0 0/10px 10px,linear-gradient(#5d2015,#4a180f);box-shadow:inset 0 3px 8px rgba(0,0,0,.6)}
-.pocket.on .pk-grill{animation:pkThump 1.1s ease-in-out infinite}
+.pocket.pk-on .pk-grill{animation:pkThump 1.1s ease-in-out infinite}
 @keyframes pkThump{50%{filter:brightness(1.12)}}
 .pk-knob{width:62px;height:62px;border-radius:50%;cursor:grab;position:relative;outline:none;
   background:repeating-conic-gradient(#d9d2c3 0 6deg,#a69d8c 6deg 12deg);box-shadow:0 4px 8px rgba(0,0,0,.5),inset 0 0 0 7px #e8e2d6;transform:rotate(var(--r));transition:transform .15s}
@@ -2887,19 +2887,21 @@ html.skin-luz.tvapp button:focus-visible, html.skin-luz.tvapp .card:focus-visibl
 .pk-lbl:last-child{text-align:right}
 .pocket button{font:inherit;color:inherit;border:0;cursor:pointer}
 .pk-btn{width:44px;height:44px;border-radius:12px;background:rgba(0,0,0,.25);font-size:16px}
-.pk-pow{width:56px;height:56px;border-radius:50%;font-size:24px;background:#3a160f;color:#f6ead7;box-shadow:inset 0 2px 4px rgba(0,0,0,.6)}
-.pk-pow.on{background:#f6ead7;color:#b8452f;box-shadow:0 0 12px rgba(255,200,150,.5)}
+.pk-pow{display:grid;place-items:center;width:56px;height:56px;border-radius:50%;font-size:24px;background:#3a160f;color:#f6ead7;box-shadow:inset 0 2px 4px rgba(0,0,0,.6)}
+.pk-pow.pk-on{background:#f6ead7;color:#b8452f;box-shadow:0 0 12px rgba(255,200,150,.5)}
 .pk-sw{display:flex;align-items:center;gap:8px;margin:12px auto 0;padding:6px 12px;border-radius:20px;background:rgba(0,0,0,.28);font-size:12px;font-weight:800;letter-spacing:.1em}
 .pk-sw i{width:38px;height:18px;border-radius:9px;background:#2a100b;position:relative}
 .pk-sw i:after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#f6ead7;transition:left .2s}
-.pocket.am .pk-sw i:after{left:22px;background:#ffcf5a}
-.pocket.am .pk-sw span:last-child,.pocket.fm .pk-sw span:first-child{color:#ffcf5a}
-html.skin-luz .pocket{--c1:#1a0f2e;--c2:#07060d;box-shadow:0 0 0 1px #3fd0ff55,0 0 24px #ff4fb833,inset 0 -6px 12px rgba(0,0,0,.5)}
-html.skin-luz .pk-led{background:#2a1030}html.skin-luz .pocket.on .pk-led{background:#ff4fb8;box-shadow:0 0 10px #ff4fb8}
+.pocket.pk-am .pk-sw i:after{left:22px;background:#ffcf5a}
+.pocket.pk-am .pk-sw span:last-child,.pocket.pk-fm .pk-sw span:first-child{color:#ffcf5a}
+html.skin-luz .pocket{display:block;box-sizing:border-box;--c1:#1a0f2e;--c2:#07060d;box-shadow:0 0 0 1px #3fd0ff55,0 0 24px #ff4fb833,inset 0 -6px 12px rgba(0,0,0,.5)}
+html.skin-luz .pk-led{background:#2a1030}html.skin-luz .pocket.pk-on .pk-led{background:#ff4fb8;box-shadow:0 0 10px #ff4fb8}
 html.skin-luz .pk-lcd{color:#3fd0ff;background:#050a14}
-@media (prefers-reduced-motion:reduce){.pocket.on .pk-grill{animation:none}.pk-needle,.pk-knob{transition:none}}
-html.dev-tv .pocket.big{width:400px}
-html.dev-tv .pocket.big{width:340px;padding:10px 14px 12px}
-html.dev-tv .pocket.big .pk-grill{height:62px}
-html.dev-tv .pocket.big .pk-knob{width:52px;height:52px}
-html.dev-tv .pocket.big .pk-sw{margin-top:8px}
+@media (prefers-reduced-motion:reduce){.pocket.pk-on .pk-grill{animation:none}.pk-needle,.pk-knob{transition:none}}
+html.dev-tv .pocket.pk-big{width:400px}
+html.dev-tv .pocket.pk-big{width:340px;padding:10px 14px 12px}
+html.dev-tv .pocket.pk-big .pk-grill{height:62px}
+html.dev-tv .pocket.pk-big .pk-knob{width:52px;height:52px}
+html.dev-tv .pocket.pk-big .pk-sw{margin-top:8px}
+html.skin-luz .pk-grill{background:radial-gradient(circle,#000 2.2px,transparent 2.6px) 0 0/10px 10px,linear-gradient(#1b1236,#0d0920);box-shadow:inset 0 3px 8px #000,0 0 0 1px #2ec5ff33}
+html.skin-luz .pocket.pk-on .pk-pow{color:#ff3fd8}

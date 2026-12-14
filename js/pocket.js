@@ -24,7 +24,7 @@ const Pocket = (() => {
     const { r, f } = curInfo(), a = audio(), on = !!r && a && !a.paused, vol = a ? (a.muted ? 0 : a.volume) : 1;
     const marks = [530, 600, 700, 800, 1000, 1200, 1400, 1600].map(m => `<i style="left:${pct(m)}%"><b>${m === 530 ? '53' : String(m).slice(0, -1)}</b></i>`).join('');
     const dots = radios().map((x, i) => `<u style="left:${pct(freq(x, i, radios().length))}%"></u>`).join('');
-    return `<div class="pocket ${big ? 'big' : ''} ${on ? 'on' : ''} ${AM.on ? 'am' : 'fm'}" role="group" aria-label="Radio AM de bolsillo">
+    return `<div class="pocket ${big ? 'pk-big' : ''} ${on ? 'pk-on' : ''} ${AM.on ? 'pk-am' : 'pk-fm'}" role="group" aria-label="Radio AM de bolsillo">
       <div class="pk-top"><span class="pk-brand">FUNVS</span><span class="pk-model">TRANSISTOR · 7</span><span class="pk-led" title="${on ? 'Sonando' : 'Apagada'}"></span></div>
       <div class="pk-dial" aria-hidden="true"><div class="pk-scale">${marks}${dots}</div><div class="pk-needle" style="left:${r ? pct(f) : 2}%"></div><span class="pk-band">${AM.on ? 'AM' : 'FM'} kHz×10</span></div>
       <div class="pk-lcd" aria-live="polite">${r ? `<b>${esc(r.name)}</b><small>${r ? f + ' ' : ''}${on ? '● AL AIRE' : 'EN PAUSA'}</small>` : '<b>Elegí una radio</b><small>Girá la sintonía</small>'}</div>
@@ -36,7 +36,7 @@ const Pocket = (() => {
       <div class="pk-ctrl">
         <span class="pk-lbl">VOLUMEN</span>
         <button class="pk-btn" data-pk="prev" aria-label="Radio anterior">◀</button>
-        <button class="pk-pow ${on ? 'on' : ''}" data-pk="pow" aria-label="${on ? 'Pausar' : 'Encender'}" aria-pressed="${on}">⏻</button>
+        <button class="pk-pow ${on ? 'pk-on' : ''}" data-pk="pow" aria-label="${on ? 'Pausar' : 'Encender'}" aria-pressed="${on}"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M12 3v8" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" fill="none"/><path d="M6.6 6.6a7.5 7.5 0 1 0 10.8 0" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" fill="none"/></svg></button>
         <button class="pk-btn" data-pk="next" aria-label="Radio siguiente">▶</button>
         <span class="pk-lbl">SINTONÍA</span>
       </div>
@@ -85,7 +85,7 @@ const Pocket = (() => {
   function sync() {
     document.querySelectorAll('.pocket').forEach(p => {
       if (drag && p.contains(drag.k)) { const a = audio(), v = a ? (a.muted ? 0 : a.volume) : 1, kv = p.querySelector('.pk-knob.vol'); kv.style.setProperty('--r', (-135 + 270 * v) + 'deg'); kv.setAttribute('aria-valuenow', Math.round(v * 100)); return; }
-      const t = document.createElement('div'); t.innerHTML = html(p.classList.contains('big')); const n = t.firstElementChild;
+      const t = document.createElement('div'); t.innerHTML = html(p.classList.contains('pk-big')); const n = t.firstElementChild;
       const f = document.activeElement && p.contains(document.activeElement) ? [...p.querySelectorAll('[tabindex],button')].indexOf(document.activeElement) : -1;
       p.replaceWith(n); if (f >= 0) n.querySelectorAll('[tabindex],button')[f]?.focus();
     });
