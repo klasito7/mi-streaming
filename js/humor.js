@@ -11,6 +11,7 @@ const Humor = (() => {
     cansado:{ ic:'😴', n:'Estoy cansado', q:[['chill ambient music mix', 'long'], ['lofi rain sleep music', 'long']] },
     laburar:{ ic:'💻', n:'Fondo para laburar', q:[['lofi hip hop radio', 'live'], ['jazz cafe music live', 'live'], ['deep focus music', 'long']] },
     info:   { ic:'📰', n:'Ponerme al día', news:true },
+    fnews:  { ic:'📺', n:'FUNVS Noticias', board:true },
     dormir: { ic:'🌙', n:'Dormir', q:[['sonido de lluvia pantalla negra', 'long'], ['rain sounds black screen 10 hours', 'long'], ['lluvia para dormir pantalla negra', 'long']], dark:true },
     // 🐕 dentro de Dormir: música para que duerman los perros (Vaca), con pantalla negra o con el video
     perros: { ic:'🐕', n:'Música para perros', hide:true, q:[['music for dogs to sleep', 'long'], ['relaxing music for dogs calming', 'long'], ['música relajante para perros dormir', 'long']] },
@@ -43,6 +44,7 @@ const Humor = (() => {
   async function play(id, d = 1, dark) {
     const M = MOODS[id];
     if (dark == null) dark = id === 'perros' ? S.get('perrosDark', true) : !!M.dark;
+    if (M.board) { cur = null; document.body.classList.remove('oscuro'); return FNoticias.open(); }   // 📺 el canal propio de noticias (tablero)
     if (M.news) {   // de tus canales: uno de noticias que esté en vivo
       const l = db.chans.filter(c => /noticia/i.test(c.cat || '') || /c5n|a24|tn|ln\+|cr[oó]nica|canal 26/i.test(c.name)).filter(c => Canales.isLive(c));
       if (!l.length) return toast('<b>No hay canales de noticias en vivo ahora</b>', { cls:'info' });

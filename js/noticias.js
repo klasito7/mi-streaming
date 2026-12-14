@@ -42,7 +42,7 @@ const Noticias = (() => {
           <button data-f="all" class="${filter === 'all' ? 'on' : ''}">Todo</button>
           ${topics.map(t => `<button data-f="${t.id}" class="${filter === t.id ? 'on' : ''}">${esc(t.label)}</button>`).join('')}
         </div>
-        <button id="nEdit">Temas y fuentes</button>
+        <button id="nBoard" class="pri">📺 FUNVS Noticias</button><button id="nEdit">Temas y fuentes</button>
       </div>
       <p class="mut" style="font-size:12px;margin:-4px 2px 10px">${db.news.sources.length ? db.news.sources.length + ' fuentes elegidas' : 'Todas las fuentes'} · actualizado ${ago(data.updated)}</p>
       ${filter === 'actualidad' ? '<div id="nAct"></div>' : list(items, limit)}
@@ -51,6 +51,7 @@ const Noticias = (() => {
     HScroll.attach($('nTabs'));
     if (filter === 'actualidad') Actualidad.render($('nAct'));
     $('nEdit').onclick = () => { editing = true; render(); };
+    $('nBoard').onclick = () => FNoticias.open();
     if ($('nMore')) $('nMore').onclick = () => { limit += 60; render(); };
   }
 
@@ -126,6 +127,22 @@ const Noticias = (() => {
     }
     return by;
   }
+  // 📺 FUNVS NOTICIAS: los titulares más nuevos con su rótulo, con tus temas y fuentes (máx. 2 por medio, 1 de Boca/River)
+  function boardItems(n = 14) {
+    if (!data) return [];
+    const T = db.news.topics.length ? db.news.topics : ['portada'];
+    const pool = (data.items || []).filter(i => (i.tp || []).length && (!db.news.sources.length || db.news.sources.includes(i.s)) && (i.tp || []).some(t => T.includes(t) || t === 'velez'))
+      .sort((a, b) => Date.parse(b.d) - Date.parse(a.d));
+    const out = [], per = {}, seen = new Set(); let br = 0;
+    for (const i of pool) {
+      if (out.length >= n) break;
+      const k = norm(i.t).slice(0, 40), bR = /\b(boca|river)\b/i.test(norm(i.t));
+      if (seen.has(k) || (per[i.s] || 0) >= 2 || (bR && br >= 1)) continue;
+      seen.add(k); per[i.s] = (per[i.s] || 0) + 1; if (bR) br++;
+      out.push({ t:i.t, s:i.s, d:i.d, cat:catOf(i) });
+    }
+    return out;
+  }
   function init() { onChange(() => { if (Nav.current === 'noticias') render(); }); }
-  return { init, render, load, byTopic, list, headlines, tickerItems, tickerPools, get loaded() { return !!data; } };
+  return { init, render, load, byTopic, list, headlines, tickerItems, tickerPools, boardItems, get loaded() { return !!data; } };
 })();

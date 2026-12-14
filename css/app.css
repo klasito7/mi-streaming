@@ -2727,3 +2727,46 @@ button.gcal:hover, button.gcal:focus-visible { background:#1d4fd8; border-color:
 .rsrow { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
 .rsnm { flex:1; min-width:150px; font-size:14px; display:flex; flex-direction:column; } .rsnm .mut { font-size:12px; }
 .rstags { flex-wrap:nowrap; } .rstags button, #rsTags button { font-size:12px; padding:3px 9px; }
+
+/* ===== 📺 FUNVS NOTICIAS: canal propio tipo tablero ===== */
+.fnews { position:fixed; inset:0; z-index:9000; background:radial-gradient(120% 90% at 20% 0%, #0d1a44 0%, #070b18 55%, #04060d 100%); color:#fff; display:flex; flex-direction:column;
+  padding:clamp(14px, 3.2vw, 44px) clamp(16px, 4vw, 60px) clamp(10px, 2.2vw, 28px); font-family:Inter, system-ui, sans-serif; outline:none; overflow:hidden; cursor:default; }
+.fnhead { display:flex; align-items:center; gap:clamp(10px, 2vw, 26px); padding-bottom:clamp(8px, 1.4vw, 16px); border-bottom:3px solid #2f6bff; }
+.fnlogo { display:flex; align-items:stretch; font-family:Oswald, system-ui, sans-serif; font-weight:700; font-size:clamp(18px, 2.6vw, 36px); letter-spacing:1px; line-height:1; }
+.fnlogo img { width:1.5em; height:1.5em; border-radius:50%; object-fit:cover; border:2px solid #fff; margin-right:-.35em; position:relative; z-index:1; align-self:center; }
+.fnlogo .f { background:#fff; color:#0b1f5c; padding:.2em .2em .2em .5em; display:flex; align-items:center; } .fnlogo .v { background:linear-gradient(135deg, #2f6bff, #1238b5); padding:.2em .35em .2em .2em; display:flex; align-items:center; }
+.fntitle { flex:1; font-family:Oswald, system-ui, sans-serif; font-weight:700; font-size:clamp(20px, 3.4vw, 48px); letter-spacing:1px; text-transform:uppercase; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.fntitle small { font-size:.5em; color:#9fc0ff; letter-spacing:2px; margin-left:.4em; }
+.fnclock { display:grid; grid-template-columns:auto auto; align-items:center; column-gap:.6em; text-align:right; }
+.fnclock b { font-size:clamp(22px, 3.6vw, 52px); font-weight:800; letter-spacing:1px; font-variant-numeric:tabular-nums; }
+.fnclock em { font-style:normal; font-size:clamp(14px, 2vw, 28px); font-weight:700; color:#9fc0ff; }
+.fnclock small { grid-column:1 / 3; font-size:clamp(10px, 1.1vw, 15px); color:#c7d3f5; }
+.fnbody { flex:1; display:flex; flex-direction:column; justify-content:flex-start; padding-top:clamp(6px, 1.2vw, 16px); min-height:0; overflow:hidden; }
+.fnbody.in > * { animation:fnin .5s cubic-bezier(.2,.8,.2,1) both; } .fnbody.in > *:nth-child(2) { animation-delay:.05s; } .fnbody.in > *:nth-child(3) { animation-delay:.1s; } .fnbody.in > *:nth-child(4) { animation-delay:.15s; } .fnbody.in > *:nth-child(5) { animation-delay:.2s; } .fnbody.in > *:nth-child(6) { animation-delay:.25s; } .fnbody.in > *:nth-child(7) { animation-delay:.3s; }
+@keyframes fnin { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:none; } }
+.fnr { display:flex; align-items:center; gap:clamp(8px, 1.6vw, 22px); padding:clamp(5px, 1vw, 13px) 0; border-bottom:1px solid #ffffff17; }
+.fnh { flex:none; width:clamp(48px, 6.5vw, 92px); color:#6fa0ff; font-weight:800; font-size:clamp(13px, 1.7vw, 24px); font-variant-numeric:tabular-nums; }
+.fnh small { display:block; font-size:.55em; letter-spacing:1px; color:#9fc0ff; }
+.fnt { flex:none; width:clamp(70px, 9.5vw, 136px); text-align:center; font-size:clamp(8px, .95vw, 13px); font-weight:800; letter-spacing:1px; padding:.35em .4em; background:#1d4fd8; border-radius:2px; }
+.fnt.velez { background:#fff; color:#0b1f5c; } .fnt.eco { background:#0e7a5a; } .fnt.dep { background:#1d4fd8; } .fnt.pol { background:#3a4256; } .fnt.mun { background:#5a3ea8; } .fnt.esp { background:#a8326e; } .fnt.tec { background:#0f6f8f; }
+.fnx { flex:1; min-width:0; font-weight:700; font-size:clamp(14px, 2vw, 28px); line-height:1.18; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+.fnx small { font-weight:500; font-size:.6em; color:#9aa6c4; white-space:nowrap; }
+.fnlive { color:#ff4d4d; font-size:.75em; letter-spacing:1px; }
+.fnempty { margin:auto; font-size:clamp(16px, 2.4vw, 32px); color:#9fc0ff; }
+/* clima */
+.fnwx { display:flex; flex-direction:column; gap:clamp(8px, 1.6vw, 22px); height:100%; justify-content:center; }
+.fnwnow { display:flex; align-items:center; gap:clamp(10px, 2vw, 28px); } .fnwi { font-size:clamp(40px, 7vw, 100px); line-height:1; }
+.fnwnow > b { font-size:clamp(44px, 8vw, 116px); font-weight:800; line-height:1; } .fnwnow div { font-size:clamp(16px, 2.4vw, 34px); font-weight:800; text-transform:uppercase; } .fnwnow small { display:block; font-size:.45em; font-weight:500; color:#c7d3f5; text-transform:none; margin-top:.3em; }
+.fnwh, .fnwd { display:flex; gap:clamp(4px, .8vw, 12px); } .fnwh > div, .fnwd > div { flex:1; background:#ffffff0d; border:1px solid #ffffff14; border-radius:6px; display:flex; flex-direction:column; align-items:center; padding:clamp(4px, .8vw, 10px) 2px; gap:2px; }
+.fnwh small, .fnwd small { color:#9fc0ff; font-size:clamp(9px, 1vw, 14px); font-weight:700; text-transform:uppercase; } .fnwh span, .fnwd span { font-size:clamp(16px, 2.2vw, 30px); }
+.fnwh b, .fnwd b { font-size:clamp(13px, 1.7vw, 24px); } .fnwd em { font-style:normal; color:#9aa6c4; font-size:clamp(11px, 1.3vw, 18px); } .fnwh i, .fnwd i { font-style:normal; font-size:clamp(9px, .9vw, 12px); color:#8fc3ff; }
+/* abajo: próximas pantallas con la barrita */
+.fnfoot { display:flex; gap:clamp(6px, 1vw, 14px); padding-top:clamp(8px, 1.2vw, 14px); }
+.fnfoot > div { flex:1; min-width:0; } .fnfoot span { display:block; font-size:clamp(8px, .9vw, 12px); font-weight:700; letter-spacing:1px; text-transform:uppercase; color:#6f7a96; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-bottom:5px; }
+.fnfoot .on span { color:#fff; } .fnfoot i { display:block; height:3px; background:#ffffff1f; } .fnfoot i b { display:block; height:100%; width:0; background:#2f6bff; transition:width .5s linear; }
+/* controles: aparecen al tocar */
+.fnctl { position:absolute; right:clamp(16px, 4vw, 60px); bottom:clamp(40px, 6vw, 80px); display:flex; gap:6px; opacity:0; transition:opacity .3s; z-index:2; }
+.fnews.ui .fnctl { opacity:1; } .fnctl button { background:#0b0f1ee6; border:1px solid #ffffff33; color:#fff; border-radius:20px; padding:6px 12px; font-size:16px; }
+.fnside { position:absolute; top:20%; bottom:20%; width:18%; z-index:1; } .fnside.l { left:0; } .fnside.r { right:0; }
+html.dev-tv .fnctl, html.dev-tv .fnside { display:none; }
+@media (max-width:600px) and (orientation:portrait) { .fnt { width:auto; min-width:58px; font-size:7px; letter-spacing:.5px; } .fnr { gap:7px; } .fnh { width:40px; } .fnhead { flex-wrap:wrap; } .fntitle { order:3; flex-basis:100%; font-size:22px; } .fnclock { margin-left:auto; } .fnx { -webkit-line-clamp:3; } }
