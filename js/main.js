@@ -247,8 +247,13 @@ initSettings(); Nav.init(); Control.init();
   ['btnTv', 'btnGraf', 'btnDnd', 'btnRemote'].forEach(id => { const b = $(id); if (!b) return; if (lb[id]) b.dataset.lb = lb[id]; m.appendChild(b); b.addEventListener('click', () => close()); });
   m.insertAdjacentHTML('beforeend', '<button id="mmSync" data-lb="Sincronizar ahora">☁</button>');
   $('mmSync').onclick = () => { close(); syncNow(true); };
+  // 📻 AM en los videos: prender / apagar (PC: AM de verdad con la ventanita; celu y tele: ambiente AM)
+  m.insertAdjacentHTML('beforeend', '<button id="mmAM" data-lb="AM en los videos">📻</button>');
+  const paintAM = () => { const b = $('mmAM'); if (!b || typeof AMV === 'undefined') return; b.classList.toggle('on', AMV.on); b.dataset.lb = 'AM en los videos: ' + (AMV.on ? 'prendido' : 'apagado'); };
+  $('mmAM').onclick = () => { close(); if (typeof AMV !== 'undefined') AMV.toggle(); setTimeout(paintAM, 300); };
+  window.paintMoreAM = paintAM;
   const st = m.querySelector('.mmst'); st.appendChild($('upd'));
-  const open = () => { const r = $('btnMore').getBoundingClientRect(); m.style.top = Math.round(r.bottom + 6) + 'px'; m.style.right = Math.max(8, Math.round(innerWidth - r.right)) + 'px'; m.hidden = false; DND.paint(); m.querySelector('button')?.focus(); };
+  const open = () => { const r = $('btnMore').getBoundingClientRect(); m.style.top = Math.round(r.bottom + 6) + 'px'; m.style.right = Math.max(8, Math.round(innerWidth - r.right)) + 'px'; m.hidden = false; DND.paint(); window.paintMoreAM?.(); m.querySelector('button')?.focus(); };
   const close = () => { m.hidden = true; };
   window.MoreMenu = { close, get open() { return !m.hidden; } };
   $('btnMore').onclick = e => { e.stopPropagation(); m.hidden ? open() : close(); };

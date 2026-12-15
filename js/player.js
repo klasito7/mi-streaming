@@ -318,7 +318,6 @@ const Player = (() => {
       <button data-a="snd" class="${AudioMgr.current === 'slot' + focus ? 'on' : ''}" title="Escuchar esta pantalla">🔊</button>
       ${s.e.kind === 'youtube' && s.e.id ? Likes.btn(s.e.id, s.c.name) : ''}
       <button data-a="audio" class="${s.audio ? 'on' : ''}" title="Solo audio (sin video)">🎧 Solo audio</button>
-      ${typeof AMV !== 'undefined' ? `<button data-a="am" class="${AMV.on ? 'on' : ''}" title="${AMV.real ? 'Escuchar como AM de verdad (se abre una ventanita: elegí la pestaña de FUNVS con audio)' : 'Ambiente AM: estática y fading sobre el video'}">📻 AM</button>` : ''}
       ${s.e.kind === 'youtube' && (s.e.id || s.c.ref?.channelId) ? `<button data-a="yt" title="Seguir en la app de YouTube con tu cuenta: Premium sin anuncios y en segundo plano">▶️ En YouTube</button>` : ''}
       ${s.e.ch ? `<button data-a="chat" class="${s.chat ? 'on' : ''}" title="Mostrar u ocultar el chat">💬 ${s.chat ? 'Ocultar chat' : 'Mostrar chat'}</button>` : ''}
       ${s.e.out ? `<button data-a="out" title="Abrir el chat en otra ventana">↗ Chat aparte</button>` : ''}
