@@ -61,7 +61,8 @@ const AMV = (() => {
     try {
       const src = await findAudio(vid);
       if (!on || slotI() !== i) return;
-      if (!src) { startAmb(); toast('<b>📻 No pude sacar el audio de este video</b><small>Los servidores de audio no respondieron: queda el ambiente AM (estática y fading). Probá de nuevo en un rato.</small>', { cls:'info', force:true, ms:9000 }); return; }
+      // sin audio aparte: NO pongo la estática sola (sonaba a lluvia); queda el sonido normal y aviso una vez por video
+      if (!src) { mode = 'amb-' + vid; toast('<b>📻 Este video no se pudo pasar a AM</b><small>Los servidores que dan el audio de YouTube no respondieron. Suena normal.</small>', { cls:'info', force:true, ms:7000 }); return; }
       stopAmb(); stopAudio();
       if (!el) { el = document.createElement('audio'); el.id = 'amvAudio'; el.crossOrigin = 'anonymous'; el.preload = 'auto'; document.body.appendChild(el); }
       if (!(await AM.attach(el))) { startAmb(); return; }
@@ -125,13 +126,12 @@ const AMV = (() => {
     const i = slotI(), vid = i >= 0 ? ytOf(i) : null;
     if (vid) {
       if (cur && (cur.i !== i || cur.vid !== vid)) stopAudio();   // cambiaste de video o de pantalla
-      if (!cur && !busy && mode !== 'amb-' + vid) { stopAmb(); mode = ''; startAM(i, vid).then(() => { if (mode === 'amb') mode = 'amb-' + vid; }); }
+      if (!cur && !busy && mode !== 'amb-' + vid) { stopAmb(); mode = ''; startAM(i, vid); }
       if (cur && ++n % 4 === 0) sync();
-      if (mode.startsWith('amb')) ambTick();
     } else {
       // no hay YouTube enfocado (Twitch, Kick, radio, nada): sin audio aparte; ambiente si hay video sonando
       if (cur) { const ci = cur.i; stopAudio(); try { AudioMgr.active === 'slot' + ci && sinkOf(ci)?.unmute(); } catch {} }
-      if (i >= 0) { startAmb(); ambTick(); } else if (bed) stopAmb();
+      if (bed) stopAmb();
     }
   }
 
