@@ -13,6 +13,7 @@ const ent = s => String(s || '').replace(/&amp;/g, '&').replace(/&#0?39;|&apos;/
 const strip = s => ent(String(s).replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim();
 const attrs = tag => { const o = {}; for (const m of tag.matchAll(/([\w:-]+)\s*=\s*"([^"]*)"/g)) o[m[1].toLowerCase()] = ent(m[2]); return o; };
 const abs = u => !u ? '' : u.startsWith('//') ? 'https:' + u : u.startsWith('/') ? 'https://onlineradiobox.com' + u : u;
+const ES = { news:'noticias', talk:'charla', sports:'deportes', politics:'política', folk:'folklore', christian:'cristiana', religious:'religiosa', classical:'clásica', oldies:'clásicos', 'top 40':'éxitos', hits:'éxitos', entertainment:'entretenimiento', community:'comunitaria', culture:'cultura', country:'country', latin:'latina', tropical:'tropical', cumbia:'cumbia', tango:'tango', rock:'rock', pop:'pop', jazz:'jazz', electronic:'electrónica', dance:'dance', reggaeton:'reggaetón', variety:'variada', music:'música', instrumental:'instrumental', blues:'blues', alternative:'alternativa', '80s':'80s', '90s':'90s', '70s':'70s', '60s':'60s' };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 function parse(html) {
@@ -27,9 +28,9 @@ function parse(html) {
     if (!/^https?:\/\//.test(url)) continue;
     const name = (a.radioname || strip((chunk.match(/<figcaption[^>]*>([\s\S]*?)<\/figcaption>/i) || chunk.match(/<h3[^>]*>([\s\S]*?)<\/h3>/i) || [])[1] || '')).trim();
     if (!name) continue;
-    const tags = [...chunk.matchAll(/<a[^>]*href="\/ar\/genre\/[^"]*"[^>]*>([\s\S]*?)<\/a>/gi)].map(m => strip(m[1])).filter(Boolean).slice(0, 3);
+    const tags = [...chunk.matchAll(/<a[^>]*href="\/ar\/genre\/[^"]*"[^>]*>([\s\S]*?)<\/a>/gi)].map(m => strip(m[1])).filter(Boolean).slice(0, 3).map(t => ES[t.toLowerCase()] || t);
     const city = strip((chunk.match(/<a[^>]*href="\/ar\/(?!genre)[^"/]+\/?"[^>]*class="[^"]*city[^"]*"[^>]*>([\s\S]*?)<\/a>/i) || [])[1] || '');
-    out.push({ id:'orb-' + (a.radioid || name.toLowerCase().replace(/\W+/g, '-')), name, url, logo:abs(a.radioimg || ''), tags:tags.join(' · '), place:[city, 'Argentina'].filter(Boolean).join(', '),
+    out.push({ id:'orb-' + (a.radioid || name.toLowerCase().replace(/\W+/g, '-')), name, url, logo:abs(a.radioimg || ''), tags:tags.join(' · '), place:city ? city + ', Argentina' : 'Argentina',
       hls:/m3u8/i.test(url) || /hls/i.test(a.streamtype || ''), src:'orb' });
   }
   return out;
@@ -37,7 +38,7 @@ function parse(html) {
 
 const seen = new Map();
 let empty = 0, first = '';
-for (let p = 0; p < 60; p++) {
+for (let p = 0; p < 260; p++) {
   const url = 'https://onlineradiobox.com/ar/' + (p ? '?p=' + p : '');
   let html = '';
   try { const r = await fetch(url, { headers:UA }); if (!r.ok) { console.log('ORB', url, r.status); break; } html = await r.text(); } catch (e) { console.log('ORB error', url, e.message); break; }

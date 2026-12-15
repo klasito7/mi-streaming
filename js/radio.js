@@ -18,6 +18,43 @@ const Radio = (() => {
     tags:(s.tags || '').split(',').filter(Boolean).slice(0, 3).join(' · '), place:[s.state, s.country].filter(Boolean).join(', '), hls:!!s.hls,
     ...(s.geo_lat != null && s.geo_long != null ? { geo:{ lat:+s.geo_lat, lng:+s.geo_long } } : {}) });
 
+  /* ---------- 📻 Onlineradiobox (Argentina): lista que arma el robot una vez por día ---------- */
+  let orb = null;
+  async function orbList() {
+    if (orb) return orb;
+    const c = S.get('orbCache', null);
+    if (c && Date.now() - c.got < 12 * 3600e3) return (orb = c.list);
+    try { const j = await (await fetch(REPO.data + 'radios-orb.json?d=' + new Date().toISOString().slice(0, 10))).json(); orb = j.list || []; S.set('orbCache', { got:Date.now(), list:orb }); }
+    catch { orb = c?.list || []; }
+    return orb;
+  }
+  /* ---------- 🧹 sin repetidas: la misma radio de dos fuentes (o dos veces en la misma) queda una sola vez ---------- */
+  const nKey = n => norm(n).replace(/\b(fm|am|radio|la|el|de|del|online|stream|oficial|argentina|buenos aires|caba)\b/g, ' ').replace(/\d+[.,]\d+|\d+/g, m => ' ' + m.replace(',', '.') + ' ').replace(/[^a-z0-9.ñ]+/g, ' ').trim().split(' ').filter(Boolean).sort().join(' ');
+  const uKey = u => { try { const x = new URL(u); return (x.hostname.replace(/^www\./, '') + x.pathname.replace(/\/+$/, '').replace(/;$/, '')).toLowerCase(); } catch { return u; } };
+  const score = r => (r.url.startsWith('https') ? 4 : 0) + (r.logo ? 2 : 0) + (r.tags ? 1 : 0) + (r.src === 'orb' ? 1 : 0);
+  // nombre sin números (la frecuencia): "Aspen" y "Aspen 102.3" son la misma; si el nombre ES el número ("La 100"), no se usa
+  const nBare = k => { const b = k.split(' ').filter(w => !/^\d/.test(w)).join(' '); return b.length >= 3 ? b : ''; };
+  function dedupe(list) {
+    const out = [], byU = new Map(), byN = new Map(), byB = new Map();
+    for (const r of list) {
+      const u = uKey(r.url), k = nKey(r.name), b = nBare(k);
+      let i = byU.has(u) ? byU.get(u) : (k && byN.has(k) ? byN.get(k) : -1);
+      if (i < 0 && b && byB.has(b)) i = byB.get(b);
+      if (i >= 0) { if (k && !byN.has(k)) byN.set(k, i); if (b) byB.set(b, i); }
+      else if (b) byB.set(b, out.length);
+      if (i < 0) { byU.set(u, out.length); if (k) byN.set(k, out.length); out.push({ ...r, alt:[] }); continue; }
+      const a = out[i], keep = score(r) > score(a) ? { ...r, alt:[...a.alt, a.url] } : { ...a, alt:[...a.alt, r.url] };
+      if (!keep.logo) keep.logo = a.logo || r.logo; if (!keep.tags) keep.tags = a.tags || r.tags; if (!keep.geo) keep.geo = a.geo || r.geo;
+      out[i] = keep; byU.set(u, i); if (k) byN.set(k, i);
+    }
+    return out.map(r => { r.alt = [...new Set(r.alt)].filter(x => x !== r.url).slice(0, 3); if (!r.alt.length) delete r.alt; return r; });
+  }
+  async function orbSearch(q, cc) {
+    if (cc && cc !== 'AR') return [];
+    const L = await orbList(); if (!q) return L.slice(0, 40);
+    const t = norm(q); return L.filter(r => norm(r.name + ' ' + (r.tags || '') + ' ' + (r.place || '')).includes(t)).slice(0, 60);
+  }
+
   function rcard(r, saved) {
     const playing = cur && cur.url === r.url;
     return `<div class="rcard ${playing ? 'playing' : ''}" tabindex="0" data-url="${esc(r.url)}">
@@ -107,9 +144,11 @@ const Radio = (() => {
     if (q) params.set('name', q);
     if (cc) params.set('countrycode', cc);
     try {
-      const list = await rb('stations/search?' + params);
-      // primero las que ya vienen en https (andan seguro desde la página)
-      results = list.map(toRadio).sort((a, b) => (b.url.startsWith('https') - a.url.startsWith('https')));
+      // las dos fuentes a la vez: Radio Browser (todo el mundo) + Onlineradiobox (Argentina)
+      const [list, extra] = await Promise.all([rb('stations/search?' + params).catch(() => []), orbSearch(q, cc).catch(() => [])]);
+      if (!list.length && !extra.length) throw new Error('No pude conectarme con el buscador de radios.');
+      // sin repetidas; primero las que ya vienen en https (andan seguro desde la página)
+      results = dedupe([...extra, ...list.map(toRadio)]).sort((a, b) => (b.url.startsWith('https') - a.url.startsWith('https'))).slice(0, 60);
       if (!results.length) $('rRes').innerHTML = '<div class="empty">No encontré radios con ese nombre.</div>';
     } catch (e) { results = []; $('rRes').innerHTML = `<div class="empty">${esc(e.message)}</div>`; searching = false; return; }
     searching = false; render();
@@ -214,6 +253,8 @@ const Radio = (() => {
         // la radio no dio permiso para el filtro AM: la marco y la vuelvo a poner sin filtro
         if (cur && el.crossOrigin != null && el === audio && amWanted && !hls) { AM.markCors(cur.url, false); swapAudio(false); if (AM.on) toast('<b>📻 Esta radio no deja usar el filtro AM</b><small>La pongo normal.</small>', { cls:'info', ms:4000 }); play(cur); return; }
         if (el !== audio) return;
+        // 🔁 la misma radio venía de otra fuente con otro link: pruebo ese antes de rendirme
+        if (cur && audio.getAttribute('src') && retries >= 2 && cur.alt?.length) { const nx = cur.alt[0]; retries = 0; play({ ...cur, url:nx, hls:/m3u8/i.test(nx), alt:cur.alt.slice(1) }); toast(`📻 <b>${esc(cur.name)}</b><small>Probando otro link de la misma radio…</small>`, { cls:'info', ms:3000 }); return; }
         if (cur && audio.getAttribute('src')) { if (retries < 2) reconnect('ended'); else err(); } });
     };
     bindAudio(audio);
@@ -233,7 +274,8 @@ const Radio = (() => {
   // buscar una radio por nombre (para el Modo porteño y otros atajos)
   const trucha = s => /storage\.googleapis\.com|\/webchat\/|\.(mp3|wav|ogg|m4a)(\?|$)/i.test(s.url_resolved || s.url || '') && !(+s.bitrate > 0);
   async function find(q, country = 'Argentina') { const l = await rb(`stations/search?name=${encodeURIComponent(q)}&country=${encodeURIComponent(country)}&hidebroken=true&order=clickcount&reverse=true&limit=15`);
-    return (l || []).filter(s => !trucha(s) && s.lastcheckok !== 0).sort((a, b) => (+b.bitrate > 0) - (+a.bitrate > 0)).map(toRadio); }
+    const mine = (l || []).filter(s => !trucha(s) && s.lastcheckok !== 0).sort((a, b) => (+b.bitrate > 0) - (+a.bitrate > 0)).map(toRadio);
+    return country === 'Argentina' ? dedupe([...mine, ...(await orbSearch(q, 'AR').catch(() => []))]) : mine; }
   // 🌙 lo llama el apagado automático al programarse o cancelarse
   function sleepChanged() {
     if (!cur || audio.paused) return;
