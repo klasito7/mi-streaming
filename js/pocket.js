@@ -204,13 +204,17 @@ const Pocket = (() => {
     p.style.zoom = 1;
     // lo que esté fijo abajo (barra de hora, cartel de "Ahora"…) no tiene que tapar la radio
     let lim = innerHeight;
-    document.querySelectorAll('body > *, body > * > *').forEach(e => { const cs = getComputedStyle(e); if (cs.position !== 'fixed' || cs.display === 'none' || cs.visibility === 'hidden') return; const r = e.getBoundingClientRect(); if (r.height > 0 && r.width > innerWidth * .4 && r.top > innerHeight * .45 && r.top < lim) lim = r.top; });
+    // la barra de abajo (hora, fecha, clima) ocupa su lugar en la página: la radio termina donde empieza
+    const bot = document.getElementById('bottom'); if (bot && bot.offsetParent !== null) { const t = bot.getBoundingClientRect().top; if (t > innerHeight * .45 && t < lim) lim = t; }
+    document.querySelectorAll('body > *, body > * > *').forEach(e => { const cs = getComputedStyle(e); if (cs.position !== 'fixed' || cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity < .1) return; const r = e.getBoundingClientRect(); if (r.height > 0 && r.width > innerWidth * .4 && r.top > innerHeight * .45 && r.bottom >= innerHeight - 4 && r.top < lim) lim = r.top; });   // solo barras pegadas abajo (no carteles flotantes)
     const availH = lim - st.getBoundingClientRect().top - 10, availW = st.clientWidth - 8;
     const mt = parseFloat(getComputedStyle(p).marginTop) || 0;
     const z = Math.max(.55, Math.min(availW / p.offsetWidth, availH / (p.offsetHeight + mt), 2.2));
     p.style.zoom = z.toFixed(3);
   }
   addEventListener('resize', () => { clearTimeout(fit._t); fit._t = setTimeout(fit, 150); });
+  // se vuelve a medir cuando el reproductor aparece o cambia de tamaño (pestañas, menús, barras que entran y salen)
+  if (window.ResizeObserver) { const ro = new ResizeObserver(() => { clearTimeout(fit._t); fit._t = setTimeout(fit, 120); }); new MutationObserver(() => { const st = document.querySelector('.pk-stage'); if (st && !st._ro) { st._ro = 1; ro.observe(st); ro.observe(document.body); } }).observe(document.body, { childList:true, subtree:true }); }
   // actualiza solo el contador de la suspensión (cada segundo, sin redibujar la radio)
   function zz() { const t = zzTxt(); document.querySelectorAll('.pocket .pk-zz').forEach(e => { if (e.textContent !== t) e.textContent = t; });
     document.querySelectorAll('.pocket [data-pk=zz]').forEach(b => b.classList.toggle('pk-zon', !!t)); }
