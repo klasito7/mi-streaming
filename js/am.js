@@ -15,8 +15,8 @@ const AM = (() => {
   async function ready() {
     try { const c = ac(); if (c.state !== 'running') await Promise.race([c.resume(), new Promise(r => setTimeout(r, 400))]); return c.state === 'running'; } catch { return false; }
   }
-  function build(el) {
-    const c = ac(), src = c.createMediaElementSource(el);
+  // la cadena del filtro (sirve para cualquier fuente: una radio, o el sonido de la pestaña en la ventanita AM de los videos)
+  function chain(c) {
     const f = (type, freq, Q, g) => { const n = c.createBiquadFilter(); n.type = type; n.frequency.value = freq; n.Q.value = Q; if (g != null) n.gain.value = g; return n; };
     const mono = c.createGain(); mono.channelCount = 1; mono.channelCountMode = 'explicit'; mono.channelInterpretation = 'speakers';
     const sh = c.createWaveShaper(); { const k = 5, n = 1024, cu = new Float32Array(n); for (let i = 0; i < n; i++) { const x = i * 2 / n - 1; cu[i] = (1 + k) * x / (1 + k * Math.abs(x)); } sh.curve = cu; sh.oversample = '2x'; }
@@ -30,8 +30,12 @@ const AM = (() => {
     const ng = c.createGain(); ng.gain.value = 0; noise.connect(f('bandpass', 2300, .6)).connect(ng); noise.start();
     [mono, f('highpass', 300, .7), f('highpass', 300, .7), f('peaking', 600, .8, 2), f('peaking', 1100, .9, 4), pre, sh, f('lowpass', 3600, .7), f('lowpass', 3600, .7), comp, out]
       .reduce((a, b) => a.connect(b));
+    return { first:mono, out, ng };
+  }
+  function build(el) {
+    const c = ac(), src = c.createMediaElementSource(el), k = chain(c);
     const master = c.createGain(); master.connect(c.destination);
-    el._am = { src, first:mono, out, ng, master, on:null };
+    el._am = { src, first:k.first, out:k.out, ng:k.ng, master, on:null };
   }
   // enruta el elemento: por el filtro (want) o directo
   function apply(el, want) {
@@ -50,7 +54,7 @@ const AM = (() => {
     get stat() { return stat; }, setStatic(v) { stat = Math.max(0, Math.min(1, +v)); S.set('amStatic', stat); },
     usable: (r, isHls) => isHls || cors[r.url] !== false,
     markCors(url, ok) { cors[url] = ok; S.set('amCors', cors); },
-    attach, apply, ready,
+    attach, apply, ready, chain,
     // 🌙 apagado programado: el último minuto baja a cero desde el propio audio (sigue andando aunque el celu congele la página)
     sleepRamp(el, at) {
       const g = el && el._am; if (!g || !ctx) return false;

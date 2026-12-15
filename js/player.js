@@ -318,6 +318,7 @@ const Player = (() => {
       <button data-a="snd" class="${AudioMgr.current === 'slot' + focus ? 'on' : ''}" title="Escuchar esta pantalla">🔊</button>
       ${s.e.kind === 'youtube' && s.e.id ? Likes.btn(s.e.id, s.c.name) : ''}
       <button data-a="audio" class="${s.audio ? 'on' : ''}" title="Solo audio (sin video)">🎧 Solo audio</button>
+      ${typeof AMV !== 'undefined' ? `<button data-a="am" class="${AMV.on ? 'on' : ''}" title="${AMV.real ? 'Escuchar como AM de verdad (se abre una ventanita: elegí la pestaña de FUNVS con audio)' : 'Ambiente AM: estática y fading sobre el video'}">📻 AM</button>` : ''}
       ${s.e.kind === 'youtube' && (s.e.id || s.c.ref?.channelId) ? `<button data-a="yt" title="Seguir en la app de YouTube con tu cuenta: Premium sin anuncios y en segundo plano">▶️ En YouTube</button>` : ''}
       ${s.e.ch ? `<button data-a="chat" class="${s.chat ? 'on' : ''}" title="Mostrar u ocultar el chat">💬 ${s.chat ? 'Ocultar chat' : 'Mostrar chat'}</button>` : ''}
       ${s.e.out ? `<button data-a="out" title="Abrir el chat en otra ventana">↗ Chat aparte</button>` : ''}
@@ -364,6 +365,7 @@ const Player = (() => {
     if (a === 'chat') { setChat(i, !s.chat); chatOn = s.chat; S.set('chatOn', chatOn); return; }
     if (a === 'out') { window.open(s.e.out, '_blank', 'noopener,width=420,height=720'); return; }
     if (a === 'audio') { s.audio = !s.audio; setAudioQuality(s, s.audio); if (s.audio && s.chat) setChat(i, false); }
+    if (a === 'am') { if (typeof AMV !== 'undefined') AMV.toggle(); return; }
     if (a === 'pip') return openPip(i);
     if (a === 'yt') { let t = 0; try { t = s.api?.p?.getCurrentTime?.() || 0; s.api?.p?.pauseVideo?.(); } catch {} return openYT(s.c, s.e, t > 5 ? t : 0); }
     if (a === 'star') return Momentos.capture('slot' + i);
