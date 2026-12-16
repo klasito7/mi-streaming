@@ -32,17 +32,15 @@ const Momentos = (() => {
     const r = Radio.current; if (!r) return null;
     return { src:r.name, kind:'radio', title:'', url:'', thumb:r.logo || '', live:true };
   }
+  const from = source => source === 'music' ? fromMusic() : source === 'radio' ? fromRadio() : source && source.startsWith('slot') ? fromSlot(+source.slice(4)) : null;
   function capture(source) {
-    let m = null;
-    if (source === 'music') m = fromMusic();
-    else if (source === 'radio') m = fromRadio();
-    else if (source && source.startsWith('slot')) m = fromSlot(+source.slice(4));
+    const m = from(source);
     if (!m) { toast('<b>No hay nada sonando para guardar</b>', { cls:'info', ms:3000 }); return; }
     pending = { id:uid(), at:new Date().toISOString(), note:'', ...m };
     $('mmPrev').innerHTML = `${pending.thumb ? `<img src="${esc(pending.thumb)}" alt="">` : '<div class="mmic">⭐</div>'}
       <div><b>${esc(pending.src)}</b><div class="mut" style="font-size:13px">${esc(pending.title || '')}</div>
       <div style="font-size:13px;margin-top:3px">${pending.t ? '⏱️ Minuto ' + fmtT(pending.t) : '🕒 ' + new Date(pending.at).toLocaleString('es-AR', { dateStyle:'short', timeStyle:'short' })}</div></div>`;
-    $('mmNote').value = '';
+    $('mmNote').value = ''; $('mmProg').hidden = pending.kind === 'musica';
     $('dlgMoment').showModal();
     setTimeout(() => $('mmNote').focus(), 50);
   }
@@ -101,11 +99,12 @@ const Momentos = (() => {
     document.body.insertAdjacentHTML('beforeend', `
       <dialog id="dlgMoment"><h3>⭐ Guardar momento</h3><div class="mmprev" id="mmPrev"></div>
         <label>Nota (opcional)</label><input id="mmNote" placeholder="Ej: el gol de Romero, la entrevista a…">
-        <div class="btns"><span class="sp"></span><button id="mmCancel">Cancelar</button><button class="pri" id="mmSave">Guardar</button></div></dialog>`);
+        <div class="btns"><button id="mmProg" title="Anotar el programa entero en el Top Programones">🏆 Es un programón</button><span class="sp"></span><button id="mmCancel">Cancelar</button><button class="pri" id="mmSave">Guardar</button></div></dialog>`);
     $('mmCancel').onclick = () => { pending = null; $('dlgMoment').close(); };
     $('mmSave').onclick = saveIt;
+    $('mmProg').onclick = () => { const m = pending; pending = null; $('dlgMoment').close(); if (m) Programones.openFrom(m); };
     $('mmNote').onkeydown = e => { if (e.key === 'Enter') saveIt(); };
     onChange(() => { if (Nav.current === 'momentos') render(); });
   }
-  return { init, render, capture };
+  return { init, render, capture, from };
 })();

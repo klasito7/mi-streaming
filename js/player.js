@@ -334,6 +334,7 @@ const Player = (() => {
       ${s.c.t247 ? '<button data-a="skip" title="Pasar a otro video al azar">⏭ Otro video</button>' : ''}
       ${liveList(s).length > 1 ? `<button data-a="other" title="Este canal tiene más de un vivo ahora: pasar al siguiente">📡 Otro vivo (${liveList(s).findIndex(x => x.vid === s.e.id) + 1}/${liveList(s).length})</button>` : ''}
       ${pip}<button data-a="star" title="Guardar este momento">⭐ Momento</button>
+      <button data-a="prog" title="Anotar este programa en el Top Programones">🏆 Programón</button>
       <button data-a="x" title="Cerrar esta pantalla">✕</button>`;
     box.querySelectorAll('button[data-a]').forEach(b => b.onclick = () => action(focus, b.dataset.a));
     const tvo = $('tvOther'); if (tvo) { const n = liveList(s); tvo.hidden = n.length < 2; tvo.textContent = '📡 ' + (n.findIndex(x => x.vid === s.e.id) + 1) + '/' + n.length; }
@@ -378,6 +379,7 @@ const Player = (() => {
     if (a === 'pip') return openPip(i);
     if (a === 'yt') { let t = 0; try { t = s.api?.p?.getCurrentTime?.() || 0; s.api?.p?.pauseVideo?.(); } catch {} return openYT(s.c, s.e, t > 5 ? t : 0); }
     if (a === 'star') return Momentos.capture('slot' + i);
+    if (a === 'prog') return Programones.capture('slot' + i);
     if (a === 'skip' && s.c.t247) { const n = T247any.randomFor(s.c.t247); if (n && s.api && s.api.p) { s.e.id = n.v; try { s.api.p.loadVideoById({ videoId:n.v }); } catch {} paintActs(); } return; }
     paintBar(i);
   }

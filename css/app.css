@@ -457,6 +457,14 @@ body.hasmusic.musnovid #radiobar { bottom:58px; }
 .mmprev .mmic { font-size:32px; }
 @media (max-width:800px) { .mmth { width:110px; } .pgrid { grid-template-columns:1fr; } }
 
+/* ---------- 🏆 Top Programones ---------- */
+.pgbar { display:flex; gap:8px; flex-wrap:wrap; align-items:center; } .pgbar .sp { flex:1; }
+.pgn { flex:none; width:44px; align-self:center; text-align:center; font:700 30px Oswald, sans-serif; color:var(--mut); }
+.pgtop .pgn { font-size:40px; color:var(--txt); } .pg1 { border-color:var(--acc); box-shadow:inset 4px 0 0 var(--acc); } .pg1 .pgn { font-size:48px; }
+.pg .mmth { align-self:center; }
+.pgrow { display:grid; grid-template-columns:1fr 170px; gap:10px; }
+@media (max-width:800px) { .pg { gap:9px; } .pgn { width:26px; font-size:22px; } .pgtop .pgn { font-size:26px; } .pg1 .pgn { font-size:30px; } .pgrow { grid-template-columns:1fr 145px; } }
+
 /* ---------- Wrapped ---------- */
 .whero { display:flex; align-items:center; gap:14px; background:linear-gradient(120deg, #2f6bff, #6b2fff 60%, #ff3b8d); border-radius:14px; padding:18px; margin-bottom:14px; }
 .whero b { font-family:Oswald, sans-serif; font-size:30px; letter-spacing:4px; }

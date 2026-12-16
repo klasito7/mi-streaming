@@ -46,7 +46,7 @@ const REPO = (() => {
 
 /* ---------- Datos ---------- */
 const DEVICE = S.get('deviceId', null) || (() => { const d = 'd' + Math.random().toString(36).slice(2, 8); S.set('deviceId', d); return d; })();
-const SYNC_KEYS = ['cats', 'chans', 'key', 'refresh', 'radios', 'futbol', 'news', 'velez', 'programs', 'motor', 'music', 'prode', 'moments', 'stats', 'rap', 'oauth', 'boxeo', 'series', 'juegos', 'diario', 'tg', 'servicios', 'nav', 'peliculas', 'retro', 'radEdit', 'radPedido', 'secUse', 'secUseSince', 'resume', 'recs', 'remote', 'flashSeen', 'radGeo', 'geo', 'estGeo', 'resWidgets', 'grillaIcal', 't420m', 'humor', 'ytq', 'ytShare', 'plan', 'tandas', 'vacaFotos', 'grafStyle', 'paseos', 'vaca', 'fechas', 'figusGist', 'vistos', 'notifs', 'nichos', 'frago', 'skin', 'nichosSeed', 'gta6Chans', 'barrio', 'espiral', 'torrevs', 'agenda', 'gustos', 'alminuto', 'cuentas', 'icsGist'];
+const SYNC_KEYS = ['cats', 'chans', 'key', 'refresh', 'radios', 'futbol', 'news', 'velez', 'programs', 'motor', 'music', 'prode', 'moments', 'programones', 'stats', 'rap', 'oauth', 'boxeo', 'series', 'juegos', 'diario', 'tg', 'servicios', 'nav', 'peliculas', 'retro', 'radEdit', 'radPedido', 'secUse', 'secUseSince', 'resume', 'recs', 'remote', 'flashSeen', 'radGeo', 'geo', 'estGeo', 'resWidgets', 'grillaIcal', 't420m', 'humor', 'ytq', 'ytShare', 'plan', 'tandas', 'vacaFotos', 'grafStyle', 'paseos', 'vaca', 'fechas', 'figusGist', 'vistos', 'notifs', 'nichos', 'frago', 'skin', 'nichosSeed', 'gta6Chans', 'barrio', 'espiral', 'torrevs', 'agenda', 'gustos', 'alminuto', 'cuentas', 'icsGist'];
 // 🔔 qué avisos querés ver (se elige en Ajustes → Notificaciones)
 const NOTIFS = { fulbito:['⚽', 'Goles y resultados de los partidos que elegiste', true], avisos:['🔔', 'Programas, radios y cosas que marcaste con la campanita', true], viaje:['🚆', 'Avisos del viaje (tren y colectivo)', true], efem:['💙', 'Efemérides de Vélez (a las 13)', true], porteno:['🎻', 'Modo porteño: datos de Buenos Aires', true], figus:['🦴', 'Colección: cuando Vaca vuelve del reparto', true], mg:['📍', 'MG News (las noticias de Monte Grande igual quedan en su sección)', false] };
 const notifOn = k => !k || !NOTIFS[k] ? true : ((db.notifs || {})[k] ?? NOTIFS[k][2]);
@@ -62,6 +62,7 @@ const DEFAULTS = () => ({
   music:{ items:[] },
   prode:{ preds:{}, res:{} },
   moments:[],
+  programones:[],   // 🏆 el orden es el ranking
   stats:{},
   rap:{ sources:[], alias:{}, fixes:{} },
   oauth:{ clientId:'' },
@@ -133,6 +134,7 @@ function mergeInto(r) {
   if (r.prode) { Object.assign(db.prode.res, r.prode.res || {}); Object.entries(r.prode.preds || {}).forEach(([k, v]) => { if (!db.prode.preds[k]) db.prode.preds[k] = v; }); }
   if (r.rap) { (r.rap.sources || []).forEach(x => { if (!db.rap.sources.some(y => y.id === x.id)) db.rap.sources.push(x); }); Object.assign(db.rap.alias, r.rap.alias || {}); Object.assign(db.rap.fixes, r.rap.fixes || {}); }
   (r.moments || []).forEach(x => { if (x && x.id && !db.moments.some(y => y.id === x.id)) { db.moments.push(x); n++; } });
+  (r.programones || []).forEach(x => { if (x && x.id && !db.programones.some(y => y.id === x.id)) { db.programones.push(x); n++; } });
   Object.entries(r.stats || {}).forEach(([d, v]) => { if (d !== DEVICE) db.stats[d] = v; });
   if (r.series) { (r.series.chans || []).forEach(x => { if (!db.series.chans.some(y => y.id === x.id)) db.series.chans.push(x); }); (r.series.groups || []).forEach(g => { if (!db.series.groups.includes(g)) db.series.groups.push(g); }); }
   if (r.boxeo) (r.boxeo.fav || []).forEach(f => { if (!db.boxeo.fav.some(x => norm(x) === norm(f))) db.boxeo.fav.push(f); });
