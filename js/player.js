@@ -172,10 +172,20 @@ const Player = (() => {
         // 🎧 y que no quede muda: si este es el que tiene que sonar y YouTube lo dejó silenciado (pasaba en el celu con auriculares), lo destrabo
         const pinVol = () => { let n = 0; const t = setInterval(() => { if (s.seq !== my || ++n > 16) return clearInterval(t); try { if (Math.abs(p.getVolume() - wantVol()) > 2) p.setVolume(wantVol());
           if (AudioMgr.active === sid && !s.mutedByApp && !s.audioOff && p.isMuted()) { p.unMute(); if (p.getVolume() < 5) p.setVolume(wantVol() || 100); } } catch {} }, 500); };
+        // ⏪ atraso A PROPÓSITO (retrocediste o pausaste vos). No se usa getDuration(): en los vivos YouTube a veces la da una hora adelantada ("DIFERIDO −59:45" falso)
+        let lag = 0, pAt = 0, jT = null, jAt = 0;
+        const addLag = x => { lag = Math.max(0, lag + x); jT = null; jAt = Date.now() + 3000; };
+        // con los controles de YouTube a la vista, el salto se hace adentro del reproductor: lo noto porque el tiempo pega un salto
+        const jump = () => { if (S.get('ytClean', true) || Date.now() < jAt) return; if (p.getPlayerState() !== 1) { jT = null; return; }
+          const t = p.getCurrentTime(), now = Date.now(); if (!(t > 5)) return;
+          if (jT !== null) { if (t < jT - 5) lag += jT - t; else { const f = t - jT - (now - jAt) / 1000; if (f > 5) lag = Math.max(0, lag - f); } }
+          jT = t; jAt = now; };
         const p = new YT.Player(f, { events:{ onReady:() => { try { p.setVolume(wantVol()); } catch {} pinVol(); noCC(p); }, onApiChange:() => noCC(p), onStateChange:e => {
           // solo cuenta como "empezó a sonar" si veníamos de pausa/inicio (no al terminar de cargar)
           if (e.data === 1 || e.data === 2) snowOff(s, my);
           if (e.data === 3) return;
+          if (e.data === 2 && !pAt && (s.userPause || (!document.hidden && Device.mode !== 'tv'))) pAt = Date.now();
+          if (e.data === 1 && pAt) { addLag((Date.now() - pAt) / 1000); pAt = 0; }
           if (e.data === 1 && last === null) { noCC(p); Calidad.applyYouTube(p); try { p.setVolume(wantVol()); } catch {} pinVol(); }   // YouTube recuerda el último volumen (ej. el del despertador): siempre arranca con el tuyo
           if (e.data === 0 && s.c.t247) {          // canal 24/7: termina un video y sigue la grilla
             const n = T247any.nextFor(s.c.t247);
@@ -217,9 +227,9 @@ const Player = (() => {
           paused:() => { try { return p.getPlayerState() !== 1; } catch { return false; } },
           toggle:() => { try { if (p.getPlayerState() === 1) { s.userPause = true; p.pauseVideo(); } else { s.userPause = false; p.playVideo(); } } catch {} },
           // ⏪ ⏩ (también en los vivos con DVR: YouTube deja volver atrás hasta unas horas) y volver al vivo
-          seek:d => { try { const t = p.getCurrentTime(), D = p.getDuration(); p.seekTo(Math.max(0, D ? Math.min(t + d, D - 1) : t + d), true); if (p.getPlayerState() === 2) p.playVideo(); } catch {} },
-          behind:() => { try { const x = Canales.status[s.c.uid] || {}; if (x.st !== 'live') return 0; const t = p.getCurrentTime(); if (!(t > 5) || p.getPlayerState() !== 1) return 0; return Math.max(0, p.getDuration() - t); } catch { return 0; } },   // si el video no arrancó (tiempo en 0) no es "diferido"
-          toLive:() => { try { p.seekTo(p.getDuration() + 60, true); p.playVideo(); } catch {} },
+          seek:d => { try { const t = p.getCurrentTime(), D = p.getDuration(); const to = Math.max(0, D ? Math.min(t + d, D - 1) : t + d); p.seekTo(to, true); addLag(t - to); if (p.getPlayerState() === 2) p.playVideo(); } catch {} },
+          behind:() => { try { const x = Canales.status[s.c.uid] || {}; if (x.st !== 'live') return 0; jump(); return lag + (pAt ? (Date.now() - pAt) / 1000 : 0); } catch { return 0; } },   // solo lo que atrasaste vos
+          toLive:() => { try { lag = 0; pAt = 0; jT = null; jAt = Date.now() + 3000; p.seekTo(p.getDuration() + 60, true); p.playVideo(); } catch {} },
           pos:() => { try { const x = Canales.status[s.c.uid] || {}; if (x.st === 'live') return { t:0, d:0 }; return { t:p.getCurrentTime() || 0, d:p.getDuration() || 0 }; } catch { return { t:0, d:0 }; } },
           seekTo:x => { try { p.seekTo(Math.max(0, x), true); if (p.getPlayerState() !== 1) p.playVideo(); } catch {} },
           muted:() => { try { return p.isMuted(); } catch { return false; } },
