@@ -1,4 +1,4 @@
-/* 🎯 FIJVS dentro de FUNVS: la app (fijvs/) en Deportes, la tarjeta "¿Ya elegiste tus picks?" en Ahora y la sincronización.
+/* 🎯 FIJVS dentro de FUNVS: la app (repo Fijvs) en Deportes, la tarjeta "¿Ya elegiste tus picks?" en Ahora y la sincronización.
    Reemplaza a la pantalla del Prode: lo que habías pronosticado ahí pasa a FIJVS (una sola vez por partido). */
 const Fijvs = (() => {
   let frame = null, items = [], live = new Map(), busy = false;
@@ -57,7 +57,7 @@ const Fijvs = (() => {
   }
   function render() {
     if (!frame) {
-      $('v-prode').innerHTML = '<iframe id="fijFrame" title="FIJVS" src="fijvs/?v=210" style="display:block;width:100%;border:0;border-radius:14px;background:#05070d"></iframe>';
+      $('v-prode').innerHTML = '<iframe id="fijFrame" title="FIJVS" src="/Fijvs/?v=1" style="display:block;width:100%;border:0;border-radius:14px;background:#05070d"></iframe>';
       frame = $('fijFrame'); addEventListener('resize', fit); setInterval(fit, 2000);
     }
     requestAnimationFrame(fit);

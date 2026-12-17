@@ -1,4 +1,4 @@
-/* FIJVS · núcleo compartido por la app (fijvs/) y la tarjeta de FUNVS (js/fijvs.js): agenda, picks, resultados y puntos.
+/* FIJVS · núcleo compartido por la app (repo Fijvs) y la tarjeta de FUNVS (js/fijvs.js): agenda, picks, resultados y puntos.
    Picks en localStorage 'fijvs' → { v:1, p:{ id:pick } }. FUNVS los lleva a db.fijvs (Gist privado) y así viajan entre aparatos.
    pick: { id, sp, p (liga ESPN), date, comp, h, a, w:'h'|'d'|'a', m:'aj'|'co'|'pa', hs, as, s, ph, pa, u (última edición), del, r }
    r (resultado): { hs, as, sc, names, top, topN, pts, nul, man } */
