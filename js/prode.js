@@ -77,6 +77,12 @@ const Prode = (() => {
       m[k].prode += s.prode; m[k].llave += s.llave; m[k].n++;
       if (s.prode === PTS.exact) m[k].exact++; m[k].goals += s.llave / PTS.scorer;
     });
+    // 🎯 lo nuevo se pronostica en FIJVS
+    Object.values(db.fijvs?.p || {}).forEach(p => {
+      if (db.prode.preds[p.id] || !Fij.vivo(p)) return; const s = Fij.score(p); if (!s) return;
+      const k = monthKey(p.date); m[k] = m[k] || { prode:0, llave:0, n:0, exact:0, goals:0 };
+      m[k].prode += s.base; m[k].llave += s.gol; m[k].n++; if (s.exact) m[k].exact++; if (p.sp === 'futbol') m[k].goals += s.gol / Fij.PTS.gol;
+    });
     return m;
   }
   const monthTotal = k => { const x = months()[k]; return x ? x.prode + x.llave : 0; };

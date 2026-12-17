@@ -46,7 +46,7 @@ const REPO = (() => {
 
 /* ---------- Datos ---------- */
 const DEVICE = S.get('deviceId', null) || (() => { const d = 'd' + Math.random().toString(36).slice(2, 8); S.set('deviceId', d); return d; })();
-const SYNC_KEYS = ['cats', 'chans', 'key', 'refresh', 'radios', 'futbol', 'news', 'velez', 'programs', 'motor', 'music', 'prode', 'moments', 'programones', 'stats', 'rap', 'oauth', 'boxeo', 'series', 'juegos', 'diario', 'tg', 'servicios', 'nav', 'peliculas', 'retro', 'radEdit', 'radPedido', 'secUse', 'secUseSince', 'resume', 'recs', 'remote', 'flashSeen', 'radGeo', 'geo', 'estGeo', 'resWidgets', 'grillaIcal', 't420m', 'humor', 'ytq', 'ytShare', 'plan', 'tandas', 'vacaFotos', 'grafStyle', 'paseos', 'vaca', 'fechas', 'figusGist', 'vistos', 'notifs', 'nichos', 'frago', 'skin', 'nichosSeed', 'gta6Chans', 'barrio', 'espiral', 'torrevs', 'agenda', 'gustos', 'alminuto', 'cuentas', 'icsGist'];
+const SYNC_KEYS = ['cats', 'chans', 'key', 'refresh', 'radios', 'futbol', 'news', 'velez', 'programs', 'motor', 'music', 'prode', 'moments', 'programones', 'stats', 'rap', 'oauth', 'boxeo', 'series', 'juegos', 'diario', 'tg', 'servicios', 'nav', 'peliculas', 'retro', 'radEdit', 'radPedido', 'secUse', 'secUseSince', 'resume', 'recs', 'remote', 'flashSeen', 'radGeo', 'geo', 'estGeo', 'resWidgets', 'grillaIcal', 't420m', 'humor', 'ytq', 'ytShare', 'plan', 'tandas', 'vacaFotos', 'grafStyle', 'paseos', 'vaca', 'fechas', 'figusGist', 'vistos', 'notifs', 'nichos', 'frago', 'skin', 'nichosSeed', 'gta6Chans', 'barrio', 'espiral', 'torrevs', 'agenda', 'gustos', 'alminuto', 'cuentas', 'icsGist', 'fijvs'];
 // 🔔 qué avisos querés ver (se elige en Ajustes → Notificaciones)
 const NOTIFS = { fulbito:['⚽', 'Goles y resultados de los partidos que elegiste', true], avisos:['🔔', 'Programas, radios y cosas que marcaste con la campanita', true], viaje:['🚆', 'Avisos del viaje (tren y colectivo)', true], efem:['💙', 'Efemérides de Vélez (a las 13)', true], porteno:['🎻', 'Modo porteño: datos de Buenos Aires', true], figus:['🦴', 'Colección: cuando Vaca vuelve del reparto', true], pais:['🌎', 'Último país en pie: qué país quedó afuera (9 y 21 h)', true], mg:['📍', 'MG News (las noticias de Monte Grande igual quedan en su sección)', false] };
 const notifOn = k => !k || !NOTIFS[k] ? true : ((db.notifs || {})[k] ?? NOTIFS[k][2]);
@@ -137,6 +137,7 @@ function mergeInto(r) {
   (r.programones || []).forEach(x => { if (x && x.id && !db.programones.some(y => y.id === x.id)) { db.programones.push(x); n++; } });
   Object.entries(r.stats || {}).forEach(([d, v]) => { if (d !== DEVICE) db.stats[d] = v; });
   if (r.series) { (r.series.chans || []).forEach(x => { if (!db.series.chans.some(y => y.id === x.id)) db.series.chans.push(x); }); (r.series.groups || []).forEach(g => { if (!db.series.groups.includes(g)) db.series.groups.push(g); }); }
+  if (r.fijvs) db.fijvs = Fij.merge(db.fijvs, r.fijvs);
   if (r.boxeo) (r.boxeo.fav || []).forEach(f => { if (!db.boxeo.fav.some(x => norm(x) === norm(f))) db.boxeo.fav.push(f); });
   if (r.oauth && r.oauth.clientId && !db.oauth.clientId) db.oauth = r.oauth;
   if (r.key && !db.key) db.key = r.key;
@@ -174,6 +175,7 @@ function merge3(r) {
     if (r[k] === undefined) continue;
     const hl = hJ(db[k]), hr = hJ(r[k]); if (hl === hr) continue;
     const lc = base[k] !== hl, rc = base[k] !== hr;
+    if (k === 'fijvs') { db.fijvs = Fij.merge(db.fijvs, r.fijvs); ch = true; continue; }   // 🎯 pick por pick: gana la edición más nueva
     if (k === 'stats') { const mine = db.stats?.[DEVICE]; db.stats = { ...(r.stats || {}), ...(mine ? { [DEVICE]:mine } : {}) }; ch = true; continue; }
     if (rc && !lc) { db[k] = r[k]; ch = true; }
     else if (rc && lc) { db[k] = combine(k, db[k] ?? D[k], r[k]); ch = true; }

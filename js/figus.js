@@ -329,6 +329,12 @@ const Figus = (() => {
       if (/v[eé]lez/i.test(`${p.home} ${p.away}`)) c *= ECO.velezX;
       add({ id:'p-' + p.id, ty:'prode', n:c, m:`${p.home} ${r.hs}-${r.as} ${p.away}` }); if (c) n += c;
     });
+    // 🎯 FIJVS: lo mismo que pagaba el Prode (solo Liga Profesional, los demás partidos son por diversión)
+    Object.values(db.fijvs?.p || {}).forEach(p => {
+      if (p.p !== 'soccer/arg.1' || !Fij.vivo(p) || !p.r || p.r.man || Date.parse(p.date) < st.since - 864e5 || has('p-' + p.id)) return; const s = Fij.score(p); if (!s) return;
+      let c = (s.exact ? ECO.prodeExact : s.ok ? ECO.prodeWin : 0) + s.gol / Fij.PTS.gol * ECO.prodeScorer; if (/v[eé]lez/i.test(`${p.h} ${p.a}`)) c *= ECO.velezX;
+      add({ id:'p-' + p.id, ty:'prode', n:c, m:`${p.h} ${p.r.hs}-${p.r.as} ${p.a}` }); if (c) n += c;
+    });
     if (n && !tvDev()) toast(`<b>${VC} +${n} vaccoins del Prode</b><small>Se sumaron a tu Colección.</small>`, { cls:'info', ms:4000, onclick:() => Nav.go('figus') });
   }
   function velezTok() {   // 💙 los días que juega Vélez: un sobre de Vélez de regalo

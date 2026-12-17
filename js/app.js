@@ -75,6 +75,7 @@ const FUNVSApp = (() => {
 
   /** Botón Atrás del celu / control: cierra lo que esté abierto, de a una cosa por vez. */
   function back() {
+    if (Negro.on) { Negro.cerrar(); return true; }   // 🌑 pantalla negra
     if (window.MoreMenu?.open) { MoreMenu.close(); return true; }
     if (typeof Diag !== 'undefined' && Diag.on) { Diag.hide(); return true; }
     if (typeof FNoticias !== 'undefined' && FNoticias.on) { FNoticias.close(); return true; }   // 📺 FUNVS Noticias

@@ -3058,3 +3058,12 @@ html:has(#v-radios.show #rRep:not([hidden])) #v-radios{padding-bottom:0}
 .dg-row .pk-zz{margin-left:auto;font-size:9px}.dg-row .pk-zz+.dg-bat{margin-left:6px}
 .pocket .pl-zz{width:42px;height:42px;border-radius:12px;background:linear-gradient(#eceef0,#b8bcc0);color:#2b2d30;box-shadow:0 2px 4px #0005;font-size:18px}
 .pocket .dg-side button[data-pk=zz]{font-size:8px}
+
+/* 🌑 Pantalla negra */
+#pnegra { position:fixed; inset:0; width:100vw; height:100vh; height:100dvh; max-width:none; max-height:none; margin:0; padding:0; border:0; border-radius:0; background:#000; box-shadow:none; cursor:none; outline:none; place-items:center; -webkit-tap-highlight-color:transparent; }
+#pnegra[open] { display:grid; } #pnegra::backdrop { background:#000; }
+#pnegra span { color:#777; font-size:15px; opacity:0; } #pnegra.ya span { animation:pnegra 2.2s forwards; }
+@keyframes pnegra { 0%, 60% { opacity:1; } 100% { opacity:0; } }
+/* 🎯 tarjeta de FIJVS en Ahora */
+.fjc { background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:12px 14px; display:grid; gap:10px; } .fjc .pri { justify-self:start; }
+.fjr { display:flex; gap:12px; align-items:baseline; } .fjr > i { font-style:normal; font-weight:700; min-width:52px; color:var(--mut); } .fjr > .fjl { color:var(--live); } .fjr small { display:block; color:var(--mut); } .fjq { line-height:1.45; }

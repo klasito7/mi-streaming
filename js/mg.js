@@ -14,10 +14,10 @@ const Franja = (() => {
   // qué va primero en Ahora según la franja (lo demás sigue en su orden de siempre)
   const ORDEN = {
     madrugada:['humor', 'dia', 'seguir', 'vivo'],
-    manana:['dia', 'mg', 'avisos', 'radios', 'vivo', 'humor'],
-    mediodia:['mg', 'vivo', 'dia', 'futbol', 'seguir'],
-    tarde:['dia', 'vivo', 'futbol', 'seguir', 'mg', 'humor'],
-    noche:['dia', 'humor', 'seguir', 'vivo', 'tanda', 'mg'],
+    manana:['dia', 'fijvs', 'mg', 'avisos', 'radios', 'vivo', 'humor'],
+    mediodia:['mg', 'vivo', 'fijvs', 'dia', 'futbol', 'seguir'],
+    tarde:['dia', 'fijvs', 'vivo', 'futbol', 'seguir', 'mg', 'humor'],
+    noche:['dia', 'fijvs', 'humor', 'seguir', 'vivo', 'tanda', 'mg'],
   };
   const SUG = { madrugada:'dormir', manana:'info', mediodia:'info', tarde:'reir', noche:'cansado' };
   function order(id, base) { const l = ORDEN[now().id] || [], i = l.indexOf(id); return i >= 0 ? i : 100 + base; }
