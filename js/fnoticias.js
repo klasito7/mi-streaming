@@ -69,7 +69,7 @@ const FNoticias = (() => {
   // la grilla: Noticias va y viene; entre medio, los otros bloques según tus gustos
   function plan() {
     const W = Gustos.weights({ velezHoy:(Fulbito.ticker?.() || []).some(t => /v[eé]lez/i.test(t)), motorHoy:(Motor.ticker?.() || []).length > 0 });
-    const extra = [['TU AGENDA', agenda], ['FÚTBOL', futbol], ['MOTOR', motor], ['EN VIVO', vivos]].map(([k, f]) => [W[k === 'FÚTBOL' && W['VÉLEZ'] > W['FÚTBOL'] ? 'VÉLEZ' : k] || 1, f])
+    const extra = [['TU AGENDA', agenda], ['FÚTBOL', futbol], ['MOTOR', motor], ['EN VIVO', vivos], ['ÚLTIMO PAÍS', () => AlMinuto.on('ÚLTIMO PAÍS') ? UltimoPais.board(row) : null]].map(([k, f]) => [W[k === 'FÚTBOL' && W['VÉLEZ'] > W['FÚTBOL'] ? 'VÉLEZ' : k] || 1, f])
       .sort((a, b) => b[0] - a[0]).map(x => x[1]);
     const wxK = Wxk();
     // entre bloque y bloque vuelven las noticias (página 1 y 2 alternadas), como en la tele

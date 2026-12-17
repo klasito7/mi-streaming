@@ -162,6 +162,10 @@ jobs:
         continue-on-error: true
         timeout-minutes: 12
         run: node scripts/fetch-orb.mjs /tmp/datos
+      - name: Último país en pie (lastcountry.pages.dev, quién quedó afuera)
+        continue-on-error: true
+        timeout-minutes: 2
+        run: node scripts/fetch-pais.mjs /tmp/datos
       - name: Publicar en la rama "datos"
         if: always()
         env:

@@ -244,6 +244,7 @@ const TV = (() => {
     const ag = typeof Agenda !== 'undefined' ? [...(db.agenda?.ver || []), ...(db.agenda?.notif || [])].filter(x => Date.parse(x.start) > Date.now() - 2 * 3600e3 && Date.parse(x.start) < Date.now() + 36 * 3600e3).sort((a, b) => Date.parse(a.start) - Date.parse(b.start)) : [];
     const hoy = new Date().toDateString();
     add('TU AGENDA', ag.slice(0, 5).map(x => tag('📅', 'TU AGENDA', `${new Date(x.start).toDateString() === hoy ? 'HOY' : 'MAÑANA'} ${fmtH(x.start)} · ${esc(x.home && x.away ? x.home + ' vs ' + x.away : x.ev || x.comp)}${x.channels?.length ? ' · 📺 ' + esc(x.channels[0]) : ''}`)));
+    add('ÚLTIMO PAÍS', UltimoPais.ticker().map(t => tag('🌎', 'ÚLTIMO PAÍS', t)));
     const live = db.chans.filter(c => Canales.status[c.uid]?.st === 'live');
     if (live.length) add('EN VIVO', [tag('🔴', 'EN VIVO', esc(live.slice(0, 6).map(c => c.name).join(' · ')) + (live.length > 6 ? ` y ${live.length - 6} más` : ''))]);
     const ctx = { velezHoy:fut.some(t => /v[eé]lez/i.test(t)), motorHoy:(pools.MOTOR || []).length > 0, agendaHoy:ag.some(x => new Date(x.start).toDateString() === hoy) };

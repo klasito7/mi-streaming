@@ -2470,7 +2470,7 @@ body.gs-navidad26 .hud-ticker::before, body.gs-navidad26 #barpop::before { conte
 body.gs-navidad26 .tk-lbl, body.gs-navidad26 .bp-lbl { background:repeating-linear-gradient(-45deg, var(--nv-r) 0 10px, #e3243f 10px 20px); color:#fff; }
 body.gs-navidad26 .tk-lbl b { color:var(--nv-o); }
 body.gs-navidad26 .tk-time, body.gs-navidad26 .bp-time { background:var(--nv-v); color:#fff; }
-body.gs-navidad26 .tkc { background:#fff2; border:1px solid var(--nv-o); }
+body.gs-navidad26 .tkc { background:#fff2; color:#fff; border:1px solid var(--nv-o); }
 body.gs-navidad26 #infobar { border-top:3px solid var(--nv-o); } body.gs-navidad26 .ib-ch { background:var(--nv-r); }
 body.gs-navidad26 .hud-clock { border-bottom:4px solid var(--nv-o); }
 body.gs-navidad26 .zosd { color:#fff; text-shadow:3px 3px 0 var(--nv-r), 0 0 10px #000; }
