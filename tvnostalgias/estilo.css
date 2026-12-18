@@ -42,7 +42,7 @@ input,select{min-height:48px;border:1px solid #8b93a8;border-radius:8px;padding:
 .sacar{min-height:44px;border:0;background:none;color:#2450b8;font-size:14px}
 #sumar{margin-top:44px;padding:22px;background:var(--azul);color:#fff;border-radius:12px;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px;align-items:end}#sumar h3,#msg{grid-column:1/-1;margin:0;font-size:22px}#msg{font-size:15px}#msg:empty{display:none}#sumar label{grid-column:span 3;font-size:14px}#sumar label:nth-of-type(n+3){grid-column:span 2}#sumar button{grid-column:1/-1;justify-self:start;min-height:48px;padding:0 22px;border:0;border-radius:8px;background:#fff;color:var(--azul);font-weight:700}
 .pie{color:#4a5163;font-size:15px;max-width:68ch}.link{border:0;background:none;padding:6px 0;color:#2450b8;text-decoration:underline}.pie a{color:#2450b8}
-@media(min-width:800px){#casetes{grid-template-columns:repeat(10,minmax(0,1fr))}}
+@media(min-width:800px){#casetes{grid-template-columns:repeat(7,minmax(0,1fr))}}
 @media(max-width:560px){#panel .par button{font-size:15px;min-height:30px!important}.ancho{line-height:1.1!important}#marcas span{font-size:8px}#sumar label{grid-column:1/-1!important}header p{font-size:13px}#orden button{padding:0 10px;font-size:14px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 
