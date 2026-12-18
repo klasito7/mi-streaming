@@ -136,10 +136,28 @@ const Canales = (() => {
     S.set('hub2status', status); render(); Zap.render();
     return status[c.uid];
   }
+  /* 🤖 Sin cuota (o sin clave): los vivos salen de la lista que arma el robot de GitHub con su propia clave, cada ~40 minutos */
+  const esCuota = e => /cuota/i.test(e?.message || '');
+  async function delRobot(list) {
+    await loadLives(); const at = Date.parse(livesF?.st || 0); if (!(Date.now() - at < 3 * 3600e3)) return false;
+    for (const c of list) { const n = livesF.ch?.[c.ref.channelId]?.now; if (!n) continue; const o = status[c.uid] || {};
+      status[c.uid] = n.st === 'off' ? (o.st === 'off' ? o : { st:'off', title:'', past:o.past || [] }) : { ...n, thumb:`https://i.ytimg.com/vi/${n.vid}/hqdefault.jpg`, past:o.past || [], others:n.others || [] };
+      if (n.st === 'live') hot[c.uid] = Date.now(); }
+    return fmtH(new Date(at));
+  }
+  // videos que ya se sabe que no están en vivo (comunes o vivos terminados): no pueden volver a estarlo, así que no se preguntan de nuevo
+  let muertos = S.get('ytNo', {});
+  const deMuerto = id => { const [t, p, e] = muertos[id]; return { id, snippet:{ title:t, publishedAt:p, liveBroadcastContent:'none', thumbnails:{ medium:{ url:`https://i.ytimg.com/vi/${id}/mqdefault.jpg` } } }, ...(e ? { liveStreamingDetails:{ actualEndTime:e } } : {}) }; };
   async function refreshYT() {
     const list = db.chans.filter(c => c.platform === 'youtube');
     if (!list.length) return;
-    if (!db.key) { list.forEach(c => status[c.uid] = { st:'?' }); return; }
+    if (!db.key) { if (!await delRobot(list)) list.forEach(c => status[c.uid] = { st:'?' }); return; }
+    if (Date.now() - S.get('ytSinCuota', 0) < 45 * 60e3 && await delRobot(list)) return;   // sin cuota: no insiste en cada vuelta, prueba de nuevo a los 45 min
+    try { await revisarYT(list); S.set('ytSinCuota', 0); }
+    catch (e) { if (!esCuota(e)) throw e; S.set('ytSinCuota', Date.now()); const h = await delRobot(list); if (!h) throw e;
+      warn(`Se terminó la cuota de YouTube de tu clave por hoy (vuelve a las ~5 AM). Mientras tanto, los vivos salen de la lista del robot, que se actualiza cada unos 40 minutos (última: ${h}).`); }
+  }
+  async function revisarYT(list) {
     cycle++;
     await loadLives();
     const F = await loadFeeds(), feedOk = F?.at && Date.now() - Date.parse(F.at) < 90 * 60e3;
@@ -159,6 +177,7 @@ const Canales = (() => {
         const its = j.items || [], heavy = its.length > 15 && Date.now() - Date.parse(its[14].contentDetails.videoPublishedAt || 0) < 2 * 864e5;
         want[c.uid] = [...new Set([...known, ...its.slice(0, heavy ? 50 : 15).map(i => i.contentDetails.videoId)])];
       } catch (e) {
+        if (esCuota(e)) throw e;
         status[c.uid] = { st:'?', err:e.message };
         warn(e instanceof TypeError ? NET_MSG : 'YouTube: ' + e.message);
         if (e instanceof TypeError) break;
@@ -166,12 +185,13 @@ const Canales = (() => {
     }
     S.set('hub2hot', hot);
     saveLocal();
-    const ids = [...new Set(Object.values(want).flat())];
-    const vids = {};
+    const todos = [...new Set(Object.values(want).flat())], ids = todos.filter(id => !muertos[id]);
+    const vids = {}; todos.forEach(id => { if (muertos[id]) vids[id] = deMuerto(id); });
     for (let i = 0; i < ids.length; i += 50) {
       const j = await yt('videos', { part:'snippet,liveStreamingDetails,contentDetails', id:ids.slice(i, i + 50).join(',') });
-      j.items.forEach(v => vids[v.id] = v);
+      j.items.forEach(v => { vids[v.id] = v; if (v.snippet.liveBroadcastContent === 'none') muertos[v.id] = [v.snippet.title, v.snippet.publishedAt, v.liveStreamingDetails?.actualEndTime || 0]; });
     }
+    { const k = Object.keys(muertos); if (k.length > 4000) { const q = new Set(todos); k.forEach(id => q.has(id) || delete muertos[id]); } S.set('ytNo', muertos); }
     const now = Date.now();
     for (const [u, l2] of Object.entries(want)) {
       const vs = l2.map(id => vids[id]).filter(Boolean);
