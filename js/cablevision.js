@@ -6,10 +6,11 @@
    Los números no se guardan: salen de esos dos datos, así un canal nuevo entra solo al final de su bloque.
    ========================================================= */
 const Cable = (() => {
-  // dónde arranca cada categoría si todavía no lo elegiste
-  const GUESS = [[/notici|news|politic|actualidad/, 1], [/music|banda|lofi|recital/, 80], [/docu|cienc|histori|naturale|viaje/, 50],
-    [/futbol|velez|deport|motor|f1|nba|basquet|boxeo|tenis/, 17], [/cine|serie|peli|humor/, 40], [/stream|twitch|kick|gam|juego/, 30]];
-  const guess = k => k ? (GUESS.find(([r]) => r.test(norm(k))) || [0, 14])[1] : 90;
+  // dónde arranca cada categoría si todavía no lo elegiste: calcado de la grilla de Cablevisión Clásico de septiembre de 2012
+  // (2 noticieros, 8 aire, 16 deportes, 21 chicos, 33 cine y series → ahora streamers, 55 cocina y estilo, 61 documentales, 70 música, 74 el resto)
+  const GUESS = [[/notici|news|politic|actualidad/, 2], [/music|banda|lofi|recital/, 70], [/docu|cienc|histori|naturale|viaje|campo/, 61], [/\baire\b|abierta/, 8],
+    [/futbol|velez|deport|motor|\bf1\b|\bnba\b|basquet|boxeo|tenis/, 16], [/chicos|infantil|dibujo|anime/, 21], [/cocina|moda|estilo|cultura/, 55], [/cine|serie|peli|humor|novela/, 45], [/stream|twitch|kick|gam|juego/, 33]];
+  const guess = k => k ? (GUESS.find(([r]) => r.test(norm(k))) || [0, 74])[1] : 80;
 
   /** Arma los bloques: [{ id, from (pedido), start (real), end, list }]. Si un bloque no entra, empuja al siguiente. */
   function build(chans, cats, cv) {
