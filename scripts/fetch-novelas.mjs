@@ -45,7 +45,7 @@ const CAT = [
 const OFICIAL = /^(eltrece|el trece|telefe|pol-?ka|polka producciones|am[eé]rica tv|underground|cris morena|ideas del sur|lc acci[oó]n|dori media|canal 13|artear|viacom|televisi[oó]n p[uú]blica)/i;
 const key = process.env.YT_KEY;
 const prev = await fetch(`https://raw.githubusercontent.com/${repo}/datos/novelas.json?t=${Date.now()}`).then(r => r.ok ? r.json() : null).catch(() => null);
-const VER = 'v3-' + CAT.length;   // cambia el catálogo o la forma de buscar → se rehace
+const VER = 'v4-' + CAT.length;   // cambia el catálogo o la forma de buscar → se rehace
 const sameCat = prev?.cat === VER;
 const capsPrev = await fetch(`https://raw.githubusercontent.com/${repo}/datos/novelas-caps.json?t=${Date.now()}`).then(r => r.ok ? r.text() : '{}').catch(() => '{}');
 if (prev && sameCat && Date.now() - Date.parse(prev.updated) < 30 * 864e5) { await writeFile(dir + '/novelas.json', JSON.stringify(prev)); await writeFile(dir + '/novelas-caps.json', capsPrev); console.log('Novelas: reuso las del mes'); process.exit(0); }
@@ -68,8 +68,15 @@ for (const channelId of new Set((refs.items || []).map(x => x.snippet.channelId)
 }
 console.log(`Novelas: ${todas.size} playlists en los canales oficiales`);
 const CAP = /cap[ií]tulo|completo|episodio|temporada/i;
+// 🎯 novelas que tienen su propio canal verificado, aparte del de eltrece (ahí están los capítulos enteros)
+const PROPIO = { 'Los ricos no piden permiso':'@Losricosnopidenpermiso', 'Argentina, tierra de amor y venganza':'@argentinaeltrece', 'Simona':'@Simona', 'La 1-5/18':'@launo' };
+async function propio(t) {
+  if (!PROPIO[t]) return [];
+  const x = (await yt('channels', { part:'snippet,contentDetails,statistics', forHandle:PROPIO[t] })).items?.[0]; if (!x) return [];
+  return [{ id:x.contentDetails.relatedPlaylists.uploads, t:`${t}: canal oficial`, ch:x.snippet.title, img:x.snippet.thumbnails?.medium?.url || '', n:+x.statistics?.videoCount || 0, propio:true }];
+}
 // el nombre tiene que estar como palabras sueltas; los nombres que son frases comunes, al principio del título
-const COMUN = /^(las estrellas|simona|separadas|primicias|valientes|guapas|noche y dia|el elegido|son amores|nano|lobo|socias|botines|culpables|ilusiones|el hombre|aliados|media falta|cabecita|trillizos|provocame|disputas|noche dia)$/;
+const COMUN = /^(las estrellas|simona|separadas|primicias|valientes|guapas|noche y dia|el elegido|son amores|nano|lobo|socias|botines|culpables|ilusiones|el hombre|aliados|media falta|cabecita|trillizos|provocame|disputas|noche dia|enamorarte)$/;
 const es = (c, names) => !(names[0] === 'El Hombre' && /que volvio/.test(norm(c.t))) && names.some(x => { const n = norm(x), t = norm(c.t); return COMUN.test(n) ? (t + ' ').startsWith(n + ' ') : (' ' + t + ' ').includes(' ' + n + ' '); });
 // entra en la lista y mide cada video: capítulos enteros = 18 minutos o más, que se puedan ver fuera de YouTube
 const secs = d => { const m = /P(?:(\d+)D)?T?(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/.exec(d || '') || []; return (+m[1] || 0) * 86400 + (+m[2] || 0) * 3600 + (+m[3] || 0) * 60 + (+m[4] || 0); };
@@ -84,21 +91,24 @@ async function medir(c) {
     (j.items || []).forEach(v => { const d = secs(v.contentDetails.duration); L.push([v.id, v.snippet.title, d, v.status?.embeddable !== false]); }); }
   const largos = L.filter(x => x[2] >= 18 * 60 && x[3]);
   c.caps = largos.length; c.full = L.length > 0 && largos.length / L.length >= .7;
-  if (!c.full && largos.length >= 5) { c.mix = true; caps[c.id] = largos.map(x => x.slice(0, 3)); }
+  c.momentos = c.propio || /momentos|ficciones para/i.test(c.t);
+  // en las listas de "capítulos completos" viejas cada capítulo está cortado en partes: ésas van enteras, no se separan
+  if (!c.full && c.momentos && largos.length >= 5) { c.mix = true; const num = x => +(/cap[ií]tulo\s*(\d+)/i.exec(x[1]) || [])[1] || 9999; caps[c.id] = largos.map(x => x.slice(0, 3)).sort((a, b) => num(a) - num(b)); }
+  c.tipo = c.full ? 'enteros' : c.mix ? 'separados' : c.momentos ? 'clips' : 'partes';
   return true;
 }
 async function elegir(cand) {
-  const l = cand.filter(c => c.n >= 5 && !/avances|exclusivo|backstage|entrevistas/i.test(c.t)).sort((a, b) => /cap[ií]tulos? completo/i.test(b.t) - /cap[ií]tulos? completo/i.test(a.t) || b.n - a.n).slice(0, 5);
+  const l = cand.filter(c => c.n >= 5 && !/avances|exclusivo|backstage|entrevistas|bloopers/i.test(c.t)).sort((a, b) => /cap[ií]tulos? completo/i.test(b.t) - /cap[ií]tulos? completo/i.test(a.t) || b.n - a.n).sort((a, b) => !!b.propio - !!a.propio).slice(0, 9);
   await Promise.all(l.map(medir));
-  const enteras = l.filter(c => c.full), vistas = new Set();
-  if (enteras.length) return enteras.filter(c => { const k = c.caps + ':' + c.n; if (vistas.has(k)) return false; vistas.add(k); return true; }).slice(0, 4);   // eltrece repite listas iguales
-  const mix = l.filter(c => c.mix);
-  return (mix.length ? mix : l).slice(0, 4);
+  const vistas = new Set(), bien = l.filter(c => c.tipo && c.tipo !== 'clips').sort((a, b) => !!b.propio - !!a.propio);
+  const solo = bien.filter(c => c.propio); if (solo.length) return solo;
+  const L = bien.length ? bien : l;
+  return L.filter(c => { const k = c.caps + ':' + c.n; if (vistas.has(k)) return false; vistas.add(k); return true; }).slice(0, 6);   // eltrece repite listas iguales
 }
 const out = [], usadas = new Set();
 let sinCuota = false;
 async function una([t, y, canal, prod, alias = []]) {
-  const names = [t, ...alias]; let cand = [...todas.values()].filter(c => es(c, names));
+  const names = [t, ...alias]; let cand = [...await propio(t), ...[...todas.values()].filter(c => es(c, names))];
   if (!cand.some(c => c.n >= 5) && !sinCuota) {
     const r = await yt('search', { part:'snippet', type:'playlist', maxResults:25, q:`${t} capítulos completos`, regionCode:'AR', relevanceLanguage:'es' });
     if (r.error) { console.log('YouTube:', r.error.message); sinCuota = true; }
@@ -113,6 +123,13 @@ async function una([t, y, canal, prod, alias = []]) {
 for (let i = 0; i < CAT.length; i += 6) out.push(...await Promise.all(CAT.slice(i, i + 6).map(una)));   // de a 6 a la vez
 // las listas largas o de capítulos que no están en el catálogo: para ver qué falta sumar
 const otras = [...todas.values()].filter(c => !usadas.has(c.id) && c.n >= 10 && (/cap[ií]tulo|completo/i.test(c.t) || c.n >= 80)).map(c => ({ id:c.id, t:c.t, ch:c.ch, n:c.n })).slice(0, 600);
+// canales que podrían ser el oficial de las que solo tienen clips (los revisa una persona y pasan a PROPIO)
+const pistas = {};
+for (const t of ['Las Estrellas', 'Quiero vivir a tu lado', 'Mi hermano es un clon', 'Esperanza mía', 'Mis amigos de siempre', 'Separadas', 'Floricienta', 'Patito feo', 'Casi Ángeles']) {
+  const r = await yt('search', { part:'snippet', type:'channel', maxResults:10, q:t + ' eltrece novela', regionCode:'AR' }); if (r.error) { console.log('YouTube:', r.error.message); break; }
+  const ids = (r.items || []).map(x => x.id.channelId).join(','); if (!ids) continue;
+  pistas[t] = ((await yt('channels', { part:'snippet,statistics', id:ids })).items || []).map(x => [x.snippet.customUrl, x.snippet.title, +x.statistics.subscriberCount, +x.statistics.videoCount, x.snippet.description.slice(0, 90)]).filter(x => x[2] > 5000);
+}
 await writeFile(dir + '/novelas-caps.json', JSON.stringify(caps));
-await writeFile(dir + '/novelas.json', JSON.stringify({ updated:new Date().toISOString(), cat:VER, novelas:out, otras }));
+await writeFile(dir + '/novelas.json', JSON.stringify({ updated:new Date().toISOString(), cat:VER, novelas:out, otras, pistas }));
 console.log(`Novelas: ${out.filter(n => n.ops.length).length}/${out.length} con playlists oficiales`);
