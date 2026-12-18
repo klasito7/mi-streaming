@@ -37,7 +37,7 @@ function cajonAnio(a) { const l = todas().filter(c => c.a === a && !c.x), g = {}
   const r = [], gs = Object.keys(GRUPOS).map(k => g[k]).filter(Boolean); for (let i = 0; r.length < l.length; i++) gs.forEach(x => x[i] && r.push(x[i])); return r; }
 const senal = (...n) => c => n.includes(c.c) && !c.x, grupo = k => c => c.g === k;
 const ANTES = [
-  [2, 'Noticieros', 'Noticias', grupo('noti')], [3, 'TN', 'Noticias', senal('TN')], [4, 'Crónica TV', 'Noticias', senal('Crónica TV')], [5, 'Historia y momentos', 'Noticias', grupo('historia')],
+  [1, 'En síntesis', 'Noticias', c => /^En síntesis/.test(c.t)], [2, 'Noticieros enteros', 'Noticias', c => ENTEROS.has(c.id)], [3, 'TN', 'Noticias', senal('TN')], [4, 'Crónica TV', 'Noticias', senal('Crónica TV')], [5, 'Historia y momentos', 'Noticias', grupo('historia')], [6, 'Recortes de noticieros', 'Noticias', c => c.g === 'noti' && !ENTEROS.has(c.id)],
   [8, 'América', 'Aire', senal('América')], [9, 'Canal 9', 'Aire', senal('Canal 9', 'Azul TV')], [10, 'Canal 7', 'Aire', senal('Canal 7', 'TV Pública')], [11, 'Telefe', 'Aire', senal('Telefe')], [12, 'Canal 13', 'Aire', senal('Canal 13', 'El Trece')],
   [16, 'Fútbol argentino', 'Deportes', grupo('futbol')], [17, 'Vélez', 'Deportes', grupo('velez')], [18, 'TyC Sports', 'Deportes', senal('TyC Sports')],
   [21, 'Magic Kids', 'Chicos', senal('Magic Kids')], [22, 'Cartoon Network', 'Chicos', senal('Cartoon Network')], [23, 'Fox Kids y Jetix', 'Chicos', senal('Fox Kids', 'Jetix')], [24, 'Disney Channel', 'Chicos', senal('Disney Channel')],

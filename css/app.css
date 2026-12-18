@@ -238,7 +238,7 @@ dialog textarea { width:100%; height:130px; background:var(--panel2); color:var(
 .hud-logo { top:16px; right:20px; display:flex; align-items:stretch; font-size:28px; font-weight:700; letter-spacing:1px; line-height:1; text-shadow:none; box-shadow:0 4px 18px #0007; opacity:.92; }
 .hud-logo .f { background:#fff; color:#0b1f5c; padding:5px 6px 5px 10px; }
 .hud-logo .v { background:linear-gradient(135deg, #2f6bff, #1238b5); color:#fff; padding:5px 10px 5px 6px; }
-.hud-logo i { position:absolute; left:0; right:0; bottom:-4px; height:4px; background:linear-gradient(90deg, #ff3b3b, #ffb020); }
+.hud-logo i { position:absolute; left:0; right:0; bottom:-4px; height:4px; background:linear-gradient(90deg, #ff3b3b, #fff); }
 /* zócalo de lo que suena */
 .hud-np { top:16px; left:18px; display:flex; align-items:stretch; max-width:58%; font-size:16px; box-shadow:0 4px 18px #0007; }
 .hud-np:empty { display:none; }
@@ -593,7 +593,7 @@ body.hudon.npon .top h1, body.hudon .top h1 { visibility:visible; }
 .hlogo { display:none; position:relative; align-items:stretch; font-family:Oswald, 'Arial Narrow', system-ui, sans-serif; font-size:21px; font-weight:700; letter-spacing:1px; line-height:1; margin-left:6px; }
 body.hudon .hlogo { display:flex; }
 .hlogo .f { background:#fff; color:#0b1f5c; padding:5px 5px 5px 9px; } .hlogo .v { background:linear-gradient(135deg, #2f6bff, #1238b5); color:#fff; padding:5px 9px 5px 5px; }
-.hlogo i { position:absolute; left:0; right:0; bottom:-3px; height:3px; background:linear-gradient(90deg, #ff3b3b, #ffb020); }
+.hlogo i { position:absolute; left:0; right:0; bottom:-3px; height:3px; background:linear-gradient(90deg, #ff3b3b, #fff); }
 /* abajo: franja fija con hora, día, clima y controles */
 #tvfoot { display:none; position:fixed; left:0; right:0; bottom:0; height:52px; z-index:32; align-items:stretch; justify-content:space-between; background:#0b0f1e; border-top:3px solid #2f6bff; font-family:Oswald, 'Arial Narrow', system-ui, sans-serif; }
 body.hudon:not(.tvlock) #tvfoot { display:flex; }
@@ -2803,7 +2803,7 @@ header .top > #upd { display:none; }
 .bxfc small { color:#8fc3ff; }
 #fWx.fc, #tvWx.fc { animation:bxin .5s ease both; } @keyframes bxin { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:none; } }
 .fcd, .hud-cd { display:flex; align-items:center; gap:7px; padding:0 14px; white-space:nowrap; font-size:14px; border-left:1px solid #ffffff22; }
-.fcd:empty, .hud-cd:empty { display:none; } .fcd i, .hud-cd i { font-style:normal; font-size:1.15em; } .fcd b, .hud-cd b { text-transform:uppercase; letter-spacing:.5px; font-size:.85em; } .fcd span, .hud-cd span { color:#ffd27a; font-weight:700; font-variant-numeric:tabular-nums; }
+.fcd:empty, .hud-cd:empty { display:none; } .fcd i, .hud-cd i { font-style:normal; font-size:1.15em; } .fcd b, .hud-cd b { text-transform:uppercase; letter-spacing:.5px; font-size:.85em; } .fcd span, .hud-cd span { color:#fff; font-weight:700; font-variant-numeric:tabular-nums; }
 body.tvlock .hud-wx .bxnow span, body.tvlock .hud-wx .bxfc span { border-left:0; padding:0; display:inline-flex; gap:4px; }
 body.tvlock .hud-wx .bxfc > span + span { padding-left:2px; }
 body.tvlock .hud-cd { font-size:16px; } .hud-clock .hud-cd { background:none; }

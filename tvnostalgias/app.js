@@ -62,16 +62,19 @@ function alAire(c, a, d = ahoraDia()) { const f = filas(c, a, d), n = new Date()
 const base = p => p.split('|')[0], clave = p => normP(base(p)), GENERICO = /^(cine|dibujos|peliculas|tarde de|sabado de cine|domingos para)/;
 // qué hay para un programa: lista entera, videos sueltos, lo ya buscado o lo que esté en el archivo
 function fuente(p, a) {   // si de ese año no hay nada, vale la repetición: lo más nuevo de años anteriores
-  const f = propia(p, a); if ((f && (f.pl || f.ids.length)) || /notici|telenoche|showmatch/.test(clave(p))) return f;   // lo que iba en vivo no se repite
+  const f = propia(p, a); if (NOTI.test(clave(p)) ? f?.ids?.some(id => ENTEROS.has(id)) : (f && (f.pl || f.ids.length)) || /showmatch/.test(clave(p))) return f;
+  if (NOTI.test(clave(p))) { for (let n = 1; n < 14; n++) for (const y of [a - n, a + n]) { const g = propia(p, y); if (g?.ids?.some(id => ENTEROS.has(id))) return { ...g, rep:y }; } return f; }   // noticieros: si no hay de ese año, la emisión entera del año más cercano
   for (let y = a - 1; y >= 2000; y--) { const g = propia(p, y); if (g && (g.pl || g.ids.length)) return { ...g, rep:y }; } return f;
 }
+const NOTI = /notici|telenoche$|sintesis|medianoche|arriba argentinos/, NOTI_ES = { 'sintesis':'en sintesis', 'sintesis del mediodia':'en sintesis', 'noticiero trece':'telenoche', 'el noticiero del trece':'telenoche', 'el noticiero de santo':'el noticiero de santo' };   // los del 13 sin emisión propia usan otra del mismo canal
 function propia(p, a) {
-  const k = clave(p), k2 = ALIAS[k] || k, L = LISTAS[k2]; if (L) return { pl:L[0], n:L[1], partes:L[2] === 'p' };
+  const k = clave(p), k2 = NOTI_ES[k] || ALIAS[k] || k, L = LISTAS[k2]; if (L) return { pl:L[0], n:L[1], partes:L[2] === 'p' };
   const C = CONOCIDOS[k2] || {}, v = C[a] || C['*']; if (typeof v === 'string') return { pl:v };
   const ids = [...(v || [])]; if (k2.length > 2) CINTAS.filter(c => c.a === a && c.g !== 'tanda' && !c.x && (' ' + normP(c.t) + ' ').includes(' ' + (k2 === 'futbol de primera' ? k2 : k2.replace(/^(el|la|los) /, '')) + ' ')).forEach(c => ids.includes(c.id) || ids.push(c.id));
+  const ent = ids.filter(id => ENTEROS.has(id)); if (ent.length) return { ids:ent };
   if (ids.length) return { ids }; const b = busq[k2 + '|' + a]; return b ? { ids:b, buscado:true } : null;
 }
-const etiqueta = (p, a) => { const f = fuente(p, a); if (f?.rep) return 'repetición de ' + f.rep; if (f?.pl) return f.n ? (f.n > 200 ? 'más de 200' : f.n) + (f.partes ? ' partes' : ' capítulos') : 'capítulos'; if (f?.ids.length) return f.ids.length + (f.ids.length === 1 ? ' video' : ' videos'); return GENERICO.test(clave(p)) || f ? 'tandas de la época' : 'se busca al tocarlo'; };
+const etiqueta = (p, a) => { const f = fuente(p, a); if (f?.rep) return (NOTI.test(clave(p)) ? 'edición de ' : 'repetición de ') + f.rep; if (f?.pl) return f.n ? (f.n > 200 ? 'más de 200' : f.n) + (f.partes ? ' partes' : ' capítulos') : 'capítulos'; if (f?.ids.length) return f.ids.length + (f.ids.length === 1 ? ' video' : ' videos'); return GENERICO.test(clave(p)) || f ? 'tandas de la época' : 'se busca al tocarlo'; };
 const tandas = (c, a) => { const l = CINTAS.filter(x => x.a === a && x.g === 'tanda' && anda(x)), m = l.filter(x => x.c === c || (c === 'El Trece' && x.c === 'Canal 13')); return (m.length ? m : l).map(x => x.id); };
 
 async function buscar(p, a, c) {   // con la clave de YouTube de FUNVS; cada programa se busca una sola vez
@@ -116,15 +119,18 @@ function estado(n) {
   if (!act) return;
   if (n === 1) { saltos = 0; sinSub(); $('tubo').classList.add('anda'); if (listo !== act.id && tapando !== act.id) { const id = act.id; tapando = id; setTimeout(() => { if (act?.id !== id) return; listo = id; tapando = null; sinSub(); yt.unMute?.(); yt.setVolume(vol); destapar(250); if (!act.t) pintar(); }, 900); } }
   if (n === 2 && !suelta) setTimeout(() => { if (yt.getPlayerState?.() === 2 && !suelta) yt.playVideo(); }, 150);
-  if (n === 0 && listo === act.id) { listo = null; tapa(20e3); paso(1); }
+  if (n === 0 && listo === act.id) { const d = yt.getDuration?.() || 0, t = yt.getCurrentTime?.() || 0;
+    if (d > 20 && t < d - 8 && (sigue[act.id] = (sigue[act.id] || 0) + 1) < 3) return ver(act, t);   // se cortó antes de terminar: sigue el mismo, desde ahí
+    listo = null; tapa(20e3); paso(1); }
 }
-let mitad = null, vivoT = 0;
+let mitad = null, vivoT = 0, fin = null; const sigue = {};
 setInterval(() => { if (!lista || !act || suelta) return; const s = yt.getPlayerState?.();
   if (listo !== act.id) { if (prendida && Date.now() - carga > 9000 && s !== 1 && s !== 3 && !$('nieve').dataset.aviso) { $('nieve').dataset.aviso = 1; osd('TOCÁ LA PANTALLA', 6000); } return; }
   delete $('nieve').dataset.aviso; const d = yt.getDuration?.() || 0, t = yt.getCurrentTime?.() || 0;
   if (enVivo()) { if (Date.now() - vivoT > 6e5) { vivoT = Date.now(); graf(); } return; }
   if (d > 12 && t >= d / 2 && t < d / 2 + 20 && mitad !== can.id + act.id) { mitad = can.id + act.id; graf(); }   // "Estás viendo", a la mitad del video
-  if (d > 5 && d - t < 1.1) { listo = null; tapa(20e3); paso(1); } }, 250);
+  // por terminar: solo tapa. El que pasa al siguiente es el final de verdad (estado 0), así un anuncio o un dato viejo de YouTube no corta nada
+  if (d > 5 && d - t < 1.1 && Date.now() - carga > 2500 && yt.getVideoData?.().video_id === act.id) { if (fin?.id !== act.id) { fin = { id:act.id, at:Date.now(), d }; tapa(6000); } else if (Date.now() - fin.at > 4000 && d === fin.d) { fin = null; listo = null; tapa(20e3); paso(1); } } else if (fin?.id === act.id) { fin = null; destapar(0); } }, 250);
 setInterval(() => { if (lista && listo === act?.id) anotar(); }, 10e3); addEventListener('pagehide', anotar);
 let suelta = 0, grafT;
 function graf(ms = 10e3) { if (!act) return; $('ptit').textContent = titulo(); $('osd').classList.remove('on'); $('placa').classList.add('on'); clearTimeout(grafT); grafT = setTimeout(grafOff, ms); }
@@ -132,7 +138,8 @@ function grafOff() { clearTimeout(grafT); $('placa').classList.remove('on'); }
 function tocar() { if (!lista) return; if (yt.getPlayerState?.() !== 1) yt.playVideo(); if (listo === act?.id) graf(6000); controles(); }
 function soltar() { clearTimeout(suelta); $('tubo').classList.remove('anda'); destapar(0); osd('TOCÁ EL VIDEO', 3000); suelta = setTimeout(() => { suelta = 0; $('tubo').classList.add('anda'); }, 15000); }
 function fallo(e) {   // borrado, privado o que no deja verse afuera de YouTube
-  if (!act) return; const id = act.id, l0 = can.items(), i0 = l0.findIndex(c => c.id === id); if ([100, 101, 150].includes(e.data)) { rotas[id] = Date.now(); guardar('rotas', rotas); }
+  if (!act) return; if (![100, 101, 150].includes(e.data) && (sigue[act.id] = (sigue[act.id] || 0) + 1) < 3) return ver(act, listo === act.id ? yt.getCurrentTime?.() || desde : desde);   // tropezón del reproductor: reintenta el mismo video
+  const id = act.id, l0 = can.items(), i0 = l0.findIndex(c => c.id === id); if ([100, 101, 150].includes(e.data)) { rotas[id] = Date.now(); guardar('rotas', rotas); }
   tapa(20e3); osd('SIN SEÑAL', 1600); if (++saltos > 8) return osd('SIN SEÑAL\nPROBÁ OTRO CANAL', 8000);
   sigT = setTimeout(() => { const s = [...l0.slice(i0 + 1), ...l0.slice(0, Math.max(0, i0))].find(c => c.id !== id && anda(c)); s ? ver(s) : osd('SIN SEÑAL\nPROBÁ OTRO CANAL', 8000); }, 1200);
 }
@@ -243,5 +250,5 @@ addEventListener('keydown', e => { if (e.ctrlKey || e.metaKey || e.altKey || e.t
   const f = { n:() => paso(1), p:() => paso(-1), f:pantalla, g:() => guia(), a:verAj, s:() => sillon(), i:() => graf(6000), ' ':btn ? null : tocar, '+':ACC.vp, '-':ACC.vm, channelup:ACC.cp, channeldown:ACC.cm, mediatracknext:() => paso(1), mediatrackprevious:() => paso(-1) }[k]
     || (tv && !btn && { arrowup:ACC.cp, arrowdown:ACC.cm, arrowright:() => paso(1), arrowleft:() => paso(-1), enter:() => guia() }[k]); if (f) { e.preventDefault(); saltos = 0; f(); } });
 ponerModo(modo); setInterval(() => { if (!document.hidden) grilla(); }, 3e5); if (leer('pov', false)) sillon(true);
-window.TVN = { get act() { return act; }, get can() { return can; }, get listo() { return listo; }, est, sintonizar, canalesDe, graf, ponerModo, ajustar, guia };
+window.TVN = { anotar, get act() { return act; }, get can() { return can; }, get listo() { return listo; }, est, sintonizar, canalesDe, graf, ponerModo, ajustar, guia };
 }
