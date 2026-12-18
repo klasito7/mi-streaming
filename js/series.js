@@ -47,22 +47,59 @@ function make247(C) {
           const j = await Canales.yt('playlistItems', { part:'contentDetails', playlistId:pl, maxResults:50, ...(token ? { pageToken:token } : {}) });
           (j.items || []).forEach(i => i.contentDetails?.videoId && ids.push(i.contentDetails.videoId));
           token = j.nextPageToken; pages++;
-        } while (token && pages < (ch.novela ? 60 : 20));   // las novelas viejas están cortadas en miles de partes
+        } while (token && pages < (ch.novela ? 60 : 40));   // las novelas viejas están cortadas en miles de partes
       }
       for (let i = 0; i < ids.length; i += 50) {
         const j = await Canales.yt('videos', { part:'snippet,contentDetails,status', id:ids.slice(i, i + 50).join(',') });
         (j.items || []).forEach(v => {
           const d = secs(v.contentDetails.duration);
           // sin vivos, sin shorts y solo los que se pueden ver fuera de YouTube
-          if ((d >= 70 || (ch.tandasMix && d >= 5)) && v.snippet.liveBroadcastContent === 'none' && v.status?.embeddable !== false) vids.push({ v:v.id, t:v.snippet.title, d });
+          if ((d >= 70 || (ch.tandasMix && d >= 5)) && v.snippet.liveBroadcastContent === 'none' && v.status?.embeddable !== false) vids.push({ v:v.id, t:v.snippet.title, d, p:(v.snippet.publishedAt || '').slice(0, 10), c:v.snippet.channelId });
         });
       }
+      await marcarListas(ch, vids);
+      vids.forEach(v => { delete v.c; });
       if (!vids.length) throw new Error('No encontré videos que se puedan pasar');
-      cache[ch.id] = { at:Date.now(), vids }; ch.err = '';
+      cache[ch.id] = { at:Date.now(), f:2, vids }; ch.err = '';
       saveCache();
     } catch (e) { ch.err = e instanceof TypeError ? 'Sin conexión con YouTube' : e.message; ch.errAt = Date.now(); }
     busy[ch.id] = false;
   }
+  /* 🚫 Lo que no querés que pase: palabras en el título (ch.sin). Además miro las playlists del canal que las tengan en el nombre
+     (ej. "FREESTYLES - El Quinto Escalón RADIO"), así salen también los videos que no lo dicen en su título. */
+  const quinto = ch => /quinto escal/.test(norm(ch.name)) || (() => { const c = cache[ch.id]; if (!c?.vids) return false; if (c.q5 === undefined) c.q5 = c.vids.filter(v => /quinto escal/.test(norm(v.t))).length > c.vids.length * .3; return c.q5; })();
+  const sinDe = ch => ch.sin ?? (quinto(ch) ? 'radio, vorterix' : '');
+  const palabras = ch => sinDe(ch).split(',').map(norm).filter(Boolean);
+  const dice = (t, P) => { t = ' ' + norm(t).replace(/[^a-z0-9]+/g, ' ') + ' '; return P.some(p => t.includes(' ' + p.replace(/[^a-z0-9]+/g, ' ').trim() + ' ')); };
+  async function marcarListas(ch, vids) {
+    if (ch.sin === undefined && vids.filter(v => /quinto escal/.test(norm(v.t))).length <= vids.length * .3 && !quinto(ch)) return;
+    const P = (ch.sin ?? 'radio, vorterix').split(',').map(norm).filter(Boolean); if (!P.length) return;
+    const n = {}; vids.forEach(v => { if (v.c) n[v.c] = (n[v.c] || 0) + 1; });
+    const cid = ch.channelId || Object.keys(n).sort((a, b) => n[b] - n[a])[0]; if (!cid) return;
+    try {
+      const fuera = new Set(); let tk = '', k = 0;
+      do {
+        const j = await Canales.yt('playlists', { part:'snippet', channelId:cid, maxResults:50, ...(tk ? { pageToken:tk } : {}) });
+        for (const pl of (j.items || []).filter(x => dice(x.snippet.title, P))) { let t2 = '', q = 0;
+          do { const i = await Canales.yt('playlistItems', { part:'contentDetails', playlistId:pl.id, maxResults:50, ...(t2 ? { pageToken:t2 } : {}) });
+            (i.items || []).forEach(x => fuera.add(x.contentDetails?.videoId)); t2 = i.nextPageToken; } while (t2 && ++q < 10); }
+        tk = j.nextPageToken;
+      } while (tk && ++k < 6);
+      vids.forEach(v => { if (fuera.has(v.v)) v.x = 1; });
+    } catch {}   // si falla, queda el filtro por título
+  }
+  const base = ch => { const c = cache[ch.id]; if (!c) return []; const P = palabras(ch); return P.length ? c.vids.filter(v => !v.x && !dice(v.t, P)) : c.vids; };
+  // 📅 temporada = año: el que dice el título ("Torneo 2016", "Temporada 2017"); si no lo dice, el de subida
+  const modoDe = ch => ch.tempModo || (quinto(ch) ? 'anio' : 'titulo');
+  function anioDe(v) {
+    const t = norm(v.t), up = v.p ? +v.p.slice(0, 4) : null, mes = v.p ? +v.p.slice(5, 7) : 0;
+    const m = /\b(?:torneo|temporada|season|final nacional|pretemporada)\s+(20[0-3]\d)\b/.exec(t) || /\b(20[0-3]\d)\s+(?:tournament|season)\b/.exec(t); if (m) return +m[1];
+    const a = /\b(20[0-3]\d)\b/.exec(t); if (a && (!up || up - +a[1] >= 0 && up - +a[1] <= 1)) return +a[1];
+    const f = /\b\d{1,2}\/(\d{1,2})\b(?!\/)/.exec(t);   // "2VS2 - 11/12" subido en enero: es del año anterior
+    return up && f && +f[1] <= 12 && +f[1] > mes + 1 ? up - 1 : up;
+  }
+  // falta la fecha de subida o revisar las playlists: lo leo de nuevo una vez
+  const releer = ch => !!cache[ch.id] && cache[ch.id].f !== 2 && (modoDe(ch) === 'anio' || !!sinDe(ch));
   /* 📚 Temporadas: salen de los títulos ("Temporada 3", "T3", "S03E05", "3x05", "3ra temporada", "Tercera temporada"…) */
   const ORD = ['primera', 'segunda', 'tercera', 'cuarta', 'quinta', 'sexta', 'septima', 'octava', 'novena', 'decima'], NUM = ['uno', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve', 'diez'], ROM = ['i', 'ii', 'iii', 'iv', 'v', 'vi', 'vii', 'viii', 'ix', 'x'];
   function leer(t) {   // título → { s:temporada, e:capítulo }
@@ -76,10 +113,10 @@ function make247(C) {
     if (e == null && (m = /\b(?:capitulo|cap|episodio|episode|ep)[\s.:#n°º-]*0*(\d{1,4})(?!\d)/.exec(t) || /\d\s*e0*(\d{1,3})\b/.exec(t))) e = +m[1];
     return { s:s || null, e };
   }
-  const marcar = c => { c.vids.forEach(v => { if (v.s === undefined) Object.assign(v, leer(v.t)); }); return c; };
-  function temporadas(id) { const c = cache[id]; if (!c) return []; const n = {}; marcar(c).vids.forEach(v => { if (v.s) n[v.s] = (n[v.s] || 0) + 1; }); return Object.entries(n).map(([s, k]) => ({ s:+s, n:k })).sort((a, b) => a.s - b.s); }
+  const marcar = ch => { const c = cache[ch.id], md = modoDe(ch) + (c.f || 1); if (c.md !== md) { c.vids.forEach(v => { Object.assign(v, leer(v.t)); if (modoDe(ch) === 'anio') v.s = anioDe(v); }); c.md = md; } return c; };
+  function temporadas(id) { const ch = SR().chans.find(x => x.id === id); if (!ch || !cache[id]) return []; const n = {}; marcar(ch); base(ch).forEach(v => { if (v.s) n[v.s] = (n[v.s] || 0) + 1; }); return Object.entries(n).map(([s, k]) => ({ s:+s, n:k })).sort((a, b) => a.s - b.s); }
   // los videos que cuentan: todos, o solo los de la temporada elegida
-  const vidsDe = ch => { const c = cache[ch.id]; if (!c) return []; const f = ch.temp ? marcar(c).vids.filter(v => v.s === ch.temp) : c.vids; return f.length ? f : c.vids; };
+  const vidsDe = ch => { const c = cache[ch.id]; if (!c) return []; if (ch.temp) marcar(ch); const b = base(ch), f = ch.temp ? b.filter(v => v.s === ch.temp) : b; return f.length ? f : b; };
   function elegirTemp(id, s) {
     const ch = SR().chans.find(x => x.id === id); if (!ch) return;
     if (s) ch.temp = s; else delete ch.temp;
@@ -90,7 +127,7 @@ function make247(C) {
   // orden al azar pero fijo para cada canal (así la "grilla" es la misma en todos lados)
   function order(ch) {
     const c = cache[ch.id]; if (!c) return null;
-    const key = ch.id + c.vids.length + (ch.temp ? '·T' + ch.temp : ''); if (c.ordId === key) return c.ord;
+    const key = ch.id + c.vids.length + (ch.temp ? '·T' + ch.temp + modoDe(ch) : '') + (sinDe(ch) ? '·' + sinDe(ch) + (c.f || 1) : ''); if (c.ordId === key) return c.ord;
     let seed = [...ch.id].reduce((a, x) => (a * 31 + x.charCodeAt(0)) >>> 0, 7);
     const rnd = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
     const a = vidsDe(ch).slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
@@ -119,8 +156,9 @@ function make247(C) {
   // ⏭ / ⏮ de la barra: otro video del MISMO canal, en orden (como en la playlist; en un canal, del más viejo al más nuevo) o al azar
   function stepFor(id, vid, d, mix) {
     const ch = SR().chans.find(x => x.id === id), c = cache[id]; if (!ch || !c?.vids?.length) return null;
-    marcar(c); let L = vidsDe(ch).slice(); if (ch.kind === 'channel') L.reverse();
-    if (L.filter(x => x.e != null).length > L.length * .6) L = L.map((x, i) => [x, i]).sort(([a, i], [b, j]) => (a.s || 0) - (b.s || 0) || (a.e ?? 1e5) - (b.e ?? 1e5) || i - j).map(x => x[0]);   // los títulos dicen el capítulo: por temporada y capítulo
+    marcar(ch); let L = vidsDe(ch).slice(); if (ch.kind === 'channel') L.reverse();
+    if (modoDe(ch) === 'anio') L = L.map((x, i) => [x, i]).sort(([a, i], [b, j]) => (a.s || 0) - (b.s || 0) || (a.p || '').localeCompare(b.p || '') || i - j).map(x => x[0]);   // por año y fecha de subida
+    else if (L.filter(x => x.e != null).length > L.length * .6) L = L.map((x, i) => [x, i]).sort(([a, i], [b, j]) => (a.s || 0) - (b.s || 0) || (a.e ?? 1e5) - (b.e ?? 1e5) || i - j).map(x => x[0]);   // los títulos dicen el capítulo: por temporada y capítulo
     if (mix) { const o = L.filter(x => x.v !== vid); return o.length ? o[Math.floor(Math.random() * o.length)] : L[0]; }
     const i = L.findIndex(x => x.v === vid); return L[i < 0 ? (d > 0 ? 0 : L.length - 1) : (i + d + L.length) % L.length];
   }
@@ -168,7 +206,7 @@ function make247(C) {
   const fmt = s => { s = Math.max(0, Math.round(s)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return h ? `${h} h ${m} min` : `${m} min`; };
   function render() {
     const v = $('v-' + SEC), s = SR();
-    s.chans.forEach(ch => { if (db.key && !cache[ch.id] && !busy[ch.id] && !(ch.errAt && Date.now() - ch.errAt < 30 * 60e3)) fetchVids(ch).then(() => { saveLocal(); if (Nav.current === SEC) render(); }); });   // se lee una sola vez: son series que ya no suben capítulos
+    s.chans.forEach(ch => { if (db.key && (!cache[ch.id] || releer(ch)) && !busy[ch.id] && !(ch.errAt && Date.now() - ch.errAt < 30 * 60e3)) fetchVids(ch).then(() => { saveLocal(); if (Nav.current === SEC) render(); }); });   // se lee una sola vez: son series que ya no suben capítulos
     const list = s.chans.filter(ch => grp === 'all' || ch.group === grp);
     v.innerHTML = `
       <div class="srhero"><div class="srico">${esc(s.icon)}</div><div style="flex:1"><h2>${esc(s.title)}</h2><p>${esc(C.sub)}</p></div>
@@ -221,7 +259,7 @@ function make247(C) {
   function openCh(id) {
     editing = id ? SR().chans.find(c => c.id === id) : null;
     $(P + 'scTitle').textContent = editing ? 'Editar canal 24/7' : 'Nuevo canal 24/7';
-    $(P + 'scUrl').value = editing ? links(editing).join('\n') : ''; $(P + 'scUrl').disabled = !!editing?.tandasMix; $(P + 'scName').value = editing ? editing.name : '';
+    $(P + 'scUrl').value = editing ? links(editing).join('\n') : ''; $(P + 'scUrl').disabled = !!editing?.tandasMix; $(P + 'scName').value = editing ? editing.name : ''; $(P + 'scModo').value = editing?.tempModo || ''; $(P + 'scSin').value = editing ? sinDe(editing) : '';
     $(P + 'scGroup').innerHTML = SR().groups.map(g => `<option ${(editing ? editing.group : grp) === g ? 'selected' : ''}>${esc(g)}</option>`).join('');
     $(P + 'scSec').innerHTML = Object.values(T247).map(t => `<option value="${t.key}" ${t.key === SEC ? 'selected' : ''}>${esc(t.label())}</option>`).join('');
     $(P + 'scDel').style.display = editing ? '' : 'none'; $(P + 'scMsg').textContent = '';
@@ -250,9 +288,11 @@ function make247(C) {
       <dialog id="${P}dlgSr"><h3 id="${P}scTitle">Nuevo canal 24/7</h3>
         <label>Links de canales o playlists de YouTube <small style="opacity:.7">(uno por renglón, podés poner varios y se mezclan)</small></label><textarea id="${P}scUrl" rows="3" style="width:100%;resize:vertical" placeholder="youtube.com/playlist?list=…&#10;youtube.com/@canal&#10;otra playlist…"></textarea>
         <label>Nombre del canal (opcional)</label><input id="${P}scName" placeholder="Ej: Policías en Acción 24/7">
+        <label>Temporadas</label><select id="${P}scModo"><option value="">Automático</option><option value="titulo">Según el título (Temporada 3, T3, 3x05…)</option><option value="anio">Por año (título o fecha de subida)</option></select>
+        <label>No pasar videos que digan <small style="opacity:.7">(palabras separadas por coma)</small></label><input id="${P}scSin" placeholder="Ej: radio, tráiler">
         <label>Apartado</label><select id="${P}scGroup"></select>
         <label>Sección</label><select id="${P}scSec"></select>
-        <p style="margin-top:6px">Toma todos los videos (hasta 1000, sin vivos ni shorts) una sola vez y los pasa al azar sin parar.</p>
+        <p style="margin-top:6px">Toma todos los videos (hasta 2000, sin vivos ni shorts) una sola vez y los pasa al azar sin parar.</p>
         <div class="msg" id="${P}scMsg"></div>
         <div class="btns"><button id="${P}scDel" style="color:#ff7b7b">Borrar</button><span class="sp"></span><button data-close>Cancelar</button><button class="pri" id="${P}scSave">Guardar</button></div></dialog>
       <dialog id="${P}dlgSrGroups"><h3>Apartados</h3><p>Renombrá, borrá o agregá apartados (por ejemplo: Series, Policiales, Documentales).</p>
@@ -279,6 +319,10 @@ function make247(C) {
         toast(`<b>${esc(editing.name)}</b><small>${cache[editing.id].vids.length} videos en rotación</small>`, { ms:3000 });
       }
       if (editing) {
+        const mo = $(P + 'scModo').value, si = $(P + 'scSin').value.trim();
+        if (mo) editing.tempModo = mo; else delete editing.tempModo;
+        if (si !== sinDe(editing)) { editing.sin = si; if (cache[editing.id]) cache[editing.id].f = 1; }   // vuelve a mirar las playlists
+        if (editing.temp && !temporadas(editing.id).some(t => t.s === editing.temp)) delete editing.temp;
         editing.name = $(P + 'scName').value.trim() || editing.name; editing.group = $(P + 'scGroup').value;
         const to = $(P + 'scSec').value;
         if (to && to !== SEC && T247[to]) { SR().chans = SR().chans.filter(c => c !== editing); T247[to].adopt(editing, cache[editing.id]); delete cache[editing.id]; saveCache(); toast(`Movido a ${esc(T247[to].label())}`, { ms:3000 }); }
@@ -287,7 +331,7 @@ function make247(C) {
       if (!db.key) { m.className = 'msg err'; m.textContent = 'Primero cargá la clave de YouTube en ⚙.'; return; }
       let x; try { x = await srcFrom($(P + 'scUrl').value); } catch (e) { m.className = 'msg err'; m.textContent = e.message; return; }
       if (!x) { m.className = 'msg err'; m.textContent = 'Pegá links de canales (youtube.com/@canal) o de playlists, uno por renglón.'; return; }
-      const ch = { id:uid(), name:$(P + 'scName').value.trim(), group:$(P + 'scGroup').value, ...x };
+      const ch = { id:uid(), name:$(P + 'scName').value.trim(), group:$(P + 'scGroup').value, ...($(P + 'scModo').value ? { tempModo:$(P + 'scModo').value } : {}), ...($(P + 'scSin').value.trim() ? { sin:$(P + 'scSin').value.trim() } : {}), ...x };
       m.className = 'msg'; m.textContent = 'Leyendo los videos del canal…';
       await fetchVids(ch);
       if (!cache[ch.id]) { m.className = 'msg err'; m.textContent = ch.err || 'No se pudo leer el canal.'; return; }
@@ -303,7 +347,7 @@ function make247(C) {
   const owns = id => SR().chans.some(c => c.id === id);
   const forget = id => { delete cache[id]; saveCache(); };   // volver a leer los videos de un canal
   const setTitle = t => { const s = SR(); const m = t.match(/^(\p{Extended_Pictographic}\uFE0F?)\s*(.*)$/u); if (m) { s.icon = m[1]; s.title = m[2] || s.title; } else s.title = t; save(); };
-  const api = { key:SEC, init, render, play, now, nextFor, randomFor, stepFor, vidOf, enTemp, tempSel, elegirTemp, leer, adopt, owns, forget, setTitle, label:() => `${SR().icon} ${SR().title}`, get chans() { return SR().chans; }, uidp:C.uidp };
+  const api = { key:SEC, init, render, play, now, nextFor, randomFor, stepFor, vidOf, enTemp, tempSel, elegirTemp, leer, anioDe, temporadas, base, adopt, owns, forget, setTitle, label:() => `${SR().icon} ${SR().title}`, get chans() { return SR().chans; }, uidp:C.uidp };
   T247[SEC] = api; return api;
 }
 const Series = make247({ key:'series', p:'', title:'Series', icon:'📼', uidp:'s247_', sub:'Canales 24/7: capítulos al azar sin parar, como un canal en vivo.', ej:'(por ejemplo, el de Policías en Acción)' });
