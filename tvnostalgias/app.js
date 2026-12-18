@@ -44,13 +44,17 @@ const filas = (c, a, d) => GUIA[c]?.[a]?.[d] || [];
 function alAire(c, a, d = ahoraDia()) { const f = filas(c, a, d), n = new Date(), m = minutos(n.getHours() + ':' + n.getMinutes()); return f.filter(x => minutos(x[0]) <= m).at(-1) || f.at(-1) || Object.values(GUIA[c][a])[0][0]; }
 const base = p => p.split('|')[0], clave = p => norm(base(p)), GENERICO = /^(cine|dibujos|peliculas|tarde de|sabado de cine|domingos para)/;
 // qué hay para un programa: lista entera, videos sueltos, lo ya buscado o lo que esté en el archivo
-function fuente(p, a) {
+function fuente(p, a) {   // si de ese año no hay nada, vale la repetición: lo más nuevo de años anteriores
+  const f = propia(p, a); if ((f && (f.pl || f.ids.length)) || /notici|telenoche|showmatch/.test(clave(p))) return f;   // lo que iba en vivo no se repite
+  for (let y = a - 1; y >= 2000; y--) { const g = propia(p, y); if (g && (g.pl || g.ids.length)) return { ...g, rep:y }; } return f;
+}
+function propia(p, a) {
   const k = clave(p), k2 = ALIAS[k] || k, L = LISTAS[k2]; if (L) return { pl:L[0], n:L[1], partes:L[2] === 'p' };
   const C = CONOCIDOS[k2] || {}, v = C[a] || C['*']; if (typeof v === 'string') return { pl:v };
   const ids = [...(v || [])]; if (k2.length > 2) CINTAS.filter(c => c.a === a && c.g !== 'tanda' && !c.x && (' ' + norm(c.t) + ' ').includes(' ' + (k2 === 'futbol de primera' ? k2 : k2.replace(/^(el|la|los) /, '')) + ' ')).forEach(c => ids.includes(c.id) || ids.push(c.id));
   if (ids.length) return { ids }; const b = busq[k2 + '|' + a]; return b ? { ids:b, buscado:true } : null;
 }
-const etiqueta = (p, a) => { const f = fuente(p, a); if (f?.pl) return f.n ? (f.n > 200 ? 'más de 200' : f.n) + (f.partes ? ' partes' : ' capítulos') : 'capítulos'; if (f?.ids.length) return f.ids.length + (f.ids.length === 1 ? ' video' : ' videos'); return GENERICO.test(clave(p)) || f ? 'tandas de la época' : 'se busca al tocarlo'; };
+const etiqueta = (p, a) => { const f = fuente(p, a); if (f?.rep) return 'repetición de ' + f.rep; if (f?.pl) return f.n ? (f.n > 200 ? 'más de 200' : f.n) + (f.partes ? ' partes' : ' capítulos') : 'capítulos'; if (f?.ids.length) return f.ids.length + (f.ids.length === 1 ? ' video' : ' videos'); return GENERICO.test(clave(p)) || f ? 'tandas de la época' : 'se busca al tocarlo'; };
 const tandas = (c, a) => { const l = CINTAS.filter(x => x.a === a && x.g === 'tanda' && anda(x)), m = l.filter(x => x.c === c || (c === 'El Trece' && x.c === 'Canal 13')); return (m.length ? m : l).map(x => x.id); };
 
 async function buscar(p, a, c) {   // con la clave de YouTube de FUNVS; cada programa se busca una sola vez
