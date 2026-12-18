@@ -2,6 +2,7 @@
 const $ = i => document.getElementById(i), B = document.body;
 const MES = ['','Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
 let modo = MODOS[new URLSearchParams(location.search).get('m')] ? new URLSearchParams(location.search).get('m') : leer('modo', 'antes');
+if (!leer('rotas2', 0)) { guardar('rotas', {}); guardar('rotas2', 1); }   // lo que quedó marcado con la versión anterior se vuelve a probar
 let rotas = leer('rotas', {}), orden = 's', vol = leer('vol', 70);   // rotas: id → cuándo falló
 let yt = null, lista = false, prendida = false, can = null, act = null, saltos = 0, osdT, sigT, turno = 0;
 // dónde quedó cada canal. Mientras la página está abierta el tiempo corre, como en la tele; si la cerraste, sigue donde lo dejaste
@@ -117,13 +118,13 @@ function grilla() {
    3) Todo cambio pasa tapado hasta que hay imagen.  4) Corta un segundo antes del final, sin videos sugeridos.  5) No hay pausa: si algo lo frena, sigue solo. */
 function estado(n) {
   if (!act) return;
-  if (n === 1) { saltos = 0; sinSub(); $('tubo').classList.add('anda'); if (listo !== act.id && tapando !== act.id) { const id = act.id; tapando = id; setTimeout(() => { if (act?.id !== id) return; listo = id; tapando = null; sinSub(); yt.unMute?.(); yt.setVolume(vol); destapar(250); if (!act.t) pintar(); }, 900); } }
+  if (n === 1) { saltos = 0; racha = []; sinSub(); $('tubo').classList.add('anda'); if (listo !== act.id && tapando !== act.id) { const id = act.id; tapando = id; setTimeout(() => { if (act?.id !== id) return; listo = id; tapando = null; sinSub(); yt.unMute?.(); yt.setVolume(vol); destapar(250); if (!act.t) pintar(); }, 900); } }
   if (n === 2 && !suelta) setTimeout(() => { if (yt.getPlayerState?.() === 2 && !suelta) yt.playVideo(); }, 150);
   if (n === 0 && listo === act.id) { const d = yt.getDuration?.() || 0, t = yt.getCurrentTime?.() || 0;
     if (d > 20 && t < d - 8 && (sigue[act.id] = (sigue[act.id] || 0) + 1) < 3) return ver(act, t);   // se cortó antes de terminar: sigue el mismo, desde ahí
     listo = null; tapa(20e3); paso(1); }
 }
-let mitad = null, vivoT = 0, fin = null; const sigue = {};
+let mitad = null, vivoT = 0, fin = null; const sigue = {}; let racha = [];
 setInterval(() => { if (!lista || !act || suelta) return; const s = yt.getPlayerState?.();
   if (listo !== act.id) { if (prendida && Date.now() - carga > 9000 && s !== 1 && s !== 3 && !$('nieve').dataset.aviso) { $('nieve').dataset.aviso = 1; osd('TOCÁ LA PANTALLA', 6000); } return; }
   delete $('nieve').dataset.aviso; const d = yt.getDuration?.() || 0, t = yt.getCurrentTime?.() || 0;
@@ -138,9 +139,9 @@ function grafOff() { clearTimeout(grafT); $('placa').classList.remove('on'); }
 function tocar() { if (!lista) return; if (yt.getPlayerState?.() !== 1) yt.playVideo(); if (listo === act?.id) graf(6000); controles(); }
 function soltar() { clearTimeout(suelta); $('tubo').classList.remove('anda'); destapar(0); osd('TOCÁ EL VIDEO', 3000); suelta = setTimeout(() => { suelta = 0; $('tubo').classList.add('anda'); }, 15000); }
 function fallo(e) {   // borrado, privado o que no deja verse afuera de YouTube
-  if (!act) return; if (![100, 101, 150].includes(e.data) && (sigue[act.id] = (sigue[act.id] || 0) + 1) < 3) return ver(act, listo === act.id ? yt.getCurrentTime?.() || desde : desde);   // tropezón del reproductor: reintenta el mismo video
-  const id = act.id, l0 = can.items(), i0 = l0.findIndex(c => c.id === id); if ([100, 101, 150].includes(e.data)) { rotas[id] = Date.now(); guardar('rotas', rotas); }
-  tapa(20e3); osd('SIN SEÑAL', 1600); if (++saltos > 8) return osd('SIN SEÑAL\nPROBÁ OTRO CANAL', 8000);
+  if (!act) return; if ((sigue[act.id] = (sigue[act.id] || 0) + 1) < ([100, 101, 150].includes(e.data) ? 2 : 3)) return ver(act, listo === act.id ? yt.getCurrentTime?.() || desde : desde);   // tropezón del reproductor: reintenta el mismo video
+  const id = act.id, l0 = can.items(), i0 = l0.findIndex(c => c.id === id); if ([100, 101, 150].includes(e.data)) { rotas[id] = Date.now(); racha.push(id); guardar('rotas', rotas); }
+  tapa(20e3); osd('SIN SEÑAL', 1600); if (++saltos > 8) { racha.forEach(x => delete rotas[x]); racha = []; guardar('rotas', rotas); return osd('SIN SEÑAL\nPROBÁ OTRO CANAL', 8000); }   // si fallan todos seguidos el problema es YouTube o internet: no se marca ninguno
   sigT = setTimeout(() => { const s = [...l0.slice(i0 + 1), ...l0.slice(0, Math.max(0, i0))].find(c => c.id !== id && anda(c)); s ? ver(s) : osd('SIN SEÑAL\nPROBÁ OTRO CANAL', 8000); }, 1200);
 }
 async function prender() {
