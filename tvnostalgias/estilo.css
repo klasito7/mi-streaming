@@ -30,7 +30,7 @@ h1{margin:0;font-weight:900;font-size:clamp(26px,4vw,40px);line-height:1;letter-
 #mueble{flex:1;width:100%;padding:14px max(3vw,calc(50vw - 550px)) 26px;background:linear-gradient(#26282e,#121317 22px);border-top:5px solid #3a3d45}
 #ahora{display:flex;justify-content:space-between;align-items:center;gap:8px 16px;flex-wrap:wrap;min-height:52px}#ahora strong{display:block;font-size:18px;line-height:1.25}#det{font-size:14px;color:#c3c7d1}
 .acc{display:flex;flex-wrap:wrap;gap:8px}.acc>*{min-height:44px;display:inline-flex;align-items:center;padding:0 14px;border:1px solid #5a5e69;border-radius:8px;background:none;color:#fff;font-size:15px;text-decoration:none}
-[aria-pressed=true]{background:#fff!important;color:var(--azul)!important;font-weight:700}
+[aria-pressed=true]:not(.pocket *){background:#fff!important;color:var(--azul)!important;font-weight:700}
 #casetes{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:12px 0}
 .cas{border:0;border-radius:4px;background:#060608;padding:7px 8px;min-height:50px;box-shadow:inset 0 1px 0 #fff3,0 3px 5px #000}.cas span{display:flex;align-items:center;justify-content:center;height:100%;border-radius:2px;background:#f6f7fb;border-top:6px solid #2f62d8;color:#15161a;font:20px/1.5 'Permanent Marker',cursive}
 .cas[aria-pressed=true]{background:#fff!important;transform:translateY(-5px)}.cas[aria-pressed=true] span{background:#2f62d8;color:#fff}.cas:disabled{opacity:.35}
@@ -152,7 +152,7 @@ header{flex-wrap:wrap;align-items:center}#modos{display:flex;flex-wrap:wrap;gap:
 
 @container (max-width:420px){#placa{zoom:.8}}
 /* la merienda: botones invisibles sobre el termo, el mate y el plato */
-#frente button{position:absolute;background:none;border:0;padding:0;margin:0;min-height:0;min-width:0;border-radius:14px;cursor:pointer;pointer-events:auto;touch-action:manipulation;-webkit-tap-highlight-color:transparent}#frente button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+:is(#frente,#r-mesa)>button{position:absolute;background:none;border:0;padding:0;margin:0;min-height:0;min-width:0;border-radius:14px;cursor:pointer;pointer-events:auto;touch-action:manipulation;-webkit-tap-highlight-color:transparent}:is(#frente,#r-mesa)>button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .h-termo{left:26%;top:66%;width:7%;height:26.5%}.h-mate{left:33.6%;top:73%;width:8.8%;height:20%}.h-plato{left:56.4%;top:85.5%;width:14.8%;height:11.5%}
 #m-msg{position:absolute;left:50%;top:76.5%;transform:translate(-50%,6px);margin:0;width:max-content;max-width:min(88vw,420px);padding:9px 16px;border-radius:999px;background:#101114e8;color:#fff;font-size:15px;line-height:1.3;text-align:center;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none}#m-msg.on{opacity:1;transform:translate(-50%,0)}
 #m-svg :is(#m-termo,#m-mate,.m-tost){transform-box:fill-box;transform-origin:center;transition:transform .5s cubic-bezier(.4,0,.2,1)}

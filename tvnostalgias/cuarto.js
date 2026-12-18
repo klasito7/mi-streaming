@@ -41,7 +41,7 @@ const Cuarto = (() => {
   const svg = h => `<svg viewBox="0 0 1600 900" preserveAspectRatio="none" aria-hidden="true">${h}</svg>`;
   function fondo() { const c = cielo(), s = modoU === 'antes' ? 'antes' : 'hoy', k = [modoU, Math.round(lim(c.alt, -12, 40) * 2)].join(); pieza.style.setProperty('--noche', (1 - c.dia).toFixed(2)); pieza.dataset.luz = c.alt > 6 ? 'dia' : c.alt > -6 ? 'crepusculo' : 'noche';
     if (k === ult) return; ult = k; document.getElementById('cuarto').innerHTML = svg(DEFS + ATRAS[s](c) + (modoU === 'futbol' ? banderin.replace('<g ', '<g opacity=".95" ') : '')); }
-  function poner(p, modo) { pieza = p; modoU = modo; ult = ''; fondo(); p.dataset.cuarto = modo === 'antes' ? 'antes' : 'hoy'; const f = document.getElementById('frente'); if (!f.firstChild) { f.innerHTML = svg(mesa); Mate.armar(f); } }
+  function poner(p, modo) { pieza = p; modoU = modo; ult = ''; fondo(); p.dataset.cuarto = modo === 'antes' ? 'antes' : 'hoy'; const f = document.getElementById('frente'); if (!f.firstChild) { f.innerHTML = svg(mesa); Mate.armar(f); LaRadio.armar(f, p); } }
   setInterval(() => { if (pieza && !document.hidden && document.body.classList.contains('pov')) fondo(); }, 60e3);
   document.addEventListener('visibilitychange', () => { if (pieza && !document.hidden) fondo(); });
   return { poner, sol };
