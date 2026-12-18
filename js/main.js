@@ -100,6 +100,7 @@ function initSettings() {
   $('setYtClean').onchange = e => { S.set('ytClean', e.target.checked); toast('🧼 Se aplica al próximo video que pongas', { ms:2500 }); };
   $('setZfx').onchange = e => { S.set('zapFx', { ...zf(), on:e.target.checked }); if (e.target.checked && Player.slots[Player.sel]) Player.zapFx(Player.sel, Player.slots[Player.sel].c); };
   $('setZfxS').onchange = e => S.set('zapFx', { ...zf(), sound:e.target.checked });
+  $('setZfxV').onchange = e => { S.set('zapFx', { ...zf(), sound:true, vol:+e.target.value }); $('setZfxS').checked = true; Player.zapSound(); };   // suena al soltar, para probarlo
   $('setMute').value = (db.news?.mute ?? MUTE_DEF).join(', ');
   $('setMute').onchange = e => { db.news.mute = e.target.value.split(',').map(x => x.trim()).filter(Boolean); save(); toast('🙈 Listo: lo nuevo ya sale filtrado', { ms:2500 }); Noticias.load(true).then(() => Nav.current === 'noticias' && Noticias.render()).catch(() => {}); };
   $('setIcal').value = db.grillaIcal || '';
@@ -168,7 +169,7 @@ function initSettings() {
   addEventListener('paste', e => { if (!$('petList')?.offsetParent) return; const f = pastedImages(e); if (f.length) { e.preventDefault(); addPets(f); } });
   $('btnSettings').addEventListener('click', petPaint);
   $('btnSettings').onclick = () => {
-    $('setHud').checked = TV.on; $('setZfx').checked = S.get('zapFx', { on:true }).on; $('setSkin').innerHTML = [['', '💙 Clásico'], ...Skins.owned()].map(([k, n]) => `<option value="${k}" ${Skins.cur() === k ? 'selected' : ''}>${n}</option>`).join(''); $('setYtClean').checked = S.get('ytClean', true); $('setYtApp').checked = S.get('ytApp', Device.mode === 'tv'); $('setLite').checked = Lite.on; $('setZfxS').checked = !!S.get('zapFx', {}).sound;
+    $('setHud').checked = TV.on; $('setZfx').checked = S.get('zapFx', { on:true }).on; $('setZfxV').value = zf().vol ?? 30; $('setSkin').innerHTML = [['', '💙 Clásico'], ...Skins.owned()].map(([k, n]) => `<option value="${k}" ${Skins.cur() === k ? 'selected' : ''}>${n}</option>`).join(''); $('setYtClean').checked = S.get('ytClean', true); $('setYtApp').checked = S.get('ytApp', Device.mode === 'tv'); $('setLite').checked = Lite.on; $('setZfxS').checked = !!S.get('zapFx', {}).sound;
     $('setKey').value = db.key;
     $('setRef').value = String(db.refresh);
     { const tot = Canales.quotaTotal(), L = { pc:'🖥️ compu', tv:'📺 tele', celu:'📱 celu' }, pct = Math.min(100, tot / 100);

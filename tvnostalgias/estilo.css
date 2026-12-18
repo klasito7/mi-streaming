@@ -1,4 +1,5 @@
 :root{--azul:#0b2f86;--hondo:#071c54;--negro:#101114;--blanco:#f6f7fb;--celeste:#9dbcff;color-scheme:light}
+@font-face{font-family:Reloj;src:url(reloj.woff2)}@font-face{font-family:VT323;src:url(osd.woff2)}
 *{box-sizing:border-box;min-width:0}body{margin:0;font:16px/1.5 Rubik,system-ui,sans-serif;background:var(--blanco);color:var(--negro);overflow-x:clip}
 button,input,select{font:inherit}button{cursor:pointer}:focus-visible{outline:3px solid var(--celeste);outline-offset:3px}[hidden]{display:none!important}
 #pieza{--w:min(94vw,860px,calc(70vh*1.42));min-height:100vh;display:flex;flex-direction:column;align-items:center;color:#fff;
@@ -41,7 +42,35 @@ input,select{min-height:48px;border:1px solid #8b93a8;border-radius:8px;padding:
 .sacar{min-height:44px;border:0;background:none;color:#2450b8;font-size:14px}
 #sumar{margin-top:44px;padding:22px;background:var(--azul);color:#fff;border-radius:12px;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px;align-items:end}#sumar h3,#msg{grid-column:1/-1;margin:0;font-size:22px}#msg{font-size:15px}#msg:empty{display:none}#sumar label{grid-column:span 3;font-size:14px}#sumar label:nth-of-type(n+3){grid-column:span 2}#sumar button{grid-column:1/-1;justify-self:start;min-height:48px;padding:0 22px;border:0;border-radius:8px;background:#fff;color:var(--azul);font-weight:700}
 .pie{color:#4a5163;font-size:15px;max-width:68ch}.link{border:0;background:none;padding:6px 0;color:#2450b8;text-decoration:underline}.pie a{color:#2450b8}
-#tele:fullscreen{width:100vw;height:100vh;padding:0;display:grid;place-items:center;grid-template-columns:1fr;background:#000;border-radius:0}#tele:fullscreen #panel{display:none}#tele:fullscreen #tubo{width:min(100vw,133.33vh);border-radius:0}
 @media(min-width:800px){#casetes{grid-template-columns:repeat(10,minmax(0,1fr))}}
 @media(max-width:560px){#panel .par button{font-size:15px;min-height:30px!important}.ancho{line-height:1.1!important}#marcas span{font-size:8px}#sumar label{grid-column:1/-1!important}header p{font-size:13px}#orden button{padding:0 10px;font-size:14px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* mosca de FUNVS y hora, como las de los canales de 2006 */
+#graf{position:absolute;inset:0;pointer-events:none;opacity:0}.anda #graf{opacity:1}
+#mosca{position:absolute;top:6%;right:5%;display:flex;align-items:center;font:700 calc(var(--w)*.03)/1 Rubik,sans-serif;opacity:.9;filter:drop-shadow(0 2px 3px #000a)}
+#mosca img{width:1.75em;height:1.75em;border-radius:50%;object-fit:cover;border:.09em solid #fff;margin-right:-.3em;position:relative;z-index:1}
+#mosca b{padding:.22em .12em .22em .42em;color:#0b2f86;background:linear-gradient(#fff 48%,#c9d3ea 52%,#eef2fb)}#mosca .v{color:#fff;padding:.22em .4em .22em .12em;border-radius:0 .35em .35em 0;background:linear-gradient(#6c9bff,#2f62d8 48%,#0b2f86 52%,#2757c9)}
+#hora{position:absolute;left:5.5%;bottom:6%;font:calc(var(--w)*.032)/1 Reloj,sans-serif;color:#fff;text-shadow:0 1px 0 #8b97b5,0 2px 4px #000,0 0 2px #000}
+/* televisor plateado */
+.anio{display:none}
+[data-tele=plata] #pieza{--w:min(94vw,700px,calc(70vh*1.17))}
+[data-tele=plata] #tele{position:relative;display:block;padding:calc(var(--w)*.045) calc(var(--w)*.05) calc(var(--w)*.018);border-radius:calc(var(--w)*.03) calc(var(--w)*.03) calc(var(--w)*.05) calc(var(--w)*.05)/calc(var(--w)*.025) calc(var(--w)*.025) calc(var(--w)*.03) calc(var(--w)*.03);margin-bottom:calc(var(--w)*.022);
+ background:linear-gradient(90deg,#5c5f64,#989ba1 3%,#8c8f95 50%,#989ba1 97%,#5c5f64);box-shadow:inset 0 3px 2px #cfd2d7,inset 0 calc(var(--w)*-.01) calc(var(--w)*.02) #0005,0 10px 50px #0009}
+[data-tele=plata] #tele::after{content:'';position:absolute;left:9%;right:9%;top:100%;height:calc(var(--w)*.022);background:linear-gradient(#54575c,#85888d);border-radius:0 0 12px 12px}
+[data-tele=plata] #tubo{border-radius:4%/5.3%;box-shadow:0 0 0 calc(var(--w)*.016) #0c0d0f,0 0 0 calc(var(--w)*.02) #7c7f84,0 calc(var(--w)*.022) 1px calc(var(--w)*.004) #d9dbdf}
+[data-tele=plata] #perilla,[data-tele=plata] #anio{display:none}[data-tele=plata] .anio{display:grid}
+[data-tele=plata] #panel{flex-direction:row;justify-content:center;align-items:end;gap:calc(var(--w)*.02);margin-top:calc(var(--w)*.04);padding:calc(var(--w)*.012) 0 calc(var(--w)*.014)}
+[data-tele=plata] #panel::before,[data-tele=plata] #panel::after{content:'';flex:1;align-self:stretch;min-height:calc(var(--w)*.06);border-radius:4px;background:radial-gradient(circle,#4a4c50 34%,#0000 40%) 0 0/calc(var(--w)*.0105) calc(var(--w)*.0105)}
+[data-tele=plata] .par{width:calc(var(--w)*.135)}[data-tele=plata] .par small{color:#222428}
+[data-tele=plata] #panel button:not(#perilla){border-color:#5d6065;background:linear-gradient(#d9dbdf,#9a9da2);color:#1c1e22;box-shadow:inset 0 1px 0 #fff,0 1px 2px #0006}
+[data-tele=plata] #panel .ancho{width:calc(var(--w)*.15)}
+/* ajustes */
+#ajustes{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin-top:16px;padding-top:14px;border-top:1px solid #3a3d45;font-size:15px;color:#c3c7d1}#modelo{display:flex;gap:8px}#modelo button{min-height:44px;padding:0 14px;border:1px solid #5a5e69;border-radius:8px;background:none;color:#fff}
+#ajustes label{display:flex;align-items:center;gap:10px;flex-wrap:wrap}#lluvia{width:160px;min-height:44px;padding:0;background:none;border:0;accent-color:#9dbcff}#lluviav{min-width:5.5em;color:#fff}
+/* pantalla completa: el televisor entero */
+#pieza:fullscreen{--w:min(97vw,calc(93vh*1.66));width:100vw;height:100vh;justify-content:flex-end;overflow:hidden}
+[data-tele=plata] #pieza:fullscreen{--w:min(97vw,calc(93vh*1.15))}
+#pieza:fullscreen header,#pieza:fullscreen #mueble{display:none}#pieza:fullscreen::after{content:'';width:100%;flex:0 0 3.5vh;background:linear-gradient(#3a3d45,#121317 40%)}
+@media(max-width:560px){[data-tele=plata] .par{width:20%}[data-tele=plata] #panel .ancho{width:21%}[data-tele=plata] #panel::before,[data-tele=plata] #panel::after{display:none}}
+@media(max-height:500px){[data-tele=plata] #pieza:fullscreen{--w:min(97vw,calc(93vh*1.05))}}

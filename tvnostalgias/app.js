@@ -22,7 +22,7 @@ function nieve(ms) { nieveOn = performance.now() + ms; $('nieve').classList.add(
 function poner(c) {
   clearTimeout(sigT); act = c; if (c.a !== anio) { anio = c.a; guardar('anio', anio); if (!pasa(c)) grupo = 'todo'; } else if (!pasa(c)) grupo = 'todo';
   pintar(); if (!prendida) return;
-  pausada(false); nieve(6000); osd(c.a + (c.c ? '\n' + c.c.toUpperCase() : '')); if (lista) yt.loadVideoById(c.id);
+  pausada(false); nieve(6000); siseo(); osd(c.a + (c.c ? '\n' + c.c.toUpperCase() : '')); if (lista) yt.loadVideoById(c.id);
 }
 function paso(n) { const l = cola(); if (!l.length) return osd('SIN CASETES'); const i = act ? l.findIndex(c => c.id === act.id) : -1;
   poner(l[i < 0 ? 0 : (i + n + l.length) % l.length]); }
@@ -31,7 +31,7 @@ function giro(n) { let a = anio; for (let i = 0; i < 10; i++) { a = 2003 + (a - 
 
 // Sin barra ni botón de YouTube: la lluvia tapa el arranque hasta que hay imagen, y mientras anda los toques los recibe el tele y no YouTube
 function estado(n) {
-  if (n === 1) { saltos = 0; pausada(false); $('tubo').classList.add('anda'); nieveOn = Math.min(nieveOn, performance.now() + 700); }
+  if (n === 1) { saltos = 0; sinSub(); setTimeout(sinSub, 1200); pausada(false); $('tubo').classList.add('anda'); nieveOn = Math.min(nieveOn, performance.now() + 700); }
   if (n === 2 && !suelta) pausada(true);
   if (n === 0) { nieve(6000); paso(1); }
 }
@@ -51,11 +51,24 @@ function prender() {
   osd('CARGANDO', 9000);
   window.onYouTubeIframeAPIReady = () => { yt = new YT.Player('yt', { host:'https://www.youtube-nocookie.com', videoId:act.id, playerVars:{ autoplay:1, controls:0, disablekb:1, fs:0, iv_load_policy:3, playsinline:1, rel:0, hl:'es', origin:location.origin },
     events:{ onReady:() => { lista = true; yt.setVolume(vol); if (yt.getVideoData?.().video_id !== act.id) yt.loadVideoById(act.id); yt.playVideo(); osd(act.a + (act.c ? '\n' + act.c.toUpperCase() : '')); },
-      onStateChange:e => { estado(e.data); }, onError:fallo } }); };
+      onStateChange:e => { estado(e.data); }, onError:fallo, onApiChange:sinSub } }); };
   const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; s.onerror = () => { osd('SIN INTERNET', 6000); prendida = false; $('prender').hidden = false; s.remove(); }; document.head.append(s);
 }
 function volumen(n) { vol = Math.max(0, Math.min(100, vol + n)); guardar('vol', vol); if (lista) { yt.unMute(); yt.setVolume(vol); } osd('VOL ' + '|'.repeat(vol / 10) + '.'.repeat(10 - vol / 10)); }
-function pantalla() { if (document.fullscreenElement) document.exitFullscreen(); else $('tele').requestFullscreen?.().catch(() => osd('NO SE PUEDE ACÁ')); }
+// pantalla completa: se agranda el televisor entero, con la imagen adentro
+async function pantalla() { if (document.fullscreenElement) return document.exitFullscreen(); try { await $('pieza').requestFullscreen(); await screen.orientation?.lock?.('landscape').catch(() => {}); } catch { osd('NO SE PUEDE ACÁ'); } }
+// subtítulos apagados: YouTube los prende solo en algunos videos
+function sinSub() { for (const m of ['captions', 'cc']) { try { yt.setOption(m, 'track', {}); } catch {} try { yt.unloadModule(m); } catch {} } }
+// sonido de la lluvia (arranca en silencio)
+let lluvia = leer('lluvia', 0), ac;
+function siseo() { if (!lluvia) return; try { ac ??= new AudioContext(); ac.resume(); const n = ac.sampleRate * .4 | 0, b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
+  const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); f.type = 'bandpass'; f.frequency.value = 2600; g.gain.value = .1 * (lluvia / 100) ** 1.5; s.buffer = b; s.connect(f).connect(g).connect(ac.destination); s.start(); } catch {} }
+const verLluvia = () => { $('lluvia').value = lluvia; $('lluviav').textContent = lluvia ? lluvia + ' %' : 'Sin sonido'; };
+$('lluvia').oninput = e => { lluvia = +e.target.value; verLluvia(); }; $('lluvia').onchange = () => { guardar('lluvia', lluvia); siseo(); }; verLluvia();
+const modelo = m => { document.body.dataset.tele = m; guardar('tele', m); for (const b of $('modelo').children) b.setAttribute('aria-pressed', b.dataset.m === m); };
+$('modelo').onclick = e => { const b = e.target.closest('[data-m]'); if (b) modelo(b.dataset.m); }; modelo(leer('tele', 'plata'));
+document.addEventListener('fullscreenchange', () => { document.querySelector('[data-a=fs]').textContent = document.fullscreenElement ? 'Salir' : 'Pantalla completa'; });
+const reloj = () => { $('hora').textContent = new Date().toLocaleTimeString('es-AR', { hour:'2-digit', minute:'2-digit', hourCycle:'h23' }); }; reloj(); setInterval(reloj, 1000);
 
 function boton(txt, on, f, cls) { const b = document.createElement('button'); b.type = 'button'; b.textContent = txt; b.setAttribute('aria-pressed', on); b.onclick = f; if (cls) b.className = cls; return b; }
 function pintar() {
@@ -87,7 +100,7 @@ function archivo() {
 
 $('prender').onclick = prender; $('toque').onclick = tocar; $('pausa').onclick = tocar; $('saltar').onclick = soltar; $('perilla').onclick = () => giro(1);
 $('perilla').addEventListener('wheel', e => { e.preventDefault(); if (Math.abs(e.deltaY) > 5 && !giro.t) { giro(e.deltaY > 0 ? 1 : -1); giro.t = setTimeout(() => giro.t = 0, 250); } }, { passive:false });
-const ACC = { cm:() => paso(-1), cp:() => paso(1), vm:() => volumen(-10), vp:() => volumen(10), fs:pantalla };
+const ACC = { cm:() => paso(-1), cp:() => paso(1), vm:() => volumen(-10), vp:() => volumen(10), fs:pantalla, am:() => giro(-1), ap:() => giro(1) };
 $('panel').addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b) { saltos = 0; ACC[b.dataset.a](); } });
 $('acuerdo').onclick = () => { if (!act) return; acuerdo.has(act.id) ? acuerdo.delete(act.id) : acuerdo.add(act.id); guardar('acuerdo', [...acuerdo]); if (!pasa(act) && !acuerdo.size) grupo = 'todo'; pintar(); };
 $('orden').onclick = e => { const b = e.target.closest('[data-o]'); if (!b) return; orden = b.dataset.o; for (const x of $('orden').children) x.setAttribute('aria-pressed', x === b); archivo(); };

@@ -450,7 +450,7 @@ const Player = (() => {
   }
 
   /* ---------- Efecto de tele vieja al cambiar de canal: la imagen se cierra en una línea, nieve, y el número del canal en verde ---------- */
-  const fxPrefs = () => S.get('zapFx', { on:true, sound:false });
+  const fxPrefs = () => S.get('zapFx', { on:true, sound:false });   // vol: 0 a 100, se elige en Ajustes
   let fxAudio = null;
   function zapSound() {
     try {
@@ -458,7 +458,7 @@ const Player = (() => {
       const len = fxAudio.sampleRate * 0.35, buf = fxAudio.createBuffer(1, len, fxAudio.sampleRate), d = buf.getChannelData(0);
       for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
       const src = fxAudio.createBufferSource(), g = fxAudio.createGain(), f = fxAudio.createBiquadFilter();
-      f.type = 'bandpass'; f.frequency.value = 3000; g.gain.value = 0.12; src.buffer = buf; src.connect(f).connect(g).connect(fxAudio.destination); src.start();
+      f.type = 'bandpass'; f.frequency.value = 3000; g.gain.value = 0.12 * ((fxPrefs().vol ?? 30) / 100); src.buffer = buf; src.connect(f).connect(g).connect(fxAudio.destination); src.start();
     } catch {}
   }
   function zapFx(i, c) {
@@ -572,5 +572,5 @@ const Player = (() => {
   const multiSeen = {};
   function closeAll() { for (let i = 0; i < 4; i++) clear(i); if (!$('player').classList.contains('tvmode')) $('player').classList.remove('show'); TV.refresh(); }
 
-  return { zapFx, temp247, skip247, setMix247, get mix247() { return mix247(); }, paintActs, otherLive, build, play, closeAll, embedOf, action, setChat, pipSlot, pipToggle, pipEl:i => els[i],  get prev() { return prevC; }, get layout() { return layout; }, get slots() { return slots; }, get sel() { return sel; } };
+  return { zapFx, zapSound, temp247, skip247, setMix247, get mix247() { return mix247(); }, paintActs, otherLive, build, play, closeAll, embedOf, action, setChat, pipSlot, pipToggle, pipEl:i => els[i],  get prev() { return prevC; }, get layout() { return layout; }, get slots() { return slots; }, get sel() { return sel; } };
 })();
