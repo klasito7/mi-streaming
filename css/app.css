@@ -3187,3 +3187,4 @@ html.skin-coloso .fnow:empty ~ .fctl { display:none; } html.skin-coloso .fclock 
 @media (max-width:1100px) { html.skin-coloso #tvfoot:has(.fnow:not(:empty)) .fclock > div:not(.ftime), html.skin-coloso #tvfoot:has(.fnow:not(:empty)) #czStart span { display:none; } }
 @media (max-width:800px) { html.skin-coloso .fcd, html.skin-coloso #tvfoot:has(.fnow:not(:empty)) .fclock > div:not(.ftime) { display:none; } html.skin-coloso .fctl { flex:1 0 auto; justify-content:space-evenly; } html.skin-coloso .fclock .fdate { font-size:12px; } }
 @media (max-width:800px) { html.skin-coloso .fnow:not(:empty) { order:0; flex:1 1 0; padding:4px 8px; } html.skin-coloso #tvfoot:has(.fnow:not(:empty)) .fctl { order:10; flex:1 0 100%; } html.skin-coloso #czStart { order:-1; } }
+html.skin-coloso .fnow:empty { display:none; }
