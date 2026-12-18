@@ -78,6 +78,7 @@ const FUNVSApp = (() => {
     if (Negro.on) { Negro.cerrar(); return true; }   // 🌑 pantalla negra
     if (Vieja.on) { Vieja.cerrar(); return true; }   // 📺 televisor viejo
     if (Coloso.on) { Coloso.cerrar(true); return true; }   // 🗿 menú Inicio
+    if (Onda.on && !document.querySelector('dialog[open]')) { Onda.cerrar(); return true; }   // 🌊 menú en cruz
     if (window.MoreMenu?.open) { MoreMenu.close(); return true; }
     if (typeof Diag !== 'undefined' && Diag.on) { Diag.hide(); return true; }
     if (typeof FNoticias !== 'undefined' && FNoticias.on) { FNoticias.close(); return true; }   // 📺 FUNVS Noticias
@@ -91,6 +92,7 @@ const FUNVSApp = (() => {
     if (typeof Figus !== 'undefined' && Figus.back?.()) return true;   // 🏛️ ficha abierta / adentro de un álbum
     const first = document.querySelector('#sections [data-s]')?.dataset.s;
     if (first && Nav.current && Nav.current !== first) { Nav.go(first); return true; }
+    if (tv && Onda.puesta()) { Onda.abrir(); return true; }   // 🌊 en la tele, ☰ desde el inicio abre el menú en cruz
     return false;
   }
   /** Botón ☰ del control (el de Atrás se rompió): toque = volver, doble toque = recargar, mantener = Ajustes.

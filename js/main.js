@@ -82,7 +82,7 @@ const Nav = (() => {
     $('subtabs').onclick = e => { const b = e.target.closest('[data-s]'); if (b) go(b.dataset.s); };
     window.addEventListener('hashchange', () => { const h = location.hash.slice(1); if (h && h !== current) go(h); });
   }
-  return { init, go, badges, openOrder, unused, hide, keep, label, get current() { return current; } };
+  return { init, go, badges, tops, members:g => GROUPS[g] ? visMembers(g) : null, openOrder, unused, hide, keep, label, get current() { return current; } };
 })();
 
 /* ---------- Ajustes ---------- */
@@ -229,7 +229,7 @@ document.addEventListener('visibilitychange', () => {
 /* ---------- Arranque ---------- */
 if (location.protocol === 'file:') warn('Estás abriendo el archivo desde la compu: Twitch y algunos datos solo andan con la página publicada (GitHub Pages).');
 Player.build(); TV.build(); Reloj.init(); Dia.init(); Gustos.init(); Barra.init();
-  Franja.init(); MG.init(); Buscar.init(); Partido.init(); Grafismo.init(); UltimoPais.init(); Tanda.init(); Zap.init(); Teclado.init(); Zocalos.init(); Paseo.init(); Fechas.init(); Figus.init(); Coloso.init(); Skins.init(); Calidad.init(); Canales.init(); Radio.init(); Fulbito.init(); FutPro.init(); Noticias.init(); Velez.init(); Calendario.init(); Motor.init(); Musica.init(); Prode.init(); Fijvs.init(); Vieja.init(); Momentos.init(); Programones.init(); Stats.init(); Rap.init(); T420.init(); Likes.init(); Boxeo.init(); Series.init(); Peliculas.init(); Juegos.init(); Ver.init(); Diario.init(); Resumenes.init(); Clasicos.init(); Actualidad.init();
+  Franja.init(); MG.init(); Buscar.init(); Partido.init(); Grafismo.init(); UltimoPais.init(); Tanda.init(); Zap.init(); Teclado.init(); Zocalos.init(); Paseo.init(); Fechas.init(); Figus.init(); Coloso.init(); Onda.init(); Skins.init(); Calidad.init(); Canales.init(); Radio.init(); Fulbito.init(); FutPro.init(); Noticias.init(); Velez.init(); Calendario.init(); Motor.init(); Musica.init(); Prode.init(); Fijvs.init(); Vieja.init(); Momentos.init(); Programones.init(); Stats.init(); Rap.init(); T420.init(); Likes.init(); Boxeo.init(); Series.init(); Peliculas.init(); Juegos.init(); Ver.init(); Diario.init(); Resumenes.init(); Clasicos.init(); Actualidad.init();
 $('btnGuia').onclick = () => { S.set('canView', S.get('canView', 'cards') === 'guia' ? 'cards' : 'guia'); Canales.render(); };
 setInterval(() => { if (Nav.current === 'canales' && S.get('canView', 'cards') === 'guia' && !document.hidden) Canales.render(); }, 60e3);
 $('btnLikeSetup').onclick = () => { $('dlgSet').close(); Likes.openSetup(); };

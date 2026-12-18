@@ -18,6 +18,10 @@ const Skins = (() => {
     coloso:{ nm:'Coloso', ic:'🗿', tag:'Tema', cost:0, free:true, from:'2026-01-01T00:00:00-03:00', until:'2099-12-31T23:59:59-03:00',
       d:'Homenaje a los XP tuneados de los cíber: vidrio negro y azul, barra de tareas con botón Inicio, pantalla de arranque y un coloso con la antorcha prendida de fondo.',
       sw:['#04101f', '#24446f', '#2f86e6', '#8ccbff', '#ffffff'] },
+    // 🌊 tema gratis: homenaje a las consolas de 2006 (menú en cruz, onda y arranque en js/onda.js)
+    onda:{ nm:'Onda', ic:'🌊', tag:'Tema', cost:0, free:true, from:'2026-01-01T00:00:00-03:00', until:'2099-12-31T23:59:59-03:00',
+      d:'Homenaje a las consolas de 2006: menú en cruz para manejar todo con flechas, control o dedo, onda de luz que se mueve de fondo, avisos como logros, sonidos y arranque propios. El color de la onda se elige.',
+      sw:['#020a24', '#0a3fae', '#3f86f0', '#c3cede', '#ffffff'] },
   };
   const now = () => Date.now();
   const onSale = k => { const s = SKINS[k]; return s && now() >= Date.parse(s.from) && now() <= Date.parse(s.until); };
@@ -27,10 +31,11 @@ const Skins = (() => {
   function apply() {
     const h = document.documentElement, k = cur();
     Object.keys(SKINS).forEach(x => h.classList.toggle('skin-' + x, x === k));
-    const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = k === 'neon' ? '#2b0f3f' : k === 'luz' ? '#000000' : k === 'coloso' ? '#24446f' : '#171920';
+    const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = k === 'neon' ? '#2b0f3f' : k === 'luz' ? '#000000' : k === 'coloso' ? '#24446f' : k === 'onda' ? '#000000' : '#171920';
     if (typeof Coloso !== 'undefined') Coloso.pintar();
+    if (typeof Onda !== 'undefined') Onda.pintar();
   }
-  function wear(k) { const antes = cur(); db.skin = k; save(); apply(); if (k === 'coloso' && antes !== k) Coloso.arranque(); }
+  function wear(k) { const antes = cur(); db.skin = k; save(); apply(); if (k === 'coloso' && antes !== k) Coloso.arranque(); if (k === 'onda' && antes !== k) Onda.arranque(); }
 
   // la vidriera del Market
   function marketHtml() {
