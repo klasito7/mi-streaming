@@ -1,10 +1,10 @@
 <!DOCTYPE html>
 <html lang="es-AR"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.youtube.com https://s.ytimg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; frame-src https://www.youtube.com https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://www.googleapis.com; script-src 'self' https://www.youtube.com https://s.ytimg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; frame-src https://www.youtube.com https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>tVnostalgiaS</title>
 <meta name="theme-color" content="#0b2f86"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icono.svg"><link rel="apple-touch-icon" href="icono-192.png">
 <link href="https://fonts.googleapis.com/css2?family=Permanent+Marker&family=Rubik:wght@400;500;700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="estilo.css?v=5"></head><body>
+<link rel="stylesheet" href="estilo.css?v=6"></head><body>
 <main id="pieza">
  <header><h1>t<b>V</b>nostalgia<b>S</b></h1><p id="cuenta"></p></header>
  <section id="tele" aria-label="Televisor">
@@ -13,23 +13,30 @@
   <div id="panel">
    <button id="perilla" aria-label="Pasar al año siguiente"><span id="marcas" aria-hidden="true"></span><i></i></button><output id="anio"></output>
    <div class="par anio"><small>Año</small><button data-a="am" aria-label="Año anterior">−</button><button data-a="ap" aria-label="Año siguiente">+</button></div>
-   <div class="par"><small>Canal</small><button data-a="cm" aria-label="Video anterior">−</button><button data-a="cp" aria-label="Video siguiente">+</button></div>
+   <div class="par"><small>Canal</small><button data-a="cm" aria-label="Canal anterior">−</button><button data-a="cp" aria-label="Canal siguiente">+</button></div>
    <div class="par"><small>Volumen</small><button data-a="vm" aria-label="Bajar volumen">−</button><button data-a="vp" aria-label="Subir volumen">+</button></div>
    <button data-a="fs" class="ancho">Pantalla completa</button>
   </div>
  </section>
  <div id="mueble">
   <div id="ahora"><div><strong id="tit">Elegí un casete y prendé la tele</strong><span id="det"></span></div>
-   <div class="acc"><button id="acuerdo" aria-pressed="false">Me acuerdo</button><button id="saltar" hidden>Saltar anuncio</button><a id="enyt" target="_blank" rel="noopener" hidden>Ver en YouTube</a></div></div>
+   <div class="acc"><span id="caps" hidden><button data-n="-1">Anterior</button><button data-n="1">Siguiente</button><button data-n="azar">Al azar</button></span><button id="acuerdo" aria-pressed="false">Me acuerdo</button><button id="saltar" hidden>Saltar anuncio</button><a id="enyt" target="_blank" rel="noopener" hidden>Ver en YouTube</a></div></div>
+  <div id="vivo" role="group" aria-label="Lo que daban a esta hora"></div>
   <div id="casetes" role="group" aria-label="Elegí el año"></div>
   <div id="filtros" role="group" aria-label="Qué mirar"></div>
   <div id="ajustes"><span>Televisor</span><div id="modelo" role="group" aria-label="Modelo de televisor"><button data-m="plata">Plateado</button><button data-m="negro">Negro con perilla</button></div>
    <label>Sonido de la lluvia <input id="lluvia" type="range" min="0" max="100" step="5"><output id="lluviav"></output></label></div>
  </div>
 </main>
+<section id="guia"><div class="in">
+ <h2 id="gtit">La guía</h2>
+ <div class="barra"><div id="gcan" class="solapas" role="group" aria-label="Canal"></div><div id="gdias" class="solapas" role="group" aria-label="Día"></div></div>
+ <ol id="gfilas"></ol>
+ <p class="pie">Es una grilla reconstruida, no la oficial: puede haber horarios o programas corridos de año. Lo que todavía no tiene video se busca en YouTube la primera vez que lo tocás, con la clave de FUNVS. Si no aparece nada, va a la tanda de ese canal y ese año.</p>
+</div></section>
 <section id="archivo"><div class="in">
  <h2>El archivo</h2>
- <div class="barra"><div id="orden" role="group" aria-label="Ordenar el archivo"><button data-o="s" aria-pressed="true">Cuándo lo sumamos</button><button data-o="a" aria-pressed="false">Cuándo salió al aire</button></div>
+ <div class="barra"><div id="orden" class="solapas" role="group" aria-label="Ordenar el archivo"><button data-o="s" aria-pressed="true">Cuándo lo sumamos</button><button data-o="a" aria-pressed="false">Cuándo salió al aire</button></div>
  <input id="buscar" type="search" placeholder="Buscar: Magic, Simpson, CTI…" aria-label="Buscar en el archivo"></div>
  <div id="lista"></div>
  <form id="sumar"><h3>Sumar un video</h3>
@@ -38,4 +45,4 @@
   <button>Sumar al archivo</button><p id="msg" role="status"></p></form>
  <p class="pie">Lo que sumes queda en este aparato. <button id="copiar" class="link">Copiar lo mío</button> para pasárselo a Claude y que quede para todos tus aparatos.<br>Los videos son de quienes los digitalizaron y se ven desde YouTube. Idea nacida del blog <a href="https://resisteunarchivo.blogspot.com/" target="_blank" rel="noopener">Resiste un archivo</a>.</p>
 </div></section>
-<script src="datos.js?v=6"></script><script src="app.js?v=6"></script></body></html>
+<script src="datos.js?v=6"></script><script src="guia.js?v=7"></script><script src="app.js?v=7"></script></body></html>
