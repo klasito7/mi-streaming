@@ -222,9 +222,10 @@ const Efemerides = (() => {
     if (!l.length) return null;
     return { t:'UN DÍA COMO HOY', lbl:'Efemérides', sub:new Date().toLocaleDateString('es-AR', { day:'numeric', month:'long' }).toUpperCase(), html:l.map(([n, x]) => row(`<b>${x.y}</b>`, n, esc(may(x.t)))).join('') };
   }
+  // en el aparato quedan guardados solo hoy y dos días más: el año entero ocupaba 280 KB
   async function load() {
     if (Date.now() - at < 6 * 3600e3) return; at = Date.now();
-    try { const r = await fetch(REPO.data + 'efemerides-ar.json?t=' + Math.floor(Date.now() / 864e5)); if (!r.ok) return; const j = await r.json(); if (j?.dias) { bot = j; S.set('efemAr', { dias:Object.fromEntries([0, 1, 2].map(k => { const n = new Date(Date.now() + k * 864e5), d = String(n.getMonth() + 1).padStart(2, '0') + '-' + String(n.getDate()).padStart(2, '0'); return [d, j.dias[d] || []]; })) }); }   // en el aparato quedan solo hoy y dos días más: el año entero ocupaba 280 KB } catch {}
+    try { const r = await fetch(REPO.data + 'efemerides-ar.json?t=' + Math.floor(Date.now() / 864e5)); if (!r.ok) return; const j = await r.json(); if (j?.dias) { bot = j; S.set('efemAr', { dias:Object.fromEntries([0, 1, 2].map(k => { const n = new Date(Date.now() + k * 864e5), d = String(n.getMonth() + 1).padStart(2, '0') + '-' + String(n.getDate()).padStart(2, '0'); return [d, j.dias[d] || []]; })) }); } } catch {}
   }
   function init() { setTimeout(load, 6000); setInterval(load, 3600e3); }
   return { init, load, hoy, ticker, board };
