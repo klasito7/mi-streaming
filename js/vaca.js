@@ -44,7 +44,7 @@ const Paseo = (() => {
   /* ---------- Salir ---------- */
   function open() {
     let d = $('dlgPaseo'); if (!d) { d = document.createElement('dialog'); d.id = 'dlgPaseo'; d.className = 'setdlg'; document.body.appendChild(d); }
-    const live = db.chans.filter(c => Canales.isLive(c)).sort((a, b) => (+a.num || 999) - (+b.num || 999));
+    const live = Canales.byNum(db.chans.filter(c => Canales.isLive(c)));
     const L = cfg().llevar?.length ? cfg().llevar : LLEVAR;
     d.innerHTML = `<h3>🐶 Paseo de Vaca</h3>
       <div class="pswx" id="psWx">Mirando el clima…</div>

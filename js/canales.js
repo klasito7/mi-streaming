@@ -13,8 +13,13 @@ const Canales = (() => {
     db.chans.forEach(c => { if (!c.num) { c.num = ++max; changed = true; } });
     return changed;
   }
-  const byNum = arr => arr.slice().sort((a, b) => (+a.num || 9999) - (+b.num || 9999));
-  const numTxt = c => String(c.num || '').padStart(2, '0');
+  // dos grillas: DirecTV (c.num, el número que le pusiste a cada canal) y Cablevisión (bloques por categoría, js/cablevision.js)
+  const num = c => Cable.on() ? Cable.num(c) : +c.num || 0;
+  const byNum = arr => arr.slice().sort((a, b) => (num(a) || 9999) - (num(b) || 9999));
+  const byDtv = arr => arr.slice().sort((a, b) => (+a.num || 9999) - (+b.num || 9999));
+  const ofNum = n => db.chans.find(c => num(c) === +n);
+  const numTxt = c => String(num(c) || '').padStart(2, '0');
+  const catsOrd = () => Cable.on() ? Cable.cats() : db.cats;
 
   /* ---------- Leer links ---------- */
   function parse(raw) {
@@ -258,7 +263,7 @@ const Canales = (() => {
     const rank = c => ({ live:0, soon:1, off:2, '?':3 }[status[c.uid]?.st || '?']);
     return arr.slice().sort((a, b) => rank(a) - rank(b)
       || (rank(a) === 1 ? Date.parse(status[a.uid].when) - Date.parse(status[b.uid].when) : 0)
-      || (+a.num || 9999) - (+b.num || 9999)   // en vivo: por número de canal (como la grilla), no por cuánta gente mira
+      || (num(a) || 9999) - (num(b) || 9999)   // en vivo: por número de canal (como la grilla), no por cuánta gente mira
       || a.name.localeCompare(b.name));
   }
   function card(c) {
@@ -299,7 +304,7 @@ const Canales = (() => {
 
   function render() {
     const tabs = [{ id:'live', label:'🔴 En vivo ahora', n:liveCount() }, { id:'vods', label:'📼 Últimos vivos', n:Vods.unseen() }, { id:'all', label:'Todos', n:db.chans.length },
-      ...db.cats.map(k => ({ id:'c:' + k, label:k, n:db.chans.filter(c => c.cat === k).length }))];
+      ...catsOrd().map(k => ({ id:'c:' + k, label:k, n:db.chans.filter(c => c.cat === k).length }))];
     if (db.chans.some(c => !db.cats.includes(c.cat))) tabs.push({ id:'c:', label:'Sin categoría', n:db.chans.filter(c => !db.cats.includes(c.cat)).length });
     if (!tabs.some(t => t.id === tab)) tab = 'live';
     $('tabs').innerHTML = tabs.map(t =>
@@ -358,12 +363,26 @@ const Canales = (() => {
   /* ---------- Ordenar y editar canales ---------- */
   // Cada canal tiene SU número (como en la tele: puede haber huecos). Si ponés un número que ya usa otro canal,
   // esos dos se intercambian y nadie más se mueve.
-  let work = [], flash = [];
+  let work = [], flash = [], ver = 'dtv', use = 'dtv', cvw = {}, cvDirty = false, cvEd = null;
   function openOrder() {
     ensureNums();
-    work = byNum(db.chans).map(c => ({ uid:c.uid, name:c.name, cat:c.cat, platform:c.platform, num:+c.num, del:false }));
-    flash = []; paintOrder(); $('dlgOrder').showModal();
+    work = byDtv(db.chans).map(c => ({ uid:c.uid, name:c.name, cat:c.cat, platform:c.platform, num:+c.num, del:false }));
+    flash = []; use = ver = Cable.on() ? 'cv' : 'dtv';
+    cvw = JSON.parse(JSON.stringify(db.cv || {})); cvDirty = false; cvEd = Cable.editor($('ordCv'), work, cvw, () => { cvDirty = true; delMsg(); });
+    $('dlgOrder').showModal(); paintVer();
   }
+  const VER = { dtv:'DirecTV', cv:'Cablevisión' };
+  function paintVer() {
+    const cv = ver === 'cv';
+    $('ordVer').innerHTML = Object.entries(VER).map(([k, t]) => `<button class="${k === ver ? 'on' : ''}" data-ver="${k}" aria-pressed="${k === ver}">${t}${k === use ? ' <small>✓ en uso</small>' : ''}</button>`).join('');
+    $('ordHelp').innerHTML = cv
+      ? 'Las categorías van de izquierda a derecha y, adentro de cada una, los canales de arriba para abajo con números corridos. Cambiá <b>Desde el</b> para elegir dónde arranca cada categoría.'
+      : 'Cada canal tiene su número fijo. Escribí un número (y Enter): si ya lo usa otro canal, <b>se intercambian</b> y el resto no se mueve. ↑ ↓ y arrastrar con ☰ también intercambian.';
+    $('ordUse').style.display = ver === use ? 'none' : ''; $('ordUse').textContent = `Usar ${VER[ver]} para el zapping`;
+    $('dlgOrder').classList.toggle('cv', cv); $('ordList').hidden = cv; $('ordCv').hidden = !cv;
+    if (cv) { $('ordCompact').style.display = 'none'; cvEd.paint(); delMsg(); } else paintOrder();
+  }
+  const delMsg = () => { const n = work.filter(w => w.del).length; $('ordCount').textContent = n ? `${n} canal(es) se van a borrar al guardar.` : ''; };
   function paintOrder() {
     const PC = { youtube:'var(--yt)', twitch:'var(--tw)', kick:'var(--kick)' };
     const live = work.filter(w => !w.del).sort((a, b) => a.num - b.num);
@@ -402,14 +421,17 @@ const Canales = (() => {
       row.ondrop = e => { e.preventDefault(); swap(W(e.dataTransfer.getData('text/plain')), w); };
     });
     const nums = live.map(w => w.num), gaps = nums.length && nums[nums.length - 1] !== nums.length;
-    $('ordCount').textContent = work.some(w => w.del) ? `${work.filter(w => w.del).length} canal(es) se van a borrar al guardar.` : '';
+    delMsg();
     $('ordCompact').style.display = gaps ? '' : 'none';
   }
   function saveOrder() {
     const keep = work.filter(w => !w.del);
     keep.forEach(w => { const c = db.chans.find(x => x.uid === w.uid); if (c) { c.num = w.num; c.name = w.name.trim() || c.name; c.cat = w.cat; } });
     work.filter(w => w.del).forEach(w => delete status[w.uid]);
-    db.chans = byNum(db.chans.filter(c => keep.some(w => w.uid === c.uid)));
+    db.chans = byDtv(db.chans.filter(c => keep.some(w => w.uid === c.uid)));
+    if (cvDirty) db.cv = { cats:cvw.cats, ord:cvw.ord };
+    if (use !== (db.grilla || 'dtv')) db.grilla = use;
+    Cable.reset();
     save(); $('dlgOrder').close(); render(); Zap.render();
     toast('<b>✅ Cambios guardados</b><small>El orden y los nombres se sincronizan con tus otros dispositivos.</small>', { cls:'info', ms:3500 });
   }
@@ -449,12 +471,15 @@ const Canales = (() => {
     setTimeout(() => seedNoticias().catch(() => {}), 4000);
     setTimeout(() => { try { seedVelez(); } catch {} }, 5000);
     if (ensureNums()) saveLocal();
-    document.body.insertAdjacentHTML('beforeend', `<dialog id="dlgOrder" style="width:min(760px,96vw)"><h3>🔢 Ordenar y editar canales</h3>
-      <p>Cada canal tiene su número fijo, como en la tele. Escribí un número (y Enter): si ya lo usa otro canal, <b>se intercambian</b> y el resto no se mueve. ↑ ↓ y arrastrar con ☰ también intercambian. Nada se guarda hasta que toques <b>Guardar cambios</b>.</p>
-      <div id="ordList" class="ordlist"></div><div class="msg err" id="ordCount"></div>
+    document.body.insertAdjacentHTML('beforeend', `<dialog id="dlgOrder"><h3>🔢 Ordenar y editar canales</h3>
+      <div class="ordver"><div class="chips" id="ordVer"></div><button class="sm" id="ordUse"></button></div>
+      <p><span id="ordHelp"></span> Nada se guarda hasta que toques <b>Guardar cambios</b>.</p>
+      <div id="ordList" class="ordlist"></div><div id="ordCv" hidden></div><div class="msg err" id="ordCount"></div>
       <div class="btns"><button id="ordCompact" title="Deja los números corridos 1, 2, 3… sin huecos, en el mismo orden">Quitar huecos</button><span class="sp"></span><button id="ordCancel">Cancelar</button><button class="pri" id="ordSave">Guardar cambios</button></div></dialog>`);
     $('ordCancel').onclick = () => $('dlgOrder').close();
     $('ordSave').onclick = saveOrder;
+    $('ordVer').onclick = e => { const b = e.target.closest('[data-ver]'); if (b) { ver = b.dataset.ver; flash = []; paintVer(); } };
+    $('ordUse').onclick = () => { use = ver; paintVer(); };
     $('ordCompact').onclick = () => { work.filter(w => !w.del).sort((a, b) => a.num - b.num).forEach((w, i) => w.num = i + 1); flash = []; paintOrder(); };
     $('btnOrder').onclick = openOrder;
     bindGrid($('chanGrid'));
@@ -481,7 +506,7 @@ const Canales = (() => {
       const i = e.target.dataset.i; if (i == null) return;
       const old = db.cats[i], nu = e.target.value.trim();
       if (!nu || (db.cats.includes(nu) && nu !== old)) { e.target.value = old; return; }
-      db.cats[i] = nu; db.chans.forEach(c => { if (c.cat === old) c.cat = nu; });
+      db.cats[i] = nu; Cable.rename(old, nu); db.chans.forEach(c => { if (c.cat === old) c.cat = nu; });
       if (db.velez.streamCat === old) db.velez.streamCat = nu;
       if (tab === 'c:' + old) tab = 'c:' + nu;
       save(); render();
@@ -530,5 +555,5 @@ const Canales = (() => {
     return { render, unseen };
   })();
 
-  return { quota, quotaTotal, qDay, checkOne, chooseLive, learn, byNum, numTxt, ensureNums, isLive, init, render, refresh, card, bindGrid, sortChans, status, liveCount, yt, get lastUpd() { return lastUpd; } };
+  return { quota, quotaTotal, qDay, checkOne, chooseLive, learn, byNum, num, ofNum, catsOrd, numTxt, ensureNums, isLive, init, render, refresh, card, bindGrid, sortChans, status, liveCount, yt, get lastUpd() { return lastUpd; } };
 })();

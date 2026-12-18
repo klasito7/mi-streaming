@@ -14,7 +14,7 @@ const Zap = (() => {
     const out = [];
     if (live.length) out.push(['🔴 En vivo ahora', live, 'live']);
     if (prem.length) out.push(['🎬 Estrenos ahora', prem, 'prem']);
-    db.cats.forEach(k => { const l = Canales.byNum(db.chans.filter(c => c.cat === k && f(c))); if (l.length) out.push([k, l, 'c:' + k]); });
+    Canales.catsOrd().forEach(k => { const l = Canales.byNum(db.chans.filter(c => c.cat === k && f(c))); if (l.length) out.push([k, l, 'c:' + k]); });
     const sin = Canales.byNum(db.chans.filter(c => !db.cats.includes(c.cat) && f(c))); if (sin.length) out.push(['Sin categoría', sin, 'c:']);
     return out;
   }
@@ -89,7 +89,7 @@ const Zap = (() => {
     onChange(render);
     render();
   }
-  const chOf = n => db.chans.find(x => +x.num === +n);
+  const chOf = n => Canales.ofNum(n);
   function show() {
     clearTimeout(dTimer);
     let el = $('zapNum'); if (!el) { el = document.createElement('div'); el.id = 'zapNum'; }

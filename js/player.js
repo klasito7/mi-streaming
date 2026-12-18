@@ -311,7 +311,7 @@ const Player = (() => {
     };
     $('rcNum').onsubmit = e => {
       e.preventDefault();
-      const n = +$('rcIn').value, c = db.chans.find(x => +x.num === n);
+      const n = +$('rcIn').value, c = Canales.ofNum(n);
       if (!c) { toast(`<b>No hay canal ${esc($('rcIn').value)}</b>`, { cls:'info zapt', ms:1500 }); $('rcIn').value = ''; return; }
       $('rcIn').value = ''; $('rcIn').blur(); play(c);
     };

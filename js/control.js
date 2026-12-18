@@ -19,7 +19,7 @@ const Control = (() => {
       case 'back': FUNVSApp.back(); break;
       case 'menu': $('btnSettings')?.click(); break;
       case 'ch': Zap.step(o.d); break;
-      case 'num': { const c = db.chans.find(x => +x.num === +o.n); if (c) Player.play(c); else toast(`<b>No hay canal ${esc(o.n)}</b>`, { cls:'info', ms:1500 }); break; }
+      case 'num': { const c = Canales.ofNum(o.n); if (c) Player.play(c); else toast(`<b>No hay canal ${esc(o.n)}</b>`, { cls:'info', ms:1500 }); break; }
       case 'play': { const c = db.chans.find(x => x.uid === o.uid); if (c) Player.play(c); break; }
       case 'radio': { const r = db.radios[o.i]; if (r) Radio.play(r); break; }
       case 'music': { const m = db.music.items.find(x => x.id === o.id); if (m) Musica.play(m); else if (o.id === 'album') Musica.playAlbum(); break; }
