@@ -49,7 +49,7 @@ const Guia = (() => {
     if (!data) { el.innerHTML = '<div class="empty">Cargando la guía…</div>'; load().then(() => { if (Nav.current === 'canales') Canales.render(); }); }
     const now = new Date(), from = new Date(now); from.setMinutes(Math.floor(now.getMinutes() / SLOT) * SLOT - SLOT, 0, 0);
     const to = new Date(+from + SLOTS * SLOT * 60e3), span = to - from, pct = d => Math.max(0, Math.min(100, (d - from) / span * 100));
-    const rows = list.map(c => {
+    const fila = c => {
       const g = match(c), st = Canales.status[c.uid] || {}, blocks = [];
       const progs = g ? shows(g, from, to) : [];
       if (st.st === 'live') {
@@ -71,10 +71,12 @@ const Guia = (() => {
             <b>${b.live ? (b.prem ? '🎬 ' : '● ') : ''}${esc(b.t)}</b><small>${esc(time)}${b.sub && b.sub !== b.t ? ' · ' + esc(b.sub) : ''}</small>
             ${b.guide && g ? `<button tabindex="-1" class="epbell ${Avisos.has('canal', g.id, b.t) ? 'on' : ''}" data-bell="${esc(String(g.id))}" data-bn="${esc(b.t)}" data-bw="${esc(c.name)}" title="Avisame cuando empiece">🔔</button>` : ''}
             ${b.guide || b.sub ? `<a tabindex="-1" class="ephv" href="${hv(b.sub || b.t)}" target="_blank" rel="noopener" title="¿Qué se habló? (búsqueda en transcripciones)">🔎</a>` : ''}</div>`; }).join('') || `<div class="epempty">${st.st === 'off' ? 'Sin programación cargada' : '…'}</div>`}</div></div>`;
-    }).join('');
+    };
+    // grilla Cablevisión: un bloque por categoría, con sus números corridos; arriba, las categorías para saltar
+    const B = Canales.bloques(list), rows = B ? B.map((b, i) => `<div class="epcat" data-epc="${i}"><span><b>${b.from}</b> ${esc(b.t)}</span></div>${b.list.map(fila).join('')}`).join('') : list.map(fila).join('');
     const ticks = Array.from({ length:SLOTS }, (_, i) => new Date(+from + i * SLOT * 60e3));
     const missing = data ? data.canales.filter(g => !db.chans.some(c => match(c) === g)) : [];
-    el.innerHTML = `<div class="epg">
+    el.innerHTML = `${B && B.length > 1 ? `<div class="cvnav">${B.map((b, i) => `<button data-epgo="${i}"><b>${b.from}</b> ${esc(b.t)}</button>`).join('')}</div>` : ''}<div class="epg">
         <div class="ephead"><div class="epch">${now.toLocaleDateString('es-AR', { weekday:'short', day:'numeric', month:'short' })}</div><div class="eptrack">${ticks.map(t => `<span style="left:${pct(t)}%">${hhmm(t)}</span>`).join('')}</div></div>
         <div class="epbody"><div class="epnow" style="left:calc(var(--epw) + (100% - var(--epw)) * ${pct(now) / 100})"></div>${rows || '<div class="empty">No hay canales en esta pestaña.</div>'}</div>
       </div>
@@ -82,6 +84,7 @@ const Guia = (() => {
       ${missing.length ? `<details class="epadd"><summary>➕ Canales de la guía que no tenés (${missing.length})</summary><div class="chips">${missing.map(g => `<button data-addg="${g.id}" title="${esc(g.cats.join(', '))}">${g.logo ? `<img src="${esc(g.logo)}" alt="">` : ''}${esc(g.n)} ＋</button>`).join('')}</div></details>` : ''}`;
     el.querySelectorAll('[data-bell]').forEach(b => b.onclick = e => { e.stopPropagation(); Avisos.toggle('canal', b.dataset.bell, b.dataset.bw, b.dataset.bn); b.classList.toggle('on', Avisos.has('canal', b.dataset.bell, b.dataset.bn)); });
     el.querySelectorAll('[data-play]').forEach(x => x.addEventListener('click', e => { if (e.target.closest('a,[data-bell]')) return; const c = db.chans.find(y => y.uid === x.dataset.play); if (c) Player.play(c); }));
+    el.querySelectorAll('[data-epgo]').forEach(b => b.onclick = () => el.querySelector(`[data-epc="${b.dataset.epgo}"]`)?.scrollIntoView({ block:'center', behavior:'smooth' }));
     el.querySelectorAll('[data-addg]').forEach(b => b.onclick = () => add(data.canales.find(g => String(g.id) === b.dataset.addg)));
   }
   function add(g) {

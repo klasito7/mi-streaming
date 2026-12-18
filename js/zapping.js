@@ -44,6 +44,7 @@ const Zap = (() => {
     const now = new Set(playing());
     z.innerHTML = `
       <div class="zhead"><input id="zapQ" placeholder="Buscar canal…" value="${esc(q)}"><button id="zapUp" title="Canal anterior">▲</button><button id="zapDn" title="Canal siguiente">▼</button></div>
+      <button class="zgri" id="zapGri" title="Pasar a la otra grilla de canales">⇄ Grilla ${Cable.on() ? 'Cablevisión' : 'DirecTV'}</button>
       <div class="zlist">${db.chans.length ? groups().map(([name, list, id]) => `
         <div class="zgrp ${closed.has(id) && !q ? 'closed' : ''}"><button class="zgh" data-g="${esc(id)}">${esc(name)} <span>${list.length}</span></button>
         ${list.map(c => { const s = Canales.status[c.uid] || {};
@@ -56,6 +57,7 @@ const Zap = (() => {
             <span class="zn">${esc(ch.name)}${n ? `<em>${esc(n.t)}</em>` : ''}<small>● al aire 24/7</small></span></button>`; }).join('')}</div>`).join('')}</div>`;
     const inp = $('zapQ');
     inp.oninput = () => { q = inp.value; const pos = inp.selectionStart; render(); $('zapQ').focus(); $('zapQ').setSelectionRange(pos, pos); };
+    $('zapGri').onclick = () => { Canales.pasarGrilla(); $('zapGri')?.focus(); };
     $('zapUp').onclick = () => step(-1); $('zapDn').onclick = () => step(1);
     z.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { const g = b.dataset.g; closed.has(g) ? closed.delete(g) : closed.add(g); S.set('zapClosed', [...closed]); render(); });
     const tvPick = () => { if (Lite.tv && $('player').classList.contains('tvmode')) listOpen(false); };   // en la tele: elegís y se cierra

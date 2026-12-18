@@ -20,6 +20,10 @@ const Canales = (() => {
   const ofNum = n => db.chans.find(c => num(c) === +n);
   const numTxt = c => String(num(c) || '').padStart(2, '0');
   const catsOrd = () => Cable.on() ? Cable.cats() : db.cats;
+  // con la grilla Cablevisión, cualquier lista se parte en sus bloques: [{ id, t, from, list }]. Con DirecTV va todo corrido (null)
+  function bloques(list) { if (!Cable.on()) return null; const s = new Set(list.map(c => c.uid)); return Cable.blocks().map(b => ({ id:b.id, t:b.id || 'Sin categoría', from:b.start, list:b.list.filter(c => s.has(c.uid)) })).filter(b => b.list.length); }
+  // ⇄ pasar de una grilla a la otra con un toque (vale para la guía, las tarjetas, los números y el zapping, en todos tus aparatos)
+  function pasarGrilla() { db.grilla = Cable.on() ? 'dtv' : 'cv'; Cable.reset(); save(); render(); Zap.render(); toast(`<b>🔢 Grilla ${VER[db.grilla]}</b><small>Cambiaron los números, el orden de la guía y el zapping.</small>`, { cls:'info', ms:2600 }); }
 
   /* ---------- Leer links ---------- */
   function parse(raw) {
@@ -334,6 +338,7 @@ const Canales = (() => {
     if (tab === 'vods') { Vods.render(m); return; }
     const gv = S.get('canView', 'cards') === 'guia';
     if ($('btnGuia')) $('btnGuia').textContent = gv ? '▦ Tarjetas' : '📺 Guía';
+    if ($('btnGrilla')) { $('btnGrilla').textContent = '⇄ ' + VER[Cable.on() ? 'cv' : 'dtv']; $('btnGrilla').title = `Estás usando la grilla ${VER[Cable.on() ? 'cv' : 'dtv']}. Tocá para pasar a ${VER[Cable.on() ? 'dtv' : 'cv']}`; }
     if (gv && db.chans.length) {
       const list = tab === 'live' ? db.chans.filter(c => ['live', 'soon'].includes(status[c.uid]?.st)) : tab === 'all' ? db.chans : tab === 'c:' ? db.chans.filter(c => !db.cats.includes(c.cat)) : db.chans.filter(c => c.cat === tab.slice(2));
       Guia.render(m, byNum(list));
@@ -348,7 +353,8 @@ const Canales = (() => {
       const soon = sortChans(db.chans.filter(c => status[c.uid]?.st === 'soon' && !status[c.uid]?.prem));
       const soonP = sortChans(db.chans.filter(c => status[c.uid]?.st === 'soon' && status[c.uid]?.prem));
       const sec = (t, l) => l.length ? `<h2 class="sec">${t}</h2><div class="grid">${l.map(card).join('')}</div>` : '';
-      m.innerHTML = (live.length ? sec('● En vivo ahora', live) : `<div class="empty">Nadie de tu lista está transmitiendo en vivo en este momento.</div>`)
+      const B = bloques(live);
+      m.innerHTML = (live.length ? B ? B.map(b => sec(`<i class="secn">${b.from}</i> ${esc(b.t)}`, b.list)).join('') : sec('● En vivo ahora', live) : `<div class="empty">Nadie de tu lista está transmitiendo en vivo en este momento.</div>`)
                   + sec('🎬 Estrenos ahora', prem) + sec('🕒 Próximos vivos', soon) + sec('🎬 Próximos estrenos', soonP);
     } else {
       const list = tab === 'all' ? db.chans : tab === 'c:' ? db.chans.filter(c => !db.cats.includes(c.cat)) : db.chans.filter(c => c.cat === tab.slice(2));
@@ -399,7 +405,7 @@ const Canales = (() => {
     $('ordHelp').innerHTML = cv
       ? 'Las categorías van de izquierda a derecha y, adentro de cada una, los canales de arriba para abajo con números corridos. Cambiá <b>Desde el</b> para elegir dónde arranca cada categoría.'
       : 'Cada canal tiene su número fijo. Escribí un número (y Enter): si ya lo usa otro canal, <b>se intercambian</b> y el resto no se mueve. ↑ ↓ y arrastrar con ☰ también intercambian.';
-    $('ordUse').style.display = ver === use ? 'none' : ''; $('ordUse').textContent = `Usar ${VER[ver]} para el zapping`;
+    $('ordUse').style.display = 'none';
     $('dlgOrder').classList.toggle('cv', cv); $('ordList').hidden = cv; $('ordCv').hidden = !cv;
     if (cv) { $('ordCompact').style.display = 'none'; cvEd.paint(); delMsg(); } else paintOrder();
   }
@@ -494,12 +500,12 @@ const Canales = (() => {
     if (ensureNums()) saveLocal();
     document.body.insertAdjacentHTML('beforeend', `<dialog id="dlgOrder"><h3>🔢 Ordenar y editar canales</h3>
       <div class="ordver"><div class="chips" id="ordVer"></div><button class="sm" id="ordUse"></button></div>
-      <p><span id="ordHelp"></span> Nada se guarda hasta que toques <b>Guardar cambios</b>.</p>
+      <p><span id="ordHelp"></span> La grilla que dejes elegida es la que se usa. Nada se guarda hasta que toques <b>Guardar cambios</b>.</p>
       <div id="ordList" class="ordlist"></div><div id="ordCv" hidden></div><div class="msg err" id="ordCount"></div>
       <div class="btns"><button id="ordCompact" title="Deja los números corridos 1, 2, 3… sin huecos, en el mismo orden">Quitar huecos</button><span class="sp"></span><button id="ordCancel">Cancelar</button><button class="pri" id="ordSave">Guardar cambios</button></div></dialog>`);
     $('ordCancel').onclick = () => $('dlgOrder').close();
     $('ordSave').onclick = saveOrder;
-    $('ordVer').onclick = e => { const b = e.target.closest('[data-ver]'); if (b) { ver = b.dataset.ver; flash = []; paintVer(); } };
+    $('ordVer').onclick = e => { const b = e.target.closest('[data-ver]'); if (b) { use = ver = b.dataset.ver; flash = []; paintVer(); } };   // la que elegís es la que queda en uso al guardar
     $('ordUse').onclick = () => { use = ver; paintVer(); };
     $('ordCompact').onclick = () => { work.filter(w => !w.del).sort((a, b) => a.num - b.num).forEach((w, i) => w.num = i + 1); flash = []; paintOrder(); };
     $('btnOrder').onclick = openOrder;
@@ -576,5 +582,5 @@ const Canales = (() => {
     return { render, unseen };
   })();
 
-  return { quota, quotaTotal, qDay, checkOne, chooseLive, learn, byNum, num, ofNum, catsOrd, numTxt, ensureNums, isLive, init, render, refresh, card, bindGrid, sortChans, status, liveCount, yt, get lastUpd() { return lastUpd; } };
+  return { bloques, pasarGrilla, quota, quotaTotal, qDay, checkOne, chooseLive, learn, byNum, num, ofNum, catsOrd, numTxt, ensureNums, isLive, init, render, refresh, card, bindGrid, sortChans, status, liveCount, yt, get lastUpd() { return lastUpd; } };
 })();

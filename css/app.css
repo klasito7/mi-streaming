@@ -3268,3 +3268,7 @@ body[data-gm].tvlock #hud .hud-clock { display:block; left:24px; right:auto; bot
 body[data-gm].tvlock #hud .hud-time { display:block; padding:0; background:none !important; color:#fff; font:500 34px/1 system-ui, Roboto, sans-serif; letter-spacing:0; text-shadow:0 1px 5px #000c; }
 body[data-gm].tvlock #player.tvmode .stage { padding-bottom:0 !important; padding-top:0 !important; } body[data-gm].tvlock .tvart { bottom:0; }
 @media (max-width:700px) { body[data-gm].tvlock #hud .hud-clock { left:14px; bottom:14px; } body[data-gm].tvlock #hud .hud-time { font-size:22px; } }
+
+/* grilla Cablevisión en la guía y en las tarjetas: un bloque por categoría */
+.epcat { position:relative; z-index:3; min-width:900px; background:#16306f; border-bottom:1px solid #ffffff22; } .epcat span { position:sticky; left:0; display:inline-block; padding:7px 12px; font-weight:700; color:#fff; } .epcat b, .secn { font-style:normal; font-variant-numeric:tabular-nums; background:#fff; color:#0b1f5c; border-radius:5px; padding:1px 7px; margin-right:6px; }
+.secn { font-size:.8em; } #btnGrilla { white-space:nowrap; } .zgri { display:block; width:calc(100% - 16px); margin:0 8px 6px; font-size:12px; padding:6px; }

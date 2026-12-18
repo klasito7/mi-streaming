@@ -128,5 +128,5 @@ const Cable = (() => {
     const refocus = (show, k) => { const t = show.startsWith('c:') ? el.querySelector(`.cvcol[data-c="${CSS.escape(show.slice(2))}"] header`) : el.querySelector(`[data-u="${CSS.escape(show)}"]`), f = t?.querySelector(`[data-k="${k}"]`); (f && !f.disabled ? f : t?.querySelector('button:not([disabled])'))?.focus({ preventScroll:true }); };
     return { paint };
   }
-  return { on, num, cats, build, rename, reset, editor };
+  return { on, blocks:() => cur().B, num, cats, build, rename, reset, editor };
 })();
