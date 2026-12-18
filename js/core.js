@@ -96,7 +96,7 @@ const save = () => { db.updatedAt = Date.now(); saveLocal(); schedulePush(); };
 const SYNC_FILE = 'mi-streaming.json';
 let pushTimer = null, syncInfo = { ok:null, at:null, err:'' };
 async function gh(path, opts = {}) {
-  const r = await fetch('https://api.github.com' + path, { ...opts, headers:{
+  const r = await fetch('https://api.github.com' + path, { signal:AbortSignal.timeout(25000), ...opts, headers:{
     Authorization:'Bearer ' + db.sync.token, Accept:'application/vnd.github+json',
     ...(opts.body ? { 'Content-Type':'application/json' } : {}) } });
   if (!r.ok) {

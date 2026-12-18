@@ -54,7 +54,7 @@ const Canales = (() => {
   async function yt(path, params) {
     count(path);
     const q = new URLSearchParams({ ...params, key:db.key });
-    const r = await fetch(`https://www.googleapis.com/youtube/v3/${path}?${q}`);
+    const r = await fetch(`https://www.googleapis.com/youtube/v3/${path}?${q}`, { signal:AbortSignal.timeout(20000) });
     const j = await r.json();
     if (j.error) {
       const m = j.error.message || '';
@@ -88,7 +88,7 @@ const Canales = (() => {
   const hot = S.get('hub2hot', {});
   async function loadFeeds() {
     if (feeds && Date.now() - feeds._at < 10 * 60e3) return feeds;
-    try { const j = await (await fetch(REPO.data + 'ytfeeds.json?t=' + Math.floor(Date.now() / 300e3))).json(); j._at = Date.now(); feeds = j; } catch { feeds = feeds || { ch:{} }; }
+    try { const j = await (await fetch(REPO.data + 'ytfeeds.json?t=' + Math.floor(Date.now() / 300e3), { signal:AbortSignal.timeout(20000) })).json(); j._at = Date.now(); feeds = j; } catch { feeds = feeds || { ch:{} }; }
     return feeds;
   }
   // 🔴 vivos 24/7 empezados hace mucho (no salen entre los últimos 50 videos): los encuentra el robot de GitHub
@@ -97,7 +97,7 @@ const Canales = (() => {
   const learned = S.get('hub2lives', {});
   async function loadLives() {
     if (livesF && Date.now() - livesF._at < 10 * 60e3) return livesF;
-    try { const j = await (await fetch(REPO.data + 'ytlive.json?t=' + Math.floor(Date.now() / 300e3))).json(); j._at = Date.now(); livesF = j; } catch { livesF = livesF || { ch:{} }; }
+    try { const j = await (await fetch(REPO.data + 'ytlive.json?t=' + Math.floor(Date.now() / 300e3), { signal:AbortSignal.timeout(20000) })).json(); j._at = Date.now(); livesF = j; } catch { livesF = livesF || { ch:{} }; }
     return livesF;
   }
   const livesOf = c => [...(livesF?.ch?.[c.ref.channelId]?.lives || []), ...(learned[c.ref.channelId] || [])];
@@ -191,7 +191,7 @@ const Canales = (() => {
       const j = await yt('videos', { part:'snippet,liveStreamingDetails,contentDetails', id:ids.slice(i, i + 50).join(',') });
       j.items.forEach(v => { vids[v.id] = v; if (v.snippet.liveBroadcastContent === 'none') muertos[v.id] = [v.snippet.title, v.snippet.publishedAt, v.liveStreamingDetails?.actualEndTime || 0]; });
     }
-    { const k = Object.keys(muertos); if (k.length > 4000) { const q = new Set(todos); k.forEach(id => q.has(id) || delete muertos[id]); } S.set('ytNo', muertos); }
+    { const k = Object.keys(muertos); if (k.length > 2500) { const q = new Set(todos); k.forEach(id => q.has(id) || delete muertos[id]); } S.set('ytNo', muertos); }
     const now = Date.now();
     for (const [u, l2] of Object.entries(want)) {
       const vs = l2.map(id => vids[id]).filter(Boolean);
@@ -237,13 +237,13 @@ const Canales = (() => {
     await Promise.all(db.chans.filter(c => c.platform !== 'youtube').map(async c => {
       try {
         if (c.platform === 'twitch') {
-          const t = await (await fetch(`https://decapi.me/twitch/uptime/${c.ref.name}`)).text();
+          const t = await (await fetch(`https://decapi.me/twitch/uptime/${c.ref.name}`, { signal:AbortSignal.timeout(12000) })).text();
           if (/offline/i.test(t)) { status[c.uid] = { st:'off' }; return; }
           if (/not found|error/i.test(t)) throw 0;
-          let title = ''; try { title = await (await fetch(`https://decapi.me/twitch/title/${c.ref.name}`)).text(); } catch {}
+          let title = ''; try { title = await (await fetch(`https://decapi.me/twitch/title/${c.ref.name}`, { signal:AbortSignal.timeout(12000) })).text(); } catch {}
           status[c.uid] = { st:'live', title, since:t };
         } else {
-          const j = await (await fetch(`https://kick.com/api/v2/channels/${c.ref.name}`)).json();
+          const j = await (await fetch(`https://kick.com/api/v2/channels/${c.ref.name}`, { signal:AbortSignal.timeout(12000) })).json();
           const ls = j.livestream;
           status[c.uid] = ls ? { st:'live', title:ls.session_title, viewers:ls.viewer_count, thumb:ls.thumbnail?.url } : { st:'off' };
           if (!c.avatar && j.user?.profile_pic) { c.avatar = j.user.profile_pic; saveLocal(); }
@@ -252,9 +252,10 @@ const Canales = (() => {
     }));
   }
   async function refresh() {
-    if (busy) return; busy = true;
+    // un pedido que nunca contesta (el celu que se durmió, una red que se cortó) no puede dejar los vivos frenados para siempre
+    if (busy && Date.now() - busy < 100e3) return; const yo = busy = Date.now();
     $('btnRefresh').textContent = '…';
-    await pull();
+    await Promise.race([pull().catch(() => {}), new Promise(r => setTimeout(r, 20e3))]);
     // 🤝 si otro aparato (compu, tele, celu) revisó YouTube hace menos de 8 minutos, uso lo suyo y no gasto cuota
     const sh = db.ytShare, me = devId();
     const useShared = sh && sh.dev !== me && Date.now() - sh.at < 8 * 60e3 && sh.st;
@@ -263,7 +264,7 @@ const Canales = (() => {
           db.ytShare = { dev:me, at:Date.now(), st }; save(); });
     try { await Promise.all([doYT.catch(e => warn(e instanceof TypeError ? NET_MSG : 'YouTube: ' + e.message)), refreshOthers()]); } catch {}
     lastUpd = new Date(); S.set('hub2status', status); S.set('hub2hot', hot);
-    busy = false; $('btnRefresh').textContent = '⟳';
+    if (busy !== yo) return; busy = false; $('btnRefresh').textContent = '⟳';
     render(); Nav.badges(); Zap.render();
   }
 

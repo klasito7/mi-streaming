@@ -20,7 +20,8 @@ const cids = [...new Set((db.chans || []).filter(c => c.platform === 'youtube' &
 for (const k of Object.keys(out.ch)) if (!cids.includes(k)) delete out.ch[k];
 cids.forEach(c => out.ch[c] = out.ch[c] || { lives:[], s:0 });
 // 📊 cuánto lleva gastado FUNVS en tus aparatos (solo números)
-{ const q = Object.entries(db.ytq || {}).filter(([, v]) => v?.d === today); console.log('Cuota de tu clave hoy:', q.map(([k, v]) => `${k} ${v.u}`).join(' · ') || 'sin datos'); }
+{ const q = Object.entries(db.ytq || {}).filter(([, v]) => v?.d === today); console.log('Cuota de tu clave hoy:', q.map(([k, v]) => `${k} ${v.u}`).join(' · ') || 'sin datos');
+  const sh = db.ytShare; console.log('FUNVS revisó los vivos por última vez hace', sh ? Math.round((Date.now() - sh.at) / 6e4) + ' min, desde ' + String(sh.dev).split('-')[0] + ', con ' + Object.values(sh.st || {}).filter(x => x.st === 'live').length + ' en vivo y ' + Object.values(sh.st || {}).filter(x => x.st === '?').length + ' sin dato' : '?', '· cada', db.refresh, 'min'); }
 // 1) estado de TODOS los canales: los vivos que ya conocía + los últimos videos de cada feed (gratis). Los que ya se sabe
 //    que no están en vivo (videos comunes o vivos terminados) no se vuelven a preguntar: out.no
 const feeds = await readFile(dir + '/ytfeeds.json', 'utf8').then(JSON.parse).catch(() => ({ ch:{} }));
