@@ -88,6 +88,8 @@ async function buscar(p, a, c) {   // con la clave de YouTube de FUNVS; cada pro
   const otro = v => { const ys = v.t.match(/\b(19|20)\d\d\b/g); return ys && !ys.includes(String(a)); };   // dice otro año: no es de esta época
   const ids = [...l.filter(v => v.t.includes(a)), ...l.filter(v => !v.t.includes(a) && !otro(v))].slice(0, 8).map(v => v.id); busq[(ALIAS[clave(p)] || clave(p)) + '|' + a] = ids; guardar('busq', busq); return { ids };
 }
+window.leerLista = pl => prendida ? idsDeLista(pl, () => true) : [];
+addEventListener('partidos', () => { if (modo === 'futbol') pintar(); });
 const listasVistas = {}; let avisoListo; const reproductor = new Promise(ok => avisoListo = ok);   // las listas las lee el propio reproductor
 async function idsDeLista(pl, sigo) { if (listasVistas[pl]) return listasVistas[pl]; await reproductor; const antes = (yt.getPlaylist?.() || []).join(); yt.cuePlaylist({ listType:'playlist', list:pl });
   for (let n = 0; n < 40; n++) { await new Promise(r => setTimeout(r, 250)); if (!sigo()) return []; const l = yt.getPlaylist?.() || []; if (l.length && l.join() !== antes) return listasVistas[pl] = [...l]; } return []; }
@@ -128,6 +130,7 @@ let mitad = null, vivoT = 0, fin = null; const sigue = {}; let racha = [];
 setInterval(() => { if (!lista || !act || suelta || apagada) return; const s = yt.getPlayerState?.();
   if (listo !== act.id) { if (prendida && Date.now() - carga > 9000 && s !== 1 && s !== 3 && !$('nieve').dataset.aviso) { $('nieve').dataset.aviso = 1; osd('TOCÁ LA PANTALLA', 6000); } return; }
   delete $('nieve').dataset.aviso; const d = yt.getDuration?.() || 0, t = yt.getCurrentTime?.() || 0;
+  if (act.sd && d > 5 && d < 2700 && Date.now() - carga > 2500 && yt.getVideoData?.().video_id === act.id) { rotas[act.id] = Date.now(); guardar('rotas', rotas); return paso(1); }   // era un resumen, no un partido entero
   if (enVivo()) { if (Date.now() - vivoT > 6e5) { vivoT = Date.now(); graf(); } return; }
   if (d > 12 && t >= d / 2 && t < d / 2 + 20 && mitad !== can.id + act.id) { mitad = can.id + act.id; graf(); }   // "Estás viendo", a la mitad del video
   // por terminar: solo tapa. El que pasa al siguiente es el final de verdad (estado 0), así un anuncio o un dato viejo de YouTube no corta nada

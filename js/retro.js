@@ -17,7 +17,7 @@ const Retro = (() => {
     'Villa Dálmine', 'Flandria', 'Tristán Suárez', 'Comunicaciones', 'Acassuso', 'Defensores de Belgrano', 'Excursionistas', 'Sportivo Italiano', 'Deportivo Morón', 'Mitre', 'Agropecuario', 'Alvarado',
     'Chaco For Ever', 'Juventud Unida', 'Talleres de Remedios de Escalada', 'Colegiales', 'Fénix', 'J.J. Urquiza', 'San Telmo', 'Dock Sud', 'Argentino de Quilmes', 'Deportivo Armenio', 'UAI Urquiza'];
   const hidden = () => (db.retro = db.retro || {}, db.retro.hidden = db.retro.hidden || [], db.retro.hidden);
-  let cache = S.get('retroCache', {}), busy = null, prog = '', tab = S.get('retroTab', 'partidos'), team = S.get('retroTeam', ''), q = '', limit = 60, edit = null;
+  let cache = S.get('retroCache', {}), busy = null, probado = false, prog = '', tab = S.get('retroTab', 'partidos'), team = S.get('retroTeam', ''), q = '', limit = 60, edit = null;
   // se guarda solo lo que se muestra (el canal tiene unos 20.000 videos y entero no entra); si igual no hay lugar, se achican los resúmenes
   const saveCache = () => {
     const pas = v => v.filter(isPaP), fpt = cache.fpt?.vids || [];
@@ -53,11 +53,11 @@ const Retro = (() => {
   }
   async function uploadsOf(handle) { const j = await Canales.yt('channels', { part:'contentDetails', forHandle:handle }); const x = j.items?.[0]; if (!x) throw new Error('No encontré ' + handle); return x.contentDetails.relatedPlaylists.uploads; }
   async function refresh(key) {
-    if (busy || !db.key) return; busy = key;
+    if (busy || !db.key) return; busy = key; if (key === 'fpt') probado = true;
     try {
       const c = cache[key] = cache[key] || { vids:[] }, known = new Set(c.vids.map(x => x.v));
       let ids = [];
-      if (key === 'fpt') ids = await listIds(await uploadsOf(FPT.handle), known);
+      if (key === 'fpt') { const up = await uploadsOf(FPT.handle); ids = (await listIds('UULV' + up.slice(2), new Set())).filter(v => !known.has(v)); ids.push(...await listIds(up, known, 60)); c.v = 2; }   // las transmisiones son los partidos enteros; los resúmenes, los últimos 3.000
       if (key === 'asc') for (const pl of ASC) ids.push(...await listIds(pl, known));
       if (key === 'pap') {
         ids = await listIds(await uploadsOf(PAP.handle), known);
@@ -101,7 +101,7 @@ const Retro = (() => {
   function render(el, mode) {
     if (mode === 'pap') tab = 'pap'; else if (tab === 'pap') tab = 'partidos';
     const key = keyOf(tab), c = cache[key];
-    if (db.key && !busy && (!c || (key === 'pap' && Date.now() - (c.at || 0) > 7 * 864e5))) setTimeout(() => refresh(key), 50);   // retro: listas cerradas, se leen una sola vez
+    if (db.key && !busy && (!c || (key === 'fpt' && c.v !== 2 && !probado) || (key === 'pap' && Date.now() - (c.at || 0) > 7 * 864e5))) setTimeout(() => refresh(key), 50);   // retro: listas cerradas, se leen una sola vez
     const hid = new Set(hidden());
     let all = lists[tab]().filter(x => !hid.has(x.v));
     const counts = {}; if (tab !== 'pap') for (const x of all) { const n = norm(x.t); for (const tm of TEAMS) if (teamRe(tm).test(n)) counts[tm] = (counts[tm] || 0) + 1; }

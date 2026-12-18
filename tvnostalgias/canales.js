@@ -46,21 +46,37 @@ const ANTES = [
 ].map(([n, nom, b, f]) => ({ id:'n' + n, n, nom, b, items:() => mezclar(todas().filter(f), nom) }));
 
 /* ---------- Fútbol para todos: los mismos partidos que Fútbol retro de FUNVS ---------- */
-let partidos = null;
-const RES = /resumen|goles|gol de|compacto|lo mejor|highlights|jugadas/i, OTRA = /copa|libertadores|sudamericana|seleccion|mundial|eliminatoria|amistoso|femenin|basquet|primera [cd]\b|b metro|metropolitana|reserva|entrevista|conferencia/;
-const SEGUNDA = /\bb nacional|nacional b\b|primera nacional|segunda divisi/;
+let partidos = null, vf = 0; const vistosF = new Set(), memoF = {};   // vf: cambia cada vez que se suman partidos
+const RES = /resumen|goles|gol de|compacto|lo mejor|highlights|jugadas/i, OTRA = /libertadores|sudamericana|seleccion|mundial|eliminatoria|amistoso|femenin|futsal|basquet|reserva|entrevista|conferencia|promo\b/;
+function division(n, def) { if (OTRA.test(n)) return 0; if (/copa argentina/.test(n)) return 6; if (/\bcopa\b/.test(n)) return 0; if (/\bb ?nacional|nacional b\b|primera nacional|segunda divisi/.test(n)) return 2;
+  if (/metropolitana|b metro|primera (division )?b\b/.test(n)) return 3; if (/primera (division )?c\b/.test(n)) return 4; if (/primera (division )?d\b/.test(n)) return 5; return def; }
+function sumar(l, def) { const fuera = new Set(leerLS('hub2')?.retro?.hidden || []); let k = 0; l.forEach(x => { if (vistosF.has(x.id) || fuera.has(x.id) || (x.d && x.d < 75 * 60) || RES.test(x.t)) return; const n = norm(x.t), div = division(n, def); if (!div) return; vistosF.add(x.id); k++;
+    const t = x.t.replace(/\s*[|#].*$/, '').replace(/^(f[uú]tbol en vivo|supercl[aá]sico)[.:]?\s*/i, '').replace(/\s*[-–.]\s*(f[uú]tbol para todos|fpt)\s*\.?$/i, '').trim() || x.t;
+    partidos.push({ id:x.id, t, d:x.d, y:x.y, nt:n, div, a:+(/\b(20[01]\d)\b/.exec(n)?.[1] || x.y?.slice(0, 4) || 0), ...(x.t ? {} : { sd:1 }) }); });   // sd: no se sabe cuánto dura
+  if (k) vf++; return k; }
 async function cargarPartidos() {
-  if (partidos) return; const c = leerLS('retroCache') || {}, fuera = new Set(leerLS('hub2')?.retro?.hidden || []);
-  const f = c.fpt?.vids?.map(x => ({ id:x.v, t:x.t, d:x.d, y:x.y })) || leer('fpt', null) || [];
-  const propios = PARTIDOS.map(([id, t, torneo, n]) => ({ id, t:`${t}. Fecha ${n}. ${torneo}`, d:0, y:(/20\d\d/.exec(torneo) || [''])[0] }));
-  const asc = (c.asc?.vids || []).map(x => ({ id:x.v, t:x.t, d:x.d, y:x.y }));
-  const vistos = new Set(); partidos = [...propios, ...f, ...asc].filter(x => (!x.d || x.d >= 75 * 60) && !RES.test(x.t) && !fuera.has(x.id) && !vistos.has(x.id) && vistos.add(x.id)).map(x => { const n = norm(x.t), seg = SEGUNDA.test(n);
-    return { ...x, t:x.t.replace(/\s*[|#].*$/, '').replace(/\s*[-–.]\s*(f[uú]tbol para todos|fpt)\s*\.?$/i, '').trim() || x.t, nt:n, div:seg ? 2 : OTRA.test(n) ? 0 : 1, a:+(/\b(20[01]\d)\b/.exec(n)?.[1] || x.y?.slice(0, 4)) }; }).filter(x => x.div);
+  if (partidos) return; partidos = []; const c = leerLS('retroCache') || {}, de = v => (v || []).map(x => ({ id:x.v, t:x.t, d:x.d, y:x.y }));
+  sumar(PARTIDOS.map(([id, t, torneo, n]) => ({ id, t:`${t}. ${n ? `Fecha ${n}. ` : ''}${torneo}`, d:0, y:(/20\d\d/.exec(torneo) || [''])[0] })), 1);
+  sumar(de(c.fpt?.vids), 1); sumar(de(c.asc?.vids), 2); const g = leer('futbol', { hechas:[], l:[] }); g.l.forEach(([id, t, d, y, def]) => sumar([{ id, t, d, y:String(y) }], def));
+  if (leerLS('hub2')?.key) leerListas(g);
 }
-const EQUIPOS = ['Vélez', 'Boca', 'River', 'Racing', 'Independiente', 'San Lorenzo', 'Huracán', 'Estudiantes', 'Gimnasia', "Newell's", 'Rosario Central', 'Lanús', 'Banfield', 'Argentinos', 'Tigre', 'Colón', 'Unión', 'Belgrano', 'Godoy Cruz', 'Arsenal', 'Olimpo', 'Quilmes', 'Instituto', 'Ferro'];
-const deFutbol = (n, id, nom, b, f) => ({ id, n, nom, b, cargar:cargarPartidos, items:() => mezclar((partidos || []).filter(f), id) });
-const FUTBOL = () => (cargarPartidos(), [deFutbol(16, 'f1', 'Primera División', 'Partidos enteros', x => x.div === 1), deFutbol(17, 'f2', 'Segunda: B Nacional', 'Partidos enteros', x => x.div === 2),
-  ...EQUIPOS.map((e, i) => { const r = new RegExp('\\b' + norm(e) + '\\b'); return deFutbol(18 + i, 'e' + norm(e).replace(/\W/g, ''), e, 'Por equipo', x => r.test(x.nt)); }).filter(c => c.items().length)]);
+async function leerListas(g) {   // una sola vez por aparato, de fondo: unas 180 unidades de las 10.000 diarias
+  for (const [pl, def] of LISTAS_FUTBOL) { if (g.hechas.includes(pl)) continue;
+    let l; try { l = await subidos(pl, 40, 75 * 60); } catch { return; }   // sin cuota o sin internet: sigue la próxima vez
+    g.hechas.push(pl); const ya = new Set(g.l.map(x => x[0])); l.forEach(x => ya.has(x.id) || RES.test(x.t) || !division(norm(x.t), def) || g.l.push([x.id, x.t.replace(/\s*[|#].*$/, ''), x.d, +x.y.slice(0, 4), division(norm(x.t), def)]));
+    guardar('futbol', g); sumar(l, def); dispatchEvent(new Event('partidos')); }
+}
+async function listasSinClave(div) {   // sin clave: los números de los videos salen del reproductor, sin título hasta que se ven
+  if (leerLS('hub2')?.key || !window.leerLista) return; const g = leer('futbolsc', {});
+  for (const [pl, def, si] of LISTAS_FUTBOL) if (si && def === div) { const l = g[pl] || await window.leerLista(pl); if (!l?.length) continue; if (!g[pl]) { g[pl] = l; guardar('futbolsc', g); }
+    let k = 0; l.forEach(id => { if (vistosF.has(id)) return; vistosF.add(id); k++; partidos.push({ id, t:'', d:0, y:'', nt:'', div, a:0, sd:1 }); }); if (k) { vf++; dispatchEvent(new Event('partidos')); } }
+}
+const EQUIPOS = ['Vélez', 'Boca', 'River', 'Racing', 'Independiente', 'San Lorenzo', 'Huracán', 'Estudiantes', 'Gimnasia', "Newell's", 'Rosario Central', 'Lanús', 'Banfield', 'Argentinos', 'Tigre', 'Colón', 'Unión', 'Belgrano', 'Talleres', 'Godoy Cruz', 'Arsenal', 'Olimpo', 'Quilmes', 'Instituto', 'Ferro',
+  'Chacarita', 'Nueva Chicago', 'All Boys', 'Atlanta', 'Almagro', 'Los Andes', 'Platense', 'Deportivo Morón', 'Temperley', 'Almirante Brown', 'Brown de Adrogué', 'Defensores de Belgrano', 'Deportivo Merlo', 'Laferrere', 'Sacachispas', 'Sportivo Italiano', 'El Porvenir', 'Dock Sud'];
+const deFutbol = (n, id, nom, b, f, div) => ({ id, n, nom, b, div, cargar:async () => { await cargarPartidos(); if (div) await listasSinClave(div); }, items:() => memoF[id]?.vf === vf ? memoF[id].l : (memoF[id] = { vf, l:mezclar((partidos || []).filter(f), id) }).l });
+const ALIAS_EQ = { 'Nueva Chicago':'chicago', 'Deportivo Morón':'moron', "Newell's":'newell.?s', 'Deportivo Merlo':'merlo', 'Sportivo Italiano':'italiano', 'Boca':'boca(?! unidos)', 'Independiente':'independiente(?! (riv|rm|r\\b))', 'Belgrano':'(?<!de |def\\.? |defensores |sp\\. |sportivo )belgrano', 'Argentinos':'argentinos', 'Estudiantes':'estudiantes(?! (de buenos|\\(ba))', 'Defensores de Belgrano':'(defensores de|def\\.?( de)?) belgrano', 'Gimnasia':'gimnasia(?! (de jujuy|\\(?j))' };
+const FUTBOL = () => (cargarPartidos(), [...Object.entries(DIVS).map(([d, nom], i) => deFutbol(16 + i, 'f' + d, nom, 'Por división', x => x.div === +d, +d)),
+  ...EQUIPOS.map((e, i) => { const r = new RegExp('(^|[^a-z])' + (ALIAS_EQ[e] || norm(e)) + '(?![a-z])'); return deFutbol(22 + i, 'e' + norm(e).replace(/\W/g, ''), e, 'Por equipo', x => r.test(x.nt)); })]);
 
 /* ---------- Hoy ---------- */
 const CUNA = { ch:'UCBOlzLZj-aWwFCpAYsxL8LA', nom:'Cuna de Oro', base:[   // base por si este aparato no tiene tu clave; con clave se lee el canal entero
@@ -91,6 +107,6 @@ function HOY() {
   return r;
 }
 let fut = null;
-const canalesDe = m => m === 'antes' ? ANTES.filter(c => c.items().length) : m === 'futbol' ? (fut ??= FUTBOL()).filter(c => !partidos || c.items().length) : HOY();
+const canalesDe = m => m === 'antes' ? ANTES.filter(c => c.items().length) : m === 'futbol' ? (fut ??= FUTBOL()).filter(c => !partidos || c.div || c.items().length) : HOY();
 const aniosDe = m => m === 'antes' ? [...new Set([...Array.from({ length:HASTA - DESDE + 1 }, (_, i) => DESDE + i)])] : m === 'futbol' && partidos ? [...new Set(partidos.map(x => x.a))].filter(a => a > 2007 && a < 2020).sort() : [];
 const canalAnio = (m, a) => m === 'antes' ? { id:'a' + a, anio:a, nom:'Todo ' + a, items:() => cajonAnio(a) } : { id:'fa' + a, anio:a, nom:'Fútbol ' + a, cargar:cargarPartidos, items:() => mezclar((partidos || []).filter(x => x.a === a), 'fa' + a) };
