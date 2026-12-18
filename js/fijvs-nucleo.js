@@ -1,4 +1,4 @@
-/* FIJVS · núcleo compartido por la app (repo Fijvs) y la tarjeta de FUNVS (js/fijvs.js): agenda, picks, resultados y puntos.
+/* FIJVS · núcleo compartido por la app (fijvs/) y la tarjeta de FUNVS (js/fijvs.js): agenda, picks, resultados y puntos.
    Picks en localStorage 'fijvs' → { v:1, p:{ id:pick } }. FUNVS los lleva a db.fijvs (Gist privado) y así viajan entre aparatos.
    pick: { id, sp, p (liga ESPN), date, comp, h, a, w:'h'|'d'|'a', m:'aj'|'co'|'pa', hs, as, s, ph, pa, u (última edición), del, r }
    r (resultado): { hs, as, sc, names, top, topN, pts, nul, man } */
@@ -70,7 +70,7 @@ const Fij = (() => {
   function simple(ev, comp) {
     comp = comp || ev.competitions?.[0]; const h = comp?.competitors?.find(c => c.homeAway === 'home'), a = comp?.competitors?.find(c => c.homeAway === 'away'); if (!h || !a) return null;
     const st = ev.status || comp.status || {}, t = st.type || {}, nul = /postpon|cancel|suspend|abandon|forfeit/i.test(t.name || '');
-    const T = c => ({ id:String(c.team?.id || c.id), name:c.team?.displayName || '', short:c.team?.shortDisplayName || c.team?.abbreviation || '', logo:c.team?.logo || c.team?.logos?.[0]?.href || '', rec:(c.records || c.record || []).map?.(r => [r.type || r.name, r.summary || r.displayValue]) || [] });
+    const T = c => ({ id:String(c.team?.id || c.id), name:c.team?.displayName || '', abr:c.team?.abbreviation || '', short:c.team?.shortDisplayName || c.team?.abbreviation || '', logo:c.team?.logo || c.team?.logos?.[0]?.href || '', rec:(c.records || c.record || []).map?.(r => [r.type || r.name, r.summary || r.displayValue]) || [] });
     const g = (comp.details || []).filter(d => d.scoringPlay && !d.ownGoal && !d.shootout).map(d => d.athletesInvolved?.[0] || d.participants?.[0]?.athlete).filter(Boolean);
     return { id:String(ev.id), date:ev.date || comp.date, state:t.state || 'pre', nul, reloj:t.state === 'in' ? (/half/i.test(t.name || '') ? 'Entretiempo' : t.shortDetail || st.displayClock || 'En juego') : '', h:T(h), a:T(a), hs:num(h), as:num(a), sc:g.map(x => String(x.id)), names:g.map(x => x.displayName).filter(Boolean) };
   }
