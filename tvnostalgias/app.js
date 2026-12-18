@@ -188,8 +188,9 @@ const reloj = () => { const h = new Date(); $('hora').textContent = h.toLocaleTi
 
 /* ---------- ajustes: se guardan por modo ---------- */
 const TELES = { plata:'Plateado', negro:'Negro con perilla', madera:'De madera', blanca:'Blanca de cocina', lcd:'LCD con pie', led:'LED con patitas', pared:'Colgada en la pared' }, CHATAS = ['lcd', 'led', 'pared'];
-const DE = { antes:{ tele:'plata', fondo:'#0b2f86' }, futbol:{ tele:'lcd', fondo:'#4f8fc9' }, hoy:{ tele:'lcd', fondo:'#2b2f3a' } };
-const FONDOS = { '#0b2f86':'Azul', '#4f8fc9':'Celeste', '#2b2f3a':'Gris', '#0a0b0f':'Negro', '#e7dfcf':'Crema', '#2f5d4a':'Verde', '#7a2e2e':'Bordó' };
+const DE = { antes:{ tele:'plata', fondo:ABUELA }, futbol:{ tele:'lcd', fondo:ABUELA }, hoy:{ tele:'lcd', fondo:ABUELA } };
+if (!leer('abuela', 0)) { for (const m of Object.keys(MODOS)) { const a = leer('aj_' + m, null); if (a) guardar('aj_' + m, { ...a, fondo:ABUELA }); } guardar('abuela', 1); }   // una sola vez: pasa todo al cuarto nuevo; después manda lo que elijas
+const FONDOS = { [ABUELA]:'Casa de la abuela', '#0b2f86':'Azul', '#4f8fc9':'Celeste', '#2b2f3a':'Gris', '#0a0b0f':'Negro', '#e7dfcf':'Crema', '#2f5d4a':'Verde', '#7a2e2e':'Bordó' };
 let aj; const cargarAj = () => { aj = { luz:100, brillo:100, grano:40, formato:0, ...DE[modo], ...leer('aj_' + modo, modo === 'antes' && leer('tele') ? { tele:leer('tele') } : {}) }; if (!TELES[aj.tele]) aj.tele = DE[modo].tele; };
 function ajustar(c = {}) { Object.assign(aj, c); guardar('aj_' + modo, aj); B.dataset.tele = aj.tele; const chata = CHATAS.includes(aj.tele); B.classList.toggle('chata', chata);
   const s = $('pieza').style; s.setProperty('--fondo', aj.fondo); s.setProperty('--sombra', 1 - aj.luz / 100); s.setProperty('--oscuro', 1 - aj.brillo / 100);
@@ -198,8 +199,8 @@ function ajustar(c = {}) { Object.assign(aj, c); guardar('aj_' + modo, aj); B.da
   for (const b of $('modelo').children) b.setAttribute('aria-pressed', b.dataset.m === aj.tele); for (const b of $('fondos').children) if (b.dataset.c) b.setAttribute('aria-pressed', b.dataset.c === aj.fondo);
   $('color').value = aj.fondo; $('grano2').value = aj.grano; $('granov').textContent = aj.grano ? aj.grano + ' %' : 'Sin lluvia'; const gr = modo === 'antes' || !chata; $('gra').hidden = !gr; $('grano').hidden = !gr || !aj.grano; s.setProperty('--grano', aj.grano / 100); $('luz').value = aj.luz; $('luzv').textContent = aj.luz + ' %'; $('brillo').value = aj.brillo; $('brillov').textContent = aj.brillo + ' %'; $('formato').setAttribute('aria-pressed', !!aj.formato); $('llu').hidden = modo !== 'antes'; }
 $('modelo').append(...Object.entries(TELES).map(([k, v]) => { const b = boton(v, false, () => ajustar({ tele:k })); b.dataset.m = k; return b; }));
-$('fondos').prepend(...Object.entries(FONDOS).map(([k, v]) => { const b = boton('', false, () => ajustar({ fondo:k }), 'muestra'); b.dataset.c = k; b.style.setProperty('--c', k); b.title = v; b.setAttribute('aria-label', 'Fondo ' + v); return b; }));
-$('grano2').oninput = e => ajustar({ grano:+e.target.value }); $('color').oninput = e => ajustar({ fondo:e.target.value }); $('luz').oninput = e => ajustar({ luz:+e.target.value }); $('brillo').oninput = e => ajustar({ brillo:+e.target.value }); $('formato').onclick = () => ajustar({ formato:aj.formato ? 0 : 1 });
+$('fondos').prepend(...Object.entries(FONDOS).map(([k, v]) => { const b = boton('', false, () => { ajustar({ fondo:k }); if (B.classList.contains('pov')) Cuarto.poner($('pieza'), modo); }, 'muestra'); b.dataset.c = k; b.style.setProperty('--c', k); b.title = v; b.setAttribute('aria-label', 'Fondo ' + v); return b; }));
+$('grano2').oninput = e => ajustar({ grano:+e.target.value }); $('color').oninput = e => { ajustar({ fondo:e.target.value }); if (B.classList.contains('pov')) Cuarto.poner($('pieza'), modo); }; $('luz').oninput = e => ajustar({ luz:+e.target.value }); $('brillo').oninput = e => ajustar({ brillo:+e.target.value }); $('formato').onclick = () => ajustar({ formato:aj.formato ? 0 : 1 });
 const verLluvia = () => { $('lluvia').value = lluvia; $('lluviav').textContent = lluvia ? lluvia + ' %' : 'Sin sonido'; }; $('lluvia').oninput = e => { lluvia = +e.target.value; verLluvia(); }; $('lluvia').onchange = () => { guardar('lluvia', lluvia); siseo(); }; verLluvia();
 
 /* ---------- modos y guía ---------- */
