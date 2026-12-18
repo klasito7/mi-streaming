@@ -18,7 +18,15 @@ const Retro = (() => {
     'Chaco For Ever', 'Juventud Unida', 'Talleres de Remedios de Escalada', 'Colegiales', 'Fénix', 'J.J. Urquiza', 'San Telmo', 'Dock Sud', 'Argentino de Quilmes', 'Deportivo Armenio', 'UAI Urquiza'];
   const hidden = () => (db.retro = db.retro || {}, db.retro.hidden = db.retro.hidden || [], db.retro.hidden);
   let cache = S.get('retroCache', {}), busy = null, prog = '', tab = S.get('retroTab', 'partidos'), team = S.get('retroTeam', ''), q = '', limit = 60, edit = null;
-  const saveCache = () => { try { S.set('retroCache', cache); } catch { toast('<b>No entra todo en la memoria del navegador</b><small>Guardo solo lo más nuevo.</small>', { cls:'info' }); for (const k of Object.keys(cache)) cache[k].vids = cache[k].vids.slice(0, 2500); try { S.set('retroCache', cache); } catch {} } };
+  // se guarda solo lo que se muestra (el canal tiene unos 20.000 videos y entero no entra); si igual no hay lugar, se achican los resúmenes
+  const saveCache = () => {
+    const pas = v => v.filter(isPaP), fpt = cache.fpt?.vids || [];
+    for (const tope of [Infinity, 3000, 1000, 200, 0]) {
+      let n = 0; const o = {}; for (const k of Object.keys(cache)) o[k] = { ...cache[k], vids:k === 'pap' ? pas(cache[k].vids) : k === 'asc' ? cache[k].vids.filter(isMatch) : fpt.filter(x => isMatch(x) || (isRes(x) && n++ < tope)) };
+      try { localStorage.setItem('retroCache', JSON.stringify(o)); if (tope !== Infinity) toast('<b>Queda poco lugar en este navegador</b><small>Guardé los partidos y solo los resúmenes más nuevos.</small>', { cls:'info' }); return; } catch {}
+    }
+    toast('<b>No hay lugar en este navegador</b><small>No pude guardar la lista de Fútbol retro.</small>', { cls:'info' });
+  };
   const secs = d => { const m = /P(?:(\d+)D)?T?(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/.exec(d || '') || []; return (+m[1] || 0) * 86400 + (+m[2] || 0) * 3600 + (+m[3] || 0) * 60 + (+m[4] || 0); };
 
   /* ---------- lectura de YouTube (con tu clave) ---------- */

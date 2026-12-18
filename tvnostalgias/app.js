@@ -30,7 +30,7 @@ const rotulo = () => can.prog ? (can.tanda ? 'YA VOLVEMOS\nDESPUÉS DE LA TANDA'
 async function sintonizar(c, item) {
   anotar(); clearTimeout(sigT); grafOff(); const yo = ++turno; can = c; act = null; saltos = 0; guardar('can_' + modo, c.id);
   if (c.cargar) { if (prendida) { tapa(60e3); listo = null; try { yt?.stopVideo?.(); } catch {} osd(rotulo() + (c.prog ? '\nBUSCANDO' : '\nBUSCANDO SEÑAL'), 60e3); } pintar();
-    try { await c.cargar(); } catch (e) { if (yo !== turno) return; osd(c.prog ? e.message : modo === 'futbol' ? 'SIN PARTIDOS\nABRÍ UNA VEZ FÚTBOL RETRO EN FUNVS' : 'SIN SEÑAL', 12e3); return pintar(); } if (yo !== turno) return; }
+    try { await c.cargar(); } catch (e) { if (yo !== turno) return; osd(c.prog ? e.message : 'SIN SEÑAL', 12e3); return pintar(); } if (yo !== turno) return; }
   const l = cola(c); if (!l.length) { osd('SIN SEÑAL', 6000); return pintar(); }
   let i = c.azar ? Math.floor(Math.random() * l.length) : 0, t = 0; const e = est[c.id], k = e ? l.findIndex(x => x.id === e.id) : -1;
   if (item) i = Math.max(0, l.findIndex(x => x.id === item.id));

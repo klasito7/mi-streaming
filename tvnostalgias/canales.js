@@ -51,16 +51,16 @@ const RES = /resumen|goles|gol de|compacto|lo mejor|highlights|jugadas/i, OTRA =
 const SEGUNDA = /\bb nacional|nacional b\b|primera nacional|segunda divisi/;
 async function cargarPartidos() {
   if (partidos) return; const c = leerLS('retroCache') || {}, fuera = new Set(leerLS('hub2')?.retro?.hidden || []);
-  let f = c.fpt?.vids?.map(x => ({ id:x.v, t:x.t, d:x.d, y:x.y })) || leer('fpt', null);
-  if (!f?.length) { const j = await api('channels', { part:'contentDetails', forHandle:'@FutbolParaTodos' }), u = j.items?.[0]?.contentDetails.relatedPlaylists.uploads; f = u ? await subidos(u, 200, 75 * 60) : []; guardar('fpt', f); }
+  const f = c.fpt?.vids?.map(x => ({ id:x.v, t:x.t, d:x.d, y:x.y })) || leer('fpt', null) || [];
+  const propios = PARTIDOS.map(([id, t, torneo, n]) => ({ id, t:`${t}. Fecha ${n}. ${torneo}`, d:0, y:(/20\d\d/.exec(torneo) || [''])[0] }));
   const asc = (c.asc?.vids || []).map(x => ({ id:x.v, t:x.t, d:x.d, y:x.y }));
-  const vistos = new Set(); partidos = [...f, ...asc].filter(x => x.d >= 75 * 60 && !RES.test(x.t) && !fuera.has(x.id) && !vistos.has(x.id) && vistos.add(x.id)).map(x => { const n = norm(x.t), seg = SEGUNDA.test(n);
+  const vistos = new Set(); partidos = [...propios, ...f, ...asc].filter(x => (!x.d || x.d >= 75 * 60) && !RES.test(x.t) && !fuera.has(x.id) && !vistos.has(x.id) && vistos.add(x.id)).map(x => { const n = norm(x.t), seg = SEGUNDA.test(n);
     return { ...x, t:x.t.replace(/\s*[|#].*$/, '').replace(/\s*[-–.]\s*(f[uú]tbol para todos|fpt)\s*\.?$/i, '').trim() || x.t, nt:n, div:seg ? 2 : OTRA.test(n) ? 0 : 1, a:+(/\b(20[01]\d)\b/.exec(n)?.[1] || x.y?.slice(0, 4)) }; }).filter(x => x.div);
 }
 const EQUIPOS = ['Vélez', 'Boca', 'River', 'Racing', 'Independiente', 'San Lorenzo', 'Huracán', 'Estudiantes', 'Gimnasia', "Newell's", 'Rosario Central', 'Lanús', 'Banfield', 'Argentinos', 'Tigre', 'Colón', 'Unión', 'Belgrano', 'Godoy Cruz', 'Arsenal', 'Olimpo', 'Quilmes', 'Instituto', 'Ferro'];
 const deFutbol = (n, id, nom, b, f) => ({ id, n, nom, b, cargar:cargarPartidos, items:() => mezclar((partidos || []).filter(f), id) });
-const FUTBOL = () => [deFutbol(16, 'f1', 'Primera División', 'Partidos enteros', x => x.div === 1), deFutbol(17, 'f2', 'Segunda: B Nacional', 'Partidos enteros', x => x.div === 2),
-  ...EQUIPOS.map((e, i) => { const r = new RegExp('\\b' + norm(e) + '\\b'); return deFutbol(18 + i, 'e' + norm(e).replace(/\W/g, ''), e, 'Por equipo', x => r.test(x.nt)); })];
+const FUTBOL = () => (cargarPartidos(), [deFutbol(16, 'f1', 'Primera División', 'Partidos enteros', x => x.div === 1), deFutbol(17, 'f2', 'Segunda: B Nacional', 'Partidos enteros', x => x.div === 2),
+  ...EQUIPOS.map((e, i) => { const r = new RegExp('\\b' + norm(e) + '\\b'); return deFutbol(18 + i, 'e' + norm(e).replace(/\W/g, ''), e, 'Por equipo', x => r.test(x.nt)); }).filter(c => c.items().length)]);
 
 /* ---------- Hoy ---------- */
 const CUNA = { ch:'UCBOlzLZj-aWwFCpAYsxL8LA', nom:'Cuna de Oro', base:[   // base por si este aparato no tiene tu clave; con clave se lee el canal entero
