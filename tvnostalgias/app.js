@@ -3,7 +3,7 @@ const $ = i => document.getElementById(i), B = document.body;
 const MES = ['','Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
 let modo = MODOS[new URLSearchParams(location.search).get('m')] ? new URLSearchParams(location.search).get('m') : leer('modo', 'antes');
 if (!leer('rotas2', 0)) { guardar('rotas', {}); guardar('rotas2', 1); }   // lo que quedó marcado con la versión anterior se vuelve a probar
-let rotas = leer('rotas', {}), orden = 's', vol = leer('vol', 70);   // rotas: id → cuándo falló
+let rotas = leer('rotas', {}), orden = 's', vol = leer('vol', 70), mudo = false, apagada = false, grafM = leer('graf', 'todo');   // rotas: id → cuándo falló
 let yt = null, lista = false, prendida = false, can = null, act = null, saltos = 0, osdT, sigT, turno = 0;
 // dónde quedó cada canal. Mientras la página está abierta el tiempo corre, como en la tele; si la cerraste, sigue donde lo dejaste
 const est = leer('est', {}); for (const k in est) est[k].at = Date.now();
@@ -38,7 +38,7 @@ async function sintonizar(c, item) {
   ver(l[i], t, true);
 }
 function ver(v, t = 0, cambio) {
-  clearTimeout(sigT); grafOff(); act = v; desde = t; listo = tapando = null; carga = Date.now(); pintar(); if (!prendida) return;
+  if (apagada) encendida(true); clearTimeout(sigT); grafOff(); act = v; desde = t; listo = tapando = null; carga = Date.now(); pintar(); if (!prendida) return;
   tapa(20e3); if (cambio) { siseo(); osd(rotulo(), 4000); }
   if (lista) { yt.setVolume(0); yt.loadVideoById({ videoId:v.id, startSeconds:Math.floor(t) }); }
 }
@@ -117,15 +117,15 @@ function grilla() {
    1) El reproductor es más alto que la pantalla: el título, el logo y la barra quedan afuera del recorte.  2) Los toques no le llegan.
    3) Todo cambio pasa tapado hasta que hay imagen.  4) Corta un segundo antes del final, sin videos sugeridos.  5) No hay pausa: si algo lo frena, sigue solo. */
 function estado(n) {
-  if (!act) return;
-  if (n === 1) { saltos = 0; racha = []; sinSub(); $('tubo').classList.add('anda'); if (listo !== act.id && tapando !== act.id) { const id = act.id; tapando = id; setTimeout(() => { if (act?.id !== id) return; listo = id; tapando = null; sinSub(); yt.unMute?.(); yt.setVolume(vol); destapar(250); if (!act.t) pintar(); }, 900); } }
+  if (!act || apagada) return;
+  if (n === 1) { saltos = 0; racha = []; sinSub(); $('tubo').classList.add('anda'); if (listo !== act.id && tapando !== act.id) { const id = act.id; tapando = id; setTimeout(() => { if (act?.id !== id) return; listo = id; tapando = null; sinSub(); yt.unMute?.(); yt.setVolume(mudo ? 0 : vol); destapar(250); if (!act.t) pintar(); }, 900); } }
   if (n === 2 && !suelta) setTimeout(() => { if (yt.getPlayerState?.() === 2 && !suelta) yt.playVideo(); }, 150);
   if (n === 0 && listo === act.id) { const d = yt.getDuration?.() || 0, t = yt.getCurrentTime?.() || 0;
     if (d > 20 && t < d - 8 && (sigue[act.id] = (sigue[act.id] || 0) + 1) < 3) return ver(act, t);   // se cortó antes de terminar: sigue el mismo, desde ahí
     listo = null; tapa(20e3); paso(1); }
 }
 let mitad = null, vivoT = 0, fin = null; const sigue = {}; let racha = [];
-setInterval(() => { if (!lista || !act || suelta) return; const s = yt.getPlayerState?.();
+setInterval(() => { if (!lista || !act || suelta || apagada) return; const s = yt.getPlayerState?.();
   if (listo !== act.id) { if (prendida && Date.now() - carga > 9000 && s !== 1 && s !== 3 && !$('nieve').dataset.aviso) { $('nieve').dataset.aviso = 1; osd('TOCÁ LA PANTALLA', 6000); } return; }
   delete $('nieve').dataset.aviso; const d = yt.getDuration?.() || 0, t = yt.getCurrentTime?.() || 0;
   if (enVivo()) { if (Date.now() - vivoT > 6e5) { vivoT = Date.now(); graf(); } return; }
@@ -134,12 +134,12 @@ setInterval(() => { if (!lista || !act || suelta) return; const s = yt.getPlayer
   if (d > 5 && d - t < 1.1 && Date.now() - carga > 2500 && yt.getVideoData?.().video_id === act.id) { if (fin?.id !== act.id) { fin = { id:act.id, at:Date.now(), d }; tapa(6000); } else if (Date.now() - fin.at > 4000 && d === fin.d) { fin = null; listo = null; tapa(20e3); paso(1); } } else if (fin?.id === act.id) { fin = null; destapar(0); } }, 250);
 setInterval(() => { if (lista && listo === act?.id) anotar(); }, 10e3); addEventListener('pagehide', anotar);
 let suelta = 0, grafT;
-function graf(ms = 10e3) { if (!act) return; $('ptit').textContent = titulo(); $('osd').classList.remove('on'); $('placa').classList.add('on'); clearTimeout(grafT); grafT = setTimeout(grafOff, ms); }
+function graf(ms = 10e3) { if (!act || grafM !== 'todo') return; $('ptit').textContent = titulo(); $('osd').classList.remove('on'); $('placa').classList.add('on'); clearTimeout(grafT); grafT = setTimeout(grafOff, ms); }
 function grafOff() { clearTimeout(grafT); $('placa').classList.remove('on'); }
-function tocar() { if (!lista) return; if (yt.getPlayerState?.() !== 1) yt.playVideo(); if (listo === act?.id) graf(6000); controles(); }
+function tocar() { if (apagada) return encender(); if (!lista) return; if (yt.getPlayerState?.() !== 1) yt.playVideo(); if (listo === act?.id) graf(6000); controles(); }
 function soltar() { clearTimeout(suelta); $('tubo').classList.remove('anda'); destapar(0); osd('TOCÁ EL VIDEO', 3000); suelta = setTimeout(() => { suelta = 0; $('tubo').classList.add('anda'); }, 15000); }
 function fallo(e) {   // borrado, privado o que no deja verse afuera de YouTube
-  if (!act) return; if ((sigue[act.id] = (sigue[act.id] || 0) + 1) < ([100, 101, 150].includes(e.data) ? 2 : 3)) return ver(act, listo === act.id ? yt.getCurrentTime?.() || desde : desde);   // tropezón del reproductor: reintenta el mismo video
+  if (!act || apagada) return; if ((sigue[act.id] = (sigue[act.id] || 0) + 1) < ([100, 101, 150].includes(e.data) ? 2 : 3)) return ver(act, listo === act.id ? yt.getCurrentTime?.() || desde : desde);   // tropezón del reproductor: reintenta el mismo video
   const id = act.id, l0 = can.items(), i0 = l0.findIndex(c => c.id === id); if ([100, 101, 150].includes(e.data)) { rotas[id] = Date.now(); racha.push(id); guardar('rotas', rotas); }
   tapa(20e3); osd('SIN SEÑAL', 1600); if (++saltos > 8) { racha.forEach(x => delete rotas[x]); racha = []; guardar('rotas', rotas); return osd('SIN SEÑAL\nPROBÁ OTRO CANAL', 8000); }   // si fallan todos seguidos el problema es YouTube o internet: no se marca ninguno
   sigT = setTimeout(() => { const s = [...l0.slice(i0 + 1), ...l0.slice(0, Math.max(0, i0))].find(c => c.id !== id && anda(c)); s ? ver(s) : osd('SIN SEÑAL\nPROBÁ OTRO CANAL', 8000); }, 1200);
@@ -151,7 +151,12 @@ async function prender() {
   const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; s.onerror = () => { osd('SIN INTERNET', 6000); prendida = false; destapar(0); $('prender').hidden = false; s.remove(); }; document.head.append(s);
   if (!act) sintonizar(can); else osd(rotulo(), 5000);
 }
-function volumen(n) { vol = Math.max(0, Math.min(100, vol + n)); guardar('vol', vol); if (lista) { yt.unMute(); if (listo === act?.id) yt.setVolume(vol); } osd('VOL ' + '|'.repeat(vol / 10) + '.'.repeat(10 - vol / 10)); }
+const info = () => { if (grafM === 'todo') return graf(6000); if (act) osd(`${rotulo()}\n${titulo().toUpperCase()}`, 6000); };   // si lo pedís con el control, lo dice igual aunque el grafismo esté apagado
+function encendida(si) { apagada = !si; B.classList.toggle('apagada', apagada); }
+function apagar() { anotar(); clearTimeout(sigT); grafOff(); $('osd').classList.remove('on'); destapar(0); encendida(false); listo = null; try { yt?.stopVideo?.(); } catch {} }
+function encender() { if (!prendida) return prender(); if (can) { encendida(true); sintonizar(can); } }
+function silencio() { mudo = !mudo; if (lista && listo === act?.id) yt.setVolume(mudo ? 0 : vol); osd(mudo ? 'MUDO' : 'VOL ' + '|'.repeat(vol / 10) + '.'.repeat(10 - vol / 10)); }
+function volumen(n) { mudo = false; vol = Math.max(0, Math.min(100, vol + n)); guardar('vol', vol); if (lista) { yt.unMute(); if (listo === act?.id) yt.setVolume(mudo ? 0 : vol); } osd('VOL ' + '|'.repeat(vol / 10) + '.'.repeat(10 - vol / 10)); }
 function sinSub() { for (const m of ['captions', 'cc']) { try { yt.setOption(m, 'track', {}); } catch {} try { yt.unloadModule(m); } catch {} } }
 // sonido de la lluvia (arranca en silencio)
 let lluvia = leer('lluvia', 0), ac;
@@ -161,7 +166,7 @@ function siseo() { if (!lluvia || modo !== 'antes') return; try { ac ??= new Aud
 /* ---------- pantalla completa y sillón ---------- */
 async function pantalla() { if (document.fullscreenElement) return document.exitFullscreen(); try { await $('pieza').requestFullscreen(); await screen.orientation?.lock?.('landscape').catch(() => {}); } catch { osd('NO SE PUEDE ACÁ'); } }
 function sillon(si = !B.classList.contains('pov')) { B.classList.toggle('pov', si); guardar('pov', si); $('sillon').setAttribute('aria-pressed', si); if (si) { Cuarto.poner($('pieza'), modo); scrollTo(0, 0); } controles(); }
-let uiT; function controles() { $('pieza').classList.add('ui'); clearTimeout(uiT); uiT = setTimeout(() => { if (!$('pieza').querySelector('#panel:focus-within,#panel:hover')) $('pieza').classList.remove('ui'); }, 3500); }
+let uiT; function controles() { $('pieza').classList.add('ui'); clearTimeout(uiT); uiT = setTimeout(() => { if (!$('pieza').querySelector('#panel:focus-within,#panel:hover') && !Control.enUso()) $('pieza').classList.remove('ui'); }, 3500); }
 $('pieza').addEventListener('pointermove', controles); addEventListener('keydown', controles);
 document.addEventListener('fullscreenchange', () => { document.querySelector('[data-a=fs]').textContent = document.fullscreenElement ? 'Salir' : 'Pantalla completa'; });
 const reloj = () => { const h = new Date(); $('hora').textContent = h.toLocaleTimeString('es-AR', { hour:'2-digit', minute:'2-digit', hourCycle:'h23' }); $('fecha').textContent = h.toLocaleDateString('es-AR', { weekday:'long', day:'numeric', month:'long' }); }; reloj(); setInterval(reloj, 1000);
@@ -232,6 +237,16 @@ $('prender').onclick = prender; $('toque').onclick = tocar; $('saltar').onclick 
 $('perilla').addEventListener('wheel', e => { e.preventDefault(); if (Math.abs(e.deltaY) > 5 && !giro.t) { giro(e.deltaY > 0 ? 1 : -1); giro.t = setTimeout(() => giro.t = 0, 250); } }, { passive:false });
 const ACC = { cm:() => zap(-1), cp:() => zap(1), vm:() => volumen(-10), vp:() => volumen(10), fs:pantalla, am:() => giro(-1), ap:() => giro(1), gu:() => guia(), aj:verAj, pov:() => sillon() };
 $('panel').addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b) { saltos = 0; ACC[b.dataset.a](); } });
+// el control en la mano (vista desde el sillón)
+let rcM = leer('control', 'tubo'); if (!CONTROLES[rcM]) rcM = 'tubo';
+function elegirControl(m) { rcM = m; guardar('control', m); Control.modelo(m); for (const b of $('controles').children) b.setAttribute('aria-pressed', b.dataset.m === m); }
+Control.armar($('pieza'), a => { saltos = 0; if (a === 'on') return apagada || !prendida ? encender() : apagar(); if (a === 'rc') { const k = Object.keys(CONTROLES); return elegirControl(k[(k.indexOf(rcM) + 1) % k.length]); }
+  if (!prendida && !['gu', 'aj', 'fs', 'pov'].includes(a)) return prender(); if (apagada && ['vm', 'vp', 'mu', 'in'].includes(a)) return;
+  if (/^d\d$/.test(a)) return digito(a[1]); ({ ...ACC, mu:silencio, in:info, sg:() => paso(1) })[a](); });
+$('controles').append(...Object.entries(CONTROLES).map(([k, v]) => { const b = boton(v, false, () => elegirControl(k)); b.dataset.m = k; return b; })); elegirControl(rcM);
+// grafismo: completo, solo la hora y el logo, o nada
+function elegirGraf(m) { grafM = m; guardar('graf', m); B.dataset.graf = m; if (m !== 'todo') grafOff(); for (const b of $('grafs').children) b.setAttribute('aria-pressed', b.dataset.m === m); }
+$('grafs').append(...Object.entries({ todo:'Completo', simple:'Solo hora y logo', no:'Sin grafismo' }).map(([k, v]) => { const b = boton(v, false, () => elegirGraf(k)); b.dataset.m = k; return b; })); elegirGraf(['todo', 'simple', 'no'].includes(grafM) ? grafM : 'todo');
 $('abrirguia').onclick = () => guia();
 $('acuerdo').onclick = () => { if (!act) return; if (!acuerdo.has(act.id) && !todas().some(c => c.id === act.id)) { mias.push({ id:act.id, t:act.t, a:act.a, m:0, d:0, c:act.c || '', g:can.tanda ? 'tanda' : can.lista ? 'series' : 'prog', s:hoy() }); guardar('mias', mias); } acuerdo.has(act.id) ? acuerdo.delete(act.id) : acuerdo.add(act.id); guardar('acuerdo', [...acuerdo]); pintar(); };
 $('orden').onclick = e => { const b = e.target.closest('[data-o]'); if (!b) return; orden = b.dataset.o; for (const x of $('orden').children) x.setAttribute('aria-pressed', x === b); archivo(); };
@@ -248,7 +263,7 @@ addEventListener('keydown', e => { if (e.ctrlKey || e.metaKey || e.altKey || e.t
     if (k === 'arrowdown' || k === 'arrowup') { e.preventDefault(); l[(i + (k === 'arrowdown' ? 1 : -1) + l.length) % l.length]?.focus(); } else if (k === 'escape' || k === 'g' || k === 'contextmenu') { e.preventDefault(); guia(false); } if (k !== 'f') return; }
   if (/^\d$/.test(k)) return digito(k);
   const tv = document.fullscreenElement || B.classList.contains('pov'), btn = e.target.closest('button,a');   // las flechas solo mandan mirando la tele; si no, sirven para moverse por la página
-  const f = { n:() => paso(1), p:() => paso(-1), f:pantalla, g:() => guia(), a:verAj, s:() => sillon(), i:() => graf(6000), ' ':btn ? null : tocar, '+':ACC.vp, '-':ACC.vm, channelup:ACC.cp, channeldown:ACC.cm, mediatracknext:() => paso(1), mediatrackprevious:() => paso(-1) }[k]
+  const f = { n:() => paso(1), p:() => paso(-1), f:pantalla, g:() => guia(), a:verAj, s:() => sillon(), i:info, m:silencio, ' ':btn ? null : tocar, '+':ACC.vp, '-':ACC.vm, channelup:ACC.cp, channeldown:ACC.cm, mediatracknext:() => paso(1), mediatrackprevious:() => paso(-1) }[k]
     || (tv && !btn && { arrowup:ACC.cp, arrowdown:ACC.cm, arrowright:() => paso(1), arrowleft:() => paso(-1), enter:() => guia() }[k]); if (f) { e.preventDefault(); saltos = 0; f(); } });
 ponerModo(modo); setInterval(() => { if (!document.hidden) grilla(); }, 3e5); if (leer('pov', false)) sillon(true);
 window.TVN = { anotar, get act() { return act; }, get can() { return can; }, get listo() { return listo; }, est, sintonizar, canalesDe, graf, ponerModo, ajustar, guia };

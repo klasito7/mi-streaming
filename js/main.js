@@ -95,6 +95,9 @@ function initSettings() {
   $('sync').onclick = () => syncNow(true); $('sync').onkeydown = e => { if (e.key === 'Enter') syncNow(true); };
   document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => b.closest('dialog').close());
   $('setHud').onchange = e => TV.setOn(e.target.checked);
+  // Pantalla TV: grafismo completo, solo hora y logo, o nada (en este aparato)
+  const gm = () => { const m = S.get('grafModo', ''); if (m) document.body.dataset.gm = m; else delete document.body.dataset.gm; $('setGm').value = m; }; gm();
+  $('setGm').onchange = e => { S.set('grafModo', e.target.value); gm(); };
   const zf = () => S.get('zapFx', { on:true, sound:false });
   $('setSkin').onchange = e => Skins.wear(e.target.value);
   $('setYtApp').onchange = e => { S.set('ytApp', e.target.checked); toast(e.target.checked ? '▶️ YouTube se va a abrir en su app, con tu cuenta' : '📺 YouTube se ve adentro de FUNVS', { ms:2500 }); };

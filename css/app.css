@@ -3259,3 +3259,12 @@ body.odini > header, body.odini #scroller, body.odini #bottom { visibility:hidde
 @media (max-height:600px) { #odmenu { --ih:50px; --cy:150px; } .oditems b { font-size:17px; } .oditems .on b { font-size:20px; } }
 /* Fire Stick y modo liviano: sin brillos ni transiciones */
 html.skin-onda.lite #odmenu, html.skin-onda.lite #odmenu * { animation:none !important; transition:none !important; } html.skin-onda.lite .odi, html.skin-onda.lite .odcats svg { filter:none !important; } html.skin-onda.tvapp * { text-shadow:none; } html.skin-onda.tvapp .card, html.skin-onda.tvapp button { box-shadow:none; }
+
+/* Pantalla TV sin el grafismo completo (⚙ Pantalla → Qué se ve en la Pantalla TV): solo hora y logo, o nada. Los controles siguen apareciendo al mover el mouse */
+body[data-gm].tvlock #hud > :not(.hud-logo, .hud-clock, .hud-ctl, .hud-exit), body[data-gm].tvlock :is(#barpop, #breaking, #infobar, #zocalo) { display:none !important; }
+body[data-gm=no].tvlock #hud > :is(.hud-logo, .hud-clock) { display:none !important; }
+body[data-gm].tvlock .hud-clock > :not(.hud-time) { display:none !important; }
+body[data-gm].tvlock #hud .hud-clock { display:block; left:24px; right:auto; bottom:20px; width:auto; height:auto; padding:0; background:none !important; border:0; box-shadow:none; transform:none !important; }
+body[data-gm].tvlock #hud .hud-time { display:block; padding:0; background:none !important; color:#fff; font:500 34px/1 system-ui, Roboto, sans-serif; letter-spacing:0; text-shadow:0 1px 5px #000c; }
+body[data-gm].tvlock #player.tvmode .stage { padding-bottom:0 !important; padding-top:0 !important; } body[data-gm].tvlock .tvart { bottom:0; }
+@media (max-width:700px) { body[data-gm].tvlock #hud .hud-clock { left:14px; bottom:14px; } body[data-gm].tvlock #hud .hud-time { font-size:22px; } }

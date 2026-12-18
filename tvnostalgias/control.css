@@ -1,0 +1,40 @@
+/* control remoto en la mano (control.js) */
+#control{display:none}
+.pov #panel{display:none!important}
+.pov #control{--k:clamp(31px,6.1vh,50px);--alto:13.6;display:block;position:absolute;z-index:14;right:max(calc(var(--k)*-2.4),calc(50vw - var(--k)*12 - 40vh));bottom:min(0px,calc(100vh - var(--k)*13.4));width:calc(var(--k)*10);height:calc(var(--k)*var(--alto));transform-origin:70% 100%;transform:translate(8%,108%) rotate(9deg);visibility:hidden;pointer-events:none;transition:transform .42s cubic-bezier(.2,.8,.25,1),visibility 0s .42s}
+.pov .ui #control,.pov .ui#pieza #control{transform:rotate(-4deg);visibility:visible;transition:transform .42s cubic-bezier(.2,.8,.25,1)}
+#control>svg{position:absolute;left:0;top:0;width:calc(var(--k)*10);height:calc(var(--k)*14);overflow:visible;pointer-events:none}
+#frente .enmesa{transition:opacity .25s}.ui #frente .enmesa{opacity:0}
+#rc{position:absolute;left:calc(var(--k)*.85);top:0;width:calc(var(--k)*5.3);height:calc(var(--k)*15.5);pointer-events:auto;background:var(--cu);border-radius:var(--ra);box-shadow:inset calc(var(--k)*.07) 0 calc(var(--k)*.08) #fff5,inset calc(var(--k)*-.1) 0 calc(var(--k)*.14) #0006,0 calc(var(--k)*.3) calc(var(--k)*.8) #0009}
+#rc .ir{position:absolute;left:38%;width:24%;top:calc(var(--k)*-.1);height:calc(var(--k)*.18);border-radius:40% 40% 0 0;background:#3a0d12}.bip .ir{background:#ff4d5e;box-shadow:0 0 calc(var(--k)*.5) #ff4d5e}
+.teclas{position:absolute;inset:calc(var(--k)*.4) calc(var(--k)*.42) auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:var(--k);column-gap:calc(var(--k)*.22)}
+.teclas button{position:relative;align-self:center;justify-self:center;width:100%;height:calc(var(--k)*.8);padding:0;border:0;display:grid;place-items:center;font:700 calc(var(--k)*.4)/1 Rubik,sans-serif;color:var(--ti);background:var(--te);border-radius:var(--rt);box-shadow:0 calc(var(--k)*.07) 0 var(--so),0 calc(var(--k)*.1) calc(var(--k)*.12) #0007,inset 0 1px 0 #fff4}
+.teclas button::before{content:'';position:absolute;inset:calc(var(--k)*-.1) calc(var(--k)*-.11)}
+.teclas button:active,.teclas button.ap{transform:translateY(calc(var(--k)*.06));box-shadow:0 0 0 var(--so),inset 0 1px 3px #0006}.teclas button:hover{filter:brightness(1.14)}
+.teclas .t{font-size:max(10px,calc(var(--k)*.25));font-weight:500;height:calc(var(--k)*.62)}.teclas .on{width:calc(var(--k)*.84);height:calc(var(--k)*.84);border-radius:50%;background:radial-gradient(circle at 40% 30%,#ef4a54,#b3141f);color:#fff;--so:#6d0b12}.teclas .on svg{width:56%;height:56%}
+.teclas .b{height:100%;font-size:calc(var(--k)*.56);box-shadow:0 calc(var(--k)*.06) 0 var(--so),inset 0 1px 0 #fff3}.teclas .ar{border-radius:var(--rb) var(--rb) 0 0;padding-bottom:calc(var(--k)*.2);margin-top:calc(var(--k)*.12);height:calc(100% - var(--k)*.12);align-self:end;box-shadow:inset 0 1px 0 #fff4}.teclas .ab{border-radius:0 0 var(--rb) var(--rb);padding-top:calc(var(--k)*.2);height:calc(100% - var(--k)*.12);align-self:start}.teclas .b::before{inset:0 calc(var(--k)*-.11)}
+.teclas small{position:absolute;left:0;right:0;top:calc(var(--k)*-.15);text-align:center;font:700 max(10px,calc(var(--k)*.25))/1.1 Rubik,sans-serif;pointer-events:none}
+.teclas .rc{grid-column:1/-1;width:auto;height:calc(var(--k)*.56);padding:0 calc(var(--k)*.4);font-size:max(10px,calc(var(--k)*.25));font-weight:500;background:none!important;box-shadow:none!important;color:var(--le)!important;text-decoration:underline;text-underline-offset:3px}
+#rc .tira{display:none;position:absolute}
+body:not([data-modo=antes]) .teclas .an{visibility:hidden}
+/* 1. gris de la tele de tubo: ladrillo con gomas oscuras */
+[data-rc=tubo]{--ra:calc(var(--k)*.45);--rt:calc(var(--k)*.2);--rb:calc(var(--k)*.3);--cu:linear-gradient(95deg,#d4d5d2,#b9bab6 60%,#9c9d99);--te:linear-gradient(#54575d,#3a3c41);--ti:#fff;--so:#1f2023;--le:#2a2c30}
+[data-rc=tubo] .t{--te:linear-gradient(#f5f5f2,#d8d8d3);--ti:#222428;--so:#85867f}
+/* 2. negro del cable: con cintura y cuatro teclas de color */
+[data-rc=cable]{--ra:calc(var(--k)*1.3) calc(var(--k)*1.3) calc(var(--k)*.9) calc(var(--k)*.9)/calc(var(--k)*.9);--rt:50%/46%;--rb:calc(var(--k)*.6);--cu:linear-gradient(95deg,#34363c,#1b1c20 45%,#0d0e10);--te:linear-gradient(#d9dce2,#aeb2bb);--ti:#15171b;--so:#5f636d;--le:#c3c7d1}
+[data-rc=cable] .b{--te:linear-gradient(#4b4f58,#2c2f36);--ti:#fff;--so:#000}[data-rc=cable] .gu{--te:linear-gradient(#4a86f0,#2757c9);--ti:#fff;--so:#0b2f86}[data-rc=cable] .c1{--te:linear-gradient(#e25560,#b3222d);--ti:#fff;--so:#6d0b12}[data-rc=cable] .c2{--te:linear-gradient(#45a86a,#237a45);--ti:#fff;--so:#0f4524}[data-rc=cable] .c3{--te:linear-gradient(#fff,#d5dae6);--ti:#15171b}
+/* 3. el de siempre, atado con cinta: gastado, con una tecla sin número y los bordes marcados */
+[data-rc=cinta]{--ra:calc(var(--k)*.3);--rt:50%;--rb:calc(var(--k)*.42);--cu:radial-gradient(circle at 12% 30%,#0003 0 2px,#0000 3px),radial-gradient(circle at 86% 12%,#0003 0 3px,#0000 4px),linear-gradient(95deg,#4d4a48,#383533 60%,#262322);--te:linear-gradient(#c9c4b8,#a39d8f);--ti:#2a2723;--so:#5e584c;--le:#d8d2c6}
+[data-rc=cinta] .n{width:calc(var(--k)*.86)}[data-rc=cinta] :is([data-a=d2],[data-a=d5],[data-a=d8]) span{opacity:.32}[data-rc=cinta] .t{--rt:calc(var(--k)*.14)}[data-rc=cinta] [data-a=cp]{--te:linear-gradient(#e2ddd1,#c2bcae)}
+[data-rc=cinta] #rc .tira{display:block;left:calc(var(--k)*-.06);right:calc(var(--k)*-.06);height:calc(var(--k)*.85);background:linear-gradient(#dcdcd8c4,#bdbdb8c4 45%,#d4d4cfc4);box-shadow:0 1px 3px #0007,inset 0 0 0 1px #fff3}[data-rc=cinta] #rc .tira.a{top:calc(var(--k)*9.75);transform:rotate(-3deg)}[data-rc=cinta] #rc .tira.b{top:calc(var(--k)*10.75);transform:rotate(2deg)}
+/* 4. plateado finito: el de la LCD */
+[data-rc=plata]{--ra:calc(var(--k)*.9);--rt:calc(var(--k)*.4);--rb:calc(var(--k)*.5);--cu:linear-gradient(95deg,#f4f5f8,#cfd3da 50%,#a4a9b3);--te:linear-gradient(#fff,#e3e6ec);--ti:#23262d;--so:#8d939f;--le:#2c3038}
+[data-rc=plata] .b{--te:linear-gradient(#3a3e47,#1c1e24);--ti:#fff;--so:#000}[data-rc=plata] .gu{--te:linear-gradient(#3f74e0,#1f49ad);--ti:#fff;--so:#0b2f86}[data-rc=plata] .teclas button:not(.b,.rc){box-shadow:0 calc(var(--k)*.04) 0 var(--so),inset 0 1px 0 #fff}
+/* tele apagada */
+#corte{position:absolute;inset:0;background:radial-gradient(circle at 50% 45%,#14161a,#050607);opacity:0;pointer-events:none}.apagada #graf{opacity:0!important}.apagada #corte{opacity:1;animation:apaga .35s}@keyframes apaga{0%{opacity:1;clip-path:inset(0 0 100% 0)}60%{clip-path:inset(0 0 49% 0);box-shadow:none}100%{clip-path:inset(0)}}
+/* qué se ve del grafismo */
+[data-graf=no] #graf,[data-graf=simple] #placa{display:none}[data-graf=simple][data-modo] #graf #reloj{left:4%;bottom:5%;box-shadow:none;background:none}[data-graf=simple][data-modo] #graf #hora{font:500 4cqw/1 Rubik,system-ui,sans-serif;color:#fff;background:none;padding:0;letter-spacing:0;text-shadow:0 1px 4px #000c}[data-graf=simple][data-modo] #graf #fecha{display:none}
+#grafs,#controles{display:flex;flex-wrap:wrap;gap:8px}:is(#grafs,#controles) button{min-height:44px;padding:0 14px;border:1px solid #5a5e69;border-radius:8px;background:none;color:#fff}
+/* celu parado: sin números, para que no tape la tele */
+@media(max-aspect-ratio:1/1){.pov #control{--k:clamp(38px,4.8vh,50px);--alto:9.6;right:calc(50vw - var(--k)*6.4);bottom:calc(var(--k)*-1.7)}.teclas .n{display:none}.teclas .gu{grid-column:span 2}#control>svg{top:calc(var(--k)*-3)}[data-rc=cinta] #rc .tira.a{top:calc(var(--k)*6.75)}[data-rc=cinta] #rc .tira.b{top:calc(var(--k)*7.75)}}
+@media(prefers-reduced-motion:reduce){.pov #control{transition:none!important}.apagada #corte{animation:none}}
