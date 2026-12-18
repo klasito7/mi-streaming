@@ -87,7 +87,7 @@ jobs:
           YT_KEY: ${{ secrets.YT_KEY }}
       - name: Novelas argentinas (playlists oficiales, una vez por mes)
         continue-on-error: true
-        timeout-minutes: 4
+        timeout-minutes: 8
         run: node scripts/fetch-novelas.mjs /tmp/datos "$GITHUB_REPOSITORY"
         env:
           YT_KEY: ${{ secrets.YT_KEY }}

@@ -79,7 +79,8 @@ async function medir(c) {
   do { const j = await yt('playlistItems', { part:'contentDetails', playlistId:c.id, maxResults:50, ...(pageToken ? { pageToken } : {}) }); if (j.error) return false;
     (j.items || []).forEach(x => ids.push(x.contentDetails.videoId)); pageToken = j.nextPageToken || ''; } while (pageToken && ids.length < 5000);
   const L = [], vistos = [...new Set(ids)];
-  for (let i = 0; i < vistos.length; i += 50) { const j = await yt('videos', { part:'snippet,contentDetails,status', id:vistos.slice(i, i + 50).join(',') }); if (j.error) return false;
+  const tandas = []; for (let i = 0; i < vistos.length; i += 50) tandas.push(vistos.slice(i, i + 50));
+  for (const j of await Promise.all(tandas.map(t => yt('videos', { part:'snippet,contentDetails,status', id:t.join(',') })))) { if (j.error) return false;
     (j.items || []).forEach(v => { const d = secs(v.contentDetails.duration); L.push([v.id, v.snippet.title, d, v.status?.embeddable !== false]); }); }
   const largos = L.filter(x => x[2] >= 18 * 60 && x[3]);
   c.caps = largos.length; c.full = L.length > 0 && largos.length / L.length >= .7;
@@ -88,7 +89,7 @@ async function medir(c) {
 }
 async function elegir(cand) {
   const l = cand.filter(c => c.n >= 5 && !/avances|exclusivo|backstage|entrevistas/i.test(c.t)).sort((a, b) => /cap[ií]tulos? completo/i.test(b.t) - /cap[ií]tulos? completo/i.test(a.t) || b.n - a.n).slice(0, 5);
-  for (const c of l) await medir(c);
+  await Promise.all(l.map(medir));
   const enteras = l.filter(c => c.full), vistas = new Set();
   if (enteras.length) return enteras.filter(c => { const k = c.caps + ':' + c.n; if (vistas.has(k)) return false; vistas.add(k); return true; }).slice(0, 4);   // eltrece repite listas iguales
   const mix = l.filter(c => c.mix);
@@ -96,7 +97,7 @@ async function elegir(cand) {
 }
 const out = [], usadas = new Set();
 let sinCuota = false;
-for (const [t, y, canal, prod, alias = []] of CAT) {
+async function una([t, y, canal, prod, alias = []]) {
   const names = [t, ...alias]; let cand = [...todas.values()].filter(c => es(c, names));
   if (!cand.some(c => c.n >= 5) && !sinCuota) {
     const r = await yt('search', { part:'snippet', type:'playlist', maxResults:25, q:`${t} capítulos completos`, regionCode:'AR', relevanceLanguage:'es' });
@@ -107,8 +108,9 @@ for (const [t, y, canal, prod, alias = []] of CAT) {
   cand.forEach(c => usadas.add(c.id));
   let ops = await elegir(cand);
   if (!ops.length) ops = prev?.novelas?.find(n => n.t === t)?.ops || [];   // si YouTube falló, no pierdo lo que ya estaba
-  out.push({ t, y, canal, prod, ops });
+  return { t, y, canal, prod, ops };
 }
+for (let i = 0; i < CAT.length; i += 6) out.push(...await Promise.all(CAT.slice(i, i + 6).map(una)));   // de a 6 a la vez
 // las listas largas o de capítulos que no están en el catálogo: para ver qué falta sumar
 const otras = [...todas.values()].filter(c => !usadas.has(c.id) && c.n >= 10 && (/cap[ií]tulo|completo/i.test(c.t) || c.n >= 80)).map(c => ({ id:c.id, t:c.t, ch:c.ch, n:c.n })).slice(0, 600);
 await writeFile(dir + '/novelas-caps.json', JSON.stringify(caps));
