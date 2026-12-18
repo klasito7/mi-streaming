@@ -55,7 +55,8 @@ const Fij = (() => {
     try { const r = await fetch(AGENDA + '?t=' + Math.floor(Date.now() / 300e3)); if (!r.ok) throw new Error(r.status); const j = await r.json(); if (j?.items) { j._at = Date.now(); d = j; ls.set('agData', j); } } catch (e) { if (!d) throw e; }
     return d;
   }
-  const sirve = x => x.home && x.away && (x.sport === 'futbol' || x.sport === 'baloncesto' && /^nba\b/i.test(x.comp));
+  const FEM = /femenin|women|frauen|campeonas|\bliga f\b|wnba/i;   // fútbol femenino: pidió sacarlo
+  const sirve = x => x.home && x.away && !FEM.test(`${x.comp} ${x.home} ${x.away}`) && (x.sport === 'futbol' || x.sport === 'baloncesto' && /^nba\b/i.test(x.comp));
   const idOf = x => x.espn?.id || 'm-' + x.id;
 
   /* ---------- ESPN ---------- */

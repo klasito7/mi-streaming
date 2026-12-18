@@ -57,7 +57,7 @@ const Fijvs = (() => {
   }
   function render() {
     if (!frame) {
-      $('v-prode').innerHTML = '<iframe id="fijFrame" title="FIJVS" src="/Fijvs/?v=2" style="display:block;width:100%;border:0;border-radius:14px;background:#05070d"></iframe>';
+      $('v-prode').innerHTML = '<iframe id="fijFrame" title="FIJVS" src="/Fijvs/?v=3" style="display:block;width:100%;border:0;border-radius:14px;background:#05070d"></iframe>';
       frame = $('fijFrame'); addEventListener('resize', fit); setInterval(fit, 2000);
     }
     requestAnimationFrame(fit);
