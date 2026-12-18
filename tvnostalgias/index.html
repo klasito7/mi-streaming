@@ -1,54 +1,31 @@
 <!DOCTYPE html>
 <html lang="es-AR"><head><meta charset="utf-8">
-<<<<<<< Updated upstream
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://www.googleapis.com; script-src 'self' https://www.youtube.com https://s.ytimg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; frame-src https://www.youtube.com https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>tVnostalgiaS</title>
 <meta name="theme-color" content="#0b2f86"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icono.svg"><link rel="apple-touch-icon" href="icono-192.png">
 <link href="https://fonts.googleapis.com/css2?family=Permanent+Marker&family=Rubik:wght@400;500;700;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="estilo.css?v=6"></head><body>
-=======
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.youtube.com https://s.ytimg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; frame-src https://www.youtube.com https://www.youtube-nocookie.com; connect-src 'self' https://www.googleapis.com https://raw.githubusercontent.com; object-src 'none'; base-uri 'self'">
-<meta name="viewport" content="width=device-width,initial-scale=1"><title>tVnostalgiaS</title>
-<meta name="theme-color" content="#0b2f86"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icono.svg"><link rel="apple-touch-icon" href="icono-192.png">
-<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=Permanent+Marker&family=Rubik:wght@400;500;700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="estilo.css?v=7"></head><body>
->>>>>>> Stashed changes
 <main id="pieza">
- <div id="cuarto" aria-hidden="true"></div>
- <header><h1 id="marca">t<b>V</b>nostalgia<b>S</b></h1><div id="modos" role="group" aria-label="Qué tele mirar"></div><p id="cuenta"></p></header>
+ <header><h1>t<b>V</b>nostalgia<b>S</b></h1><p id="cuenta"></p></header>
  <section id="tele" aria-label="Televisor">
-  <div id="tubo"><div id="marcoyt"><div id="yt"></div></div><div id="grano" aria-hidden="true"><i></i><b></b></div><div id="negrura"></div><div id="graf" aria-hidden="true"><div id="mosca"><img src="../img/vaca.jpg" alt=""><b>FUN</b><b class="v">VS</b></div><div id="reloj"><div id="hora"></div><div id="fecha"></div></div>
-   <div id="placa"><div id="sello"><i></i><b>FUN</b><b>VS</b></div><div id="cortes"><i></i><i></i><i></i></div><div id="barras"><span>Estás viendo</span><strong id="gtit"></strong></div></div></div><canvas id="nieve" width="160" height="120" aria-hidden="true"></canvas><button id="toque" aria-label="Ver qué están dando"></button><div id="vidrio"></div><div id="osd" role="status"></div>
+  <div id="tubo"><div id="yt"></div><div id="graf" aria-hidden="true"><div id="mosca"><img src="../img/vaca.jpg" alt=""><b>FUN</b><b class="v">VS</b></div><div id="hora"></div></div><canvas id="nieve" width="160" height="120" aria-hidden="true"></canvas><button id="toque" aria-label="Pausar o seguir"></button><button id="pausa" hidden>PAUSA</button><div id="vidrio"></div><div id="osd" role="status"></div>
    <button id="prender">Prender la tele</button></div>
-  <div id="pie" aria-hidden="true"></div>
   <div id="panel">
    <button id="perilla" aria-label="Pasar al año siguiente"><span id="marcas" aria-hidden="true"></span><i></i></button><output id="anio"></output>
    <div class="par anio"><small>Año</small><button data-a="am" aria-label="Año anterior">−</button><button data-a="ap" aria-label="Año siguiente">+</button></div>
    <div class="par"><small>Canal</small><button data-a="cm" aria-label="Canal anterior">−</button><button data-a="cp" aria-label="Canal siguiente">+</button></div>
    <div class="par"><small>Volumen</small><button data-a="vm" aria-label="Bajar volumen">−</button><button data-a="vp" aria-label="Subir volumen">+</button></div>
-   <div class="dos"><button data-a="gu">Guía</button><button data-a="aj">Ajustes</button><button data-a="pov">Sillón</button><button data-a="fs">Pantalla completa</button></div>
+   <button data-a="fs" class="ancho">Pantalla completa</button>
   </div>
  </section>
- <div id="frente" aria-hidden="true"></div>
- <aside id="guia" hidden aria-label="Guía de canales"><div class="cab"><h2>Guía de canales</h2><button id="gx">Cerrar</button></div><div id="glista"></div></aside>
  <div id="mueble">
-<<<<<<< Updated upstream
   <div id="ahora"><div><strong id="tit">Elegí un casete y prendé la tele</strong><span id="det"></span></div>
    <div class="acc"><span id="caps" hidden><button data-n="-1">Anterior</button><button data-n="1">Siguiente</button><button data-n="azar">Al azar</button></span><button id="acuerdo" aria-pressed="false">Me acuerdo</button><button id="saltar" hidden>Saltar anuncio</button><a id="enyt" target="_blank" rel="noopener" hidden>Ver en YouTube</a></div></div>
   <div id="vivo" role="group" aria-label="Lo que daban a esta hora"></div>
-=======
-  <div id="ahora"><div><strong id="tit">Prendé la tele</strong><span id="det"></span></div>
-   <div class="acc"><button id="abrirguia">Guía de canales</button><button id="otro" hidden>Siguiente video</button><button id="acuerdo" aria-pressed="false">Me acuerdo</button><button id="saltar" hidden>Saltar anuncio</button><button id="sillon" aria-pressed="false">Desde el sillón</button><a id="enyt" target="_blank" rel="noopener" hidden>Ver en YouTube</a></div></div>
->>>>>>> Stashed changes
   <div id="casetes" role="group" aria-label="Elegí el año"></div>
-  <div id="ajustes"><div class="cab"><h2>Ajustes</h2><button id="ax">Cerrar</button></div>
-   <div class="fila"><span>Televisor</span><div id="modelo" role="group" aria-label="Modelo de televisor"></div></div>
-   <div class="fila"><span>Fondo</span><div id="fondos" role="group" aria-label="Color del fondo"><label class="otroc">Otro color <input id="color" type="color"></label></div></div>
-   <label class="fila"><span>Brillo del fondo</span><input id="luz" type="range" min="10" max="100" step="5"><output id="luzv"></output></label>
-   <label class="fila"><span>Brillo de la pantalla</span><input id="brillo" type="range" min="30" max="100" step="5"><output id="brillov"></output></label>
-   <div class="fila"><span>Imagen</span><button id="formato" aria-pressed="false">Cambiar formato (4:3 o ancha)</button></div>
-   <label class="fila" id="gra"><span>Lluviecita en la imagen</span><input id="grano2" type="range" min="0" max="100" step="5"><output id="granov"></output></label>
-   <label class="fila" id="llu"><span>Sonido de la lluvia al cambiar</span><input id="lluvia" type="range" min="0" max="100" step="5"><output id="lluviav"></output></label></div>
+  <div id="filtros" role="group" aria-label="Qué mirar"></div>
+  <div id="ajustes"><span>Televisor</span><div id="modelo" role="group" aria-label="Modelo de televisor"><button data-m="plata">Plateado</button><button data-m="negro">Negro con perilla</button></div>
+   <label>Sonido de la lluvia <input id="lluvia" type="range" min="0" max="100" step="5"><output id="lluviav"></output></label></div>
  </div>
 </main>
 <section id="guia"><div class="in">
@@ -68,8 +45,4 @@
   <button>Sumar al archivo</button><p id="msg" role="status"></p></form>
  <p class="pie">Lo que sumes queda en este aparato. <button id="copiar" class="link">Copiar lo mío</button> para pasárselo a Claude y que quede para todos tus aparatos.<br>Los videos son de quienes los digitalizaron y se ven desde YouTube. Idea nacida del blog <a href="https://resisteunarchivo.blogspot.com/" target="_blank" rel="noopener">Resiste un archivo</a>.</p>
 </div></section>
-<<<<<<< Updated upstream
 <script src="datos.js?v=6"></script><script src="guia.js?v=7"></script><script src="app.js?v=7"></script></body></html>
-=======
-<script src="datos.js?v=6"></script><script src="canales.js?v=7"></script><script src="../js/cablevision.js?v=216"></script><script src="cuarto.js?v=7"></script><script src="app.js?v=7"></script></body></html>
->>>>>>> Stashed changes
