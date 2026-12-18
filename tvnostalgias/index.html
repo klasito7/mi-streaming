@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="es-AR"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.youtube.com https://s.ytimg.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; frame-src https://www.youtube.com https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>tVnostalgiaS</title>
+<meta name="theme-color" content="#0b2f86"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icono.svg"><link rel="apple-touch-icon" href="icono-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Permanent+Marker&family=Rubik:wght@400;500;700;900&family=VT323&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="estilo.css"></head><body>
+<main id="pieza">
+ <header><h1>t<b>V</b>nostalgia<b>S</b></h1><p id="cuenta"></p></header>
+ <section id="tele" aria-label="Televisor">
+  <div id="tubo"><div id="yt"></div><canvas id="nieve" width="160" height="120" aria-hidden="true"></canvas><div id="vidrio"></div><div id="osd" role="status"></div>
+   <button id="prender">Prender la tele</button></div>
+  <div id="panel">
+   <button id="perilla" aria-label="Pasar al año siguiente"><span id="marcas" aria-hidden="true"></span><i></i></button><output id="anio"></output>
+   <div class="par"><small>Canal</small><button data-a="cm" aria-label="Video anterior">−</button><button data-a="cp" aria-label="Video siguiente">+</button></div>
+   <div class="par"><small>Volumen</small><button data-a="vm" aria-label="Bajar volumen">−</button><button data-a="vp" aria-label="Subir volumen">+</button></div>
+   <button data-a="fs" class="ancho">Pantalla completa</button>
+  </div>
+ </section>
+ <div id="mueble">
+  <div id="ahora"><div><strong id="tit">Elegí un casete y prendé la tele</strong><span id="det"></span></div>
+   <div class="acc"><button id="acuerdo" aria-pressed="false">Me acuerdo</button><a id="enyt" target="_blank" rel="noopener" hidden>Ver en YouTube</a></div></div>
+  <div id="casetes" role="group" aria-label="Elegí el año"></div>
+  <div id="filtros" role="group" aria-label="Qué mirar"></div>
+ </div>
+</main>
+<section id="archivo"><div class="in">
+ <h2>El archivo</h2>
+ <div class="barra"><div id="orden" role="group" aria-label="Ordenar el archivo"><button data-o="s" aria-pressed="true">Cuándo lo sumamos</button><button data-o="a" aria-pressed="false">Cuándo salió al aire</button></div>
+ <input id="buscar" type="search" placeholder="Buscar: Magic, Simpson, CTI…" aria-label="Buscar en el archivo"></div>
+ <div id="lista"></div>
+ <form id="sumar"><h3>Sumar un video</h3>
+  <label>Link de YouTube<input id="fl" required inputmode="url" autocomplete="off"></label><label>Qué es<input id="ft" required maxlength="90"></label>
+  <label>Año<select id="fa"></select></label><label>Mes, si lo sabés<select id="fm"></select></label><label>Grupo<select id="fg"></select></label>
+  <button>Sumar al archivo</button><p id="msg" role="status"></p></form>
+ <p class="pie">Lo que sumes queda en este aparato. <button id="copiar" class="link">Copiar lo mío</button> para pasárselo a Claude y que quede para todos tus aparatos.<br>Los videos son de quienes los digitalizaron y se ven desde YouTube. Idea nacida del blog <a href="https://resisteunarchivo.blogspot.com/" target="_blank" rel="noopener">Resiste un archivo</a>.</p>
+</div></section>
+<script src="datos.js"></script><script src="app.js"></script></body></html>
