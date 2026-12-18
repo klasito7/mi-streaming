@@ -268,6 +268,6 @@ addEventListener('keydown', e => { if (e.ctrlKey || e.metaKey || e.altKey || e.t
   const tv = document.fullscreenElement || B.classList.contains('pov'), btn = e.target.closest('button,a');   // las flechas solo mandan mirando la tele; si no, sirven para moverse por la página
   const f = { n:() => paso(1), p:() => paso(-1), f:pantalla, g:() => guia(), a:verAj, s:() => sillon(), i:info, m:silencio, ' ':btn ? null : tocar, '+':ACC.vp, '-':ACC.vm, channelup:ACC.cp, channeldown:ACC.cm, mediatracknext:() => paso(1), mediatrackprevious:() => paso(-1) }[k]
     || (tv && !btn && { arrowup:ACC.cp, arrowdown:ACC.cm, arrowright:() => paso(1), arrowleft:() => paso(-1), enter:() => guia() }[k]); if (f) { e.preventDefault(); saltos = 0; f(); } });
-ponerModo(modo); setInterval(() => { if (!document.hidden) grilla(); }, 3e5); if (leer('pov', false)) sillon(true);
+Mate.volumen(() => mudo ? 0 : vol / 100); ponerModo(modo); setInterval(() => { if (!document.hidden) grilla(); }, 3e5); if (leer('pov', false)) sillon(true);
 window.TVN = { anotar, get act() { return act; }, get can() { return can; }, get listo() { return listo; }, est, sintonizar, canalesDe, graf, ponerModo, ajustar, guia };
 }
