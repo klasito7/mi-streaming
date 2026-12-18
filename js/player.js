@@ -188,6 +188,7 @@ const Player = (() => {
           if (e.data === 1 && pAt) { addLag((Date.now() - pAt) / 1000); pAt = 0; }
           if (e.data === 1 && last === null) { noCC(p); Calidad.applyYouTube(p); try { p.setVolume(wantVol()); } catch {} pinVol(); }   // YouTube recuerda el último volumen (ej. el del despertador): siempre arranca con el tuyo
           if (e.data === 0 && s.c.t247) {          // canal 24/7: termina un video y sigue la grilla
+            if (s.c.free) { setTimeout(() => { if (slots[i] === s) skip247(1, i, true); }, 0); return; }   // ya elegiste vos con ⏭: sigue en orden o al azar, según la barra
             const n = T247any.nextFor(s.c.t247);
             if (n) { s.e.id = n.v; try { p.loadVideoById({ videoId:n.v, startSeconds:n.off }); } catch {} paintActs(); }
           }
@@ -331,12 +332,13 @@ const Player = (() => {
       ${s.e.kind === 'youtube' && (s.e.id || s.c.ref?.channelId) ? `<button data-a="yt" title="Seguir en la app de YouTube con tu cuenta: Premium sin anuncios y en segundo plano">▶️ En YouTube</button>` : ''}
       ${s.e.ch ? `<button data-a="chat" class="${s.chat ? 'on' : ''}" title="Mostrar u ocultar el chat">💬 ${s.chat ? 'Ocultar chat' : 'Mostrar chat'}</button>` : ''}
       ${s.e.out ? `<button data-a="out" title="Abrir el chat en otra ventana">↗ Chat aparte</button>` : ''}
-      ${s.c.t247 ? '<button data-a="skip" title="Pasar a otro video al azar">⏭ Otro video</button>' : ''}
+      ${s.c.t247 ? `<button data-a="skipb" title="Video anterior">⏮</button><button data-a="skip" title="Pasar al video siguiente de este canal">⏭ Siguiente video</button><button data-a="mix" title="Cómo elige el siguiente: tocá para cambiar">${mix247() ? '🔀 Al azar' : '➡️ En orden'}</button>${T247any.tempSel(s.c.t247)}` : ''}
       ${liveList(s).length > 1 ? `<button data-a="other" title="Este canal tiene más de un vivo ahora: pasar al siguiente">📡 Otro vivo (${liveList(s).findIndex(x => x.vid === s.e.id) + 1}/${liveList(s).length})</button>` : ''}
       ${pip}<button data-a="star" title="Guardar este momento">⭐ Momento</button>
       <button data-a="prog" title="Anotar este programa en el Top Programones">🏆 Programón</button>
       <button data-a="x" title="Cerrar esta pantalla">✕</button>`;
     box.querySelectorAll('button[data-a]').forEach(b => b.onclick = () => action(focus, b.dataset.a));
+    box.querySelector('[data-temp]')?.addEventListener('change', e => T247any.elegirTemp(e.target.dataset.temp, +e.target.value));
     const tvo = $('tvOther'); if (tvo) { const n = liveList(s); tvo.hidden = n.length < 2; tvo.textContent = '📡 ' + (n.findIndex(x => x.vid === s.e.id) + 1) + '/' + n.length; }
     if (s.e.kind === 'youtube' && s.e.id) Likes.status(s.e.id);
   }
@@ -367,6 +369,30 @@ const Player = (() => {
     mountVideo(i); if (chat) { setChat(i, false); setChat(i, true); } paintBar(i);
     toast(`📡 <b>${esc(s.c.name)}</b> · vivo ${(k + 1) % all.length + 1} de ${all.length}<small>${esc(nx.title || '')}</small>`, { cls:'info', ms:4000 });
   }
+  /* ⏭ en un canal 24/7 (series, novelas, películas): pasa de VIDEO, no de canal. En orden o al azar según 🔀 / ➡️ de la barra.
+     Desde el primer ⏭ dejás la grilla "al aire" y, cuando termina un video, sigue con la misma regla. Volver a entrar al canal lo pone al aire de nuevo. */
+  const mix247 = () => S.get('t247Mix', true);
+  function setMix247(v) {
+    S.set('t247Mix', v); slots.forEach(s => { if (s?.c.t247) s.c.free = true; }); paintActs(); try { TV.refresh(); } catch {}
+    toast(v ? '🔀 Series: siguiente al azar' : '➡️ Series: siguiente en orden', { ms:2000 });
+  }
+  // 📚 cambiaste de temporada: si lo que suena no es de esa, paso a una que sí
+  function temp247(id) { slots.forEach((s, i) => { if (s?.c.t247 !== id) return; s.c.hist = []; if (!T247any.enTemp(id, s.e.id)) skip247(1, i); else paintActs(); }); }
+  function skip247(d, i, auto) {
+    if (i == null) { const k = AudioMgr.active; i = k?.startsWith('slot') && slots[+k.slice(4)] ? +k.slice(4) : slots[focus] ? focus : slots.findIndex(Boolean); }
+    const s = slots[i]; if (!s?.c.t247) return false;
+    const p = s.api?.p, cur = s.e.id, H = s.c.hist = s.c.hist || [], m = mix247();
+    if (!p?.loadVideoById) return true;   // todavía está cargando: no cambio de canal por las dudas
+    let n = d < 0 && m && H.length ? T247any.vidOf(s.c.t247, H.pop()) : null;
+    if (!n) n = T247any.stepFor(s.c.t247, cur, d, m);
+    if (!n) return true;
+    if (d > 0) { H.push(cur); if (H.length > 50) H.shift(); }
+    s.c.free = true; s.c.ref = { ...s.c.ref, video:n.v }; s.e = embedOf(s.c); s.userPause = false;
+    try { p.loadVideoById({ videoId:n.v }); } catch {}
+    paintActs(); try { TV.refresh(); } catch {}
+    if (!auto) toast(`<b>${d > 0 ? '⏭' : '⏮'} ${esc(n.t)}</b><small>${esc(s.c.name)} · ${m ? 'al azar' : 'en orden'}</small>`, { cls:'info zapt', ms:2500 });
+    return true;
+  }
   function action(i, a) {
     const s = slots[i]; if (!s) return;
     if (a === 'other') return otherLive(i);
@@ -380,7 +406,8 @@ const Player = (() => {
     if (a === 'yt') { let t = 0; try { t = s.api?.p?.getCurrentTime?.() || 0; s.api?.p?.pauseVideo?.(); } catch {} return openYT(s.c, s.e, t > 5 ? t : 0); }
     if (a === 'star') return Momentos.capture('slot' + i);
     if (a === 'prog') return Programones.capture('slot' + i);
-    if (a === 'skip' && s.c.t247) { const n = T247any.randomFor(s.c.t247); if (n && s.api && s.api.p) { s.e.id = n.v; try { s.api.p.loadVideoById({ videoId:n.v }); } catch {} paintActs(); } return; }
+    if (a === 'skip' || a === 'skipb') { skip247(a === 'skip' ? 1 : -1, i); return; }
+    if (a === 'mix') return setMix247(!mix247());
     paintBar(i);
   }
 
@@ -545,5 +572,5 @@ const Player = (() => {
   const multiSeen = {};
   function closeAll() { for (let i = 0; i < 4; i++) clear(i); if (!$('player').classList.contains('tvmode')) $('player').classList.remove('show'); TV.refresh(); }
 
-  return { zapFx, paintActs, otherLive, build, play, closeAll, embedOf, action, setChat, pipSlot, pipToggle, pipEl:i => els[i],  get prev() { return prevC; }, get layout() { return layout; }, get slots() { return slots; }, get sel() { return sel; } };
+  return { zapFx, temp247, skip247, setMix247, get mix247() { return mix247(); }, paintActs, otherLive, build, play, closeAll, embedOf, action, setChat, pipSlot, pipToggle, pipEl:i => els[i],  get prev() { return prevC; }, get layout() { return layout; }, get slots() { return slots; }, get sel() { return sel; } };
 })();

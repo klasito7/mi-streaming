@@ -112,7 +112,7 @@ const Musica = (() => {
   function render() {
     const v = $('v-musica');
     loadAlbum();
-    v.innerHTML = albumCard() + searchHtml() + `
+    v.innerHTML = albumCard() + ExitosAr.html() + searchHtml() + `
       <div class="box">
         <form id="muForm" class="rsearch" style="margin:0">
           <input id="muUrl" placeholder="Pegá un link de YouTube Music: playlist, álbum o tema">
@@ -140,7 +140,7 @@ const Musica = (() => {
       await info(it);
       db.music.items.unshift(it); save(); render();
     };
-    albumClicks(v); bindSearch(v);
+    albumClicks(v); bindSearch(v); ExitosAr.bind(v);
     v.querySelectorAll('[data-del]').forEach(b => b.onclick = ev => { ev.stopPropagation(); db.music.items = db.music.items.filter(i => i.id !== b.dataset.del); save(); render(); });
     v.querySelectorAll('[data-mu]').forEach(c => c.onclick = () => { const it = db.music.items.find(i => i.id === c.dataset.mu); if (cur && cur.id === it.id && p) toggle(); else play(it); });
   }
@@ -148,7 +148,25 @@ const Musica = (() => {
   /* ---------- Reproductor ---------- */
   const st = () => { try { return p.getPlayerState(); } catch { return -1; } };
   function toggle() { if (!p) return; st() === 1 ? p.pauseVideo() : p.playVideo(); }
+  /* 🇦🇷 Cola que busca cada tema recién cuando le toca (Éxitos argentinos): it.q = { n, at, ids(i), bad(i, id), onAt(i) } */
+  let qTok = 0;
+  async function qGo(i, d = 1, left = 12) {
+    const it = cur, tok = ++qTok; if (!it?.q || !p) return;
+    i = (i + it.q.n) % it.q.n;
+    let id = null; try { id = (await it.q.ids(i))[0]; } catch (e) { if (cur === it && tok === qTok) note(niceErr(e.message || 'No se pudo buscar el tema')); return; }
+    if (cur !== it || tok !== qTok || !p) return;
+    if (!id) return left > 0 ? qGo(i + d, d, left - 1) : note('No encontré los temas que siguen.');
+    it.q.at = i; it.ref = id; it.q.onAt(i); note(''); try { p.loadVideoById(id); } catch {}
+  }
+  const qNext = d => qGo(shuffle && cur.q.n > 1 ? (cur.q.at + 1 + Math.floor(Math.random() * (cur.q.n - 1))) % cur.q.n : cur.q.at + d, d);
+  const skip = d => { try { if (cur?.q) qNext(d); else d > 0 ? p.nextVideo() : p.previousVideo(); } catch {} };
+  function setShuffle(v) {
+    shuffle = v; S.set('musShuffle', v); $('muShuf')?.classList.toggle('on', v);
+    try { if (!cur?.q) { if (v) applyShuffle(false); else p.setShuffle(false); } } catch {}
+    toast(v ? '🔀 Aleatorio activado' : '➡️ En orden', { ms:2000 });
+  }
   async function play(it) {
+    qTok++; if (it.q) shuffle = false;   // los éxitos arrancan siempre en orden de año (🔀 de la barra los mezcla)
     cur = it; track = null; lastErr = null; note('');
     document.body.classList.add('hasmusic');
     bar();
@@ -157,6 +175,11 @@ const Musica = (() => {
     // espero a que YouTube esté listo (con tope: si no llega, aviso en vez de quedarme mudo)
     const okApi = await Promise.race([new Promise(r => { if (window.YT && YT.Player) return r(true); const prev = window.onYouTubeIframeAPIReady; window.onYouTubeIframeAPIReady = () => { prev && prev(); r(true); }; const t = setInterval(() => { if (window.YT && YT.Player) { clearInterval(t); r(true); } }, 300); }), new Promise(r => setTimeout(() => r(false), 12000))]);
     if (!okApi || cur !== it) { if (!okApi) { note('YouTube no respondió. Revisá la conexión o un bloqueador de anuncios.'); } return; }
+    if (it.q) {   // busco el primero que se pueda escuchar
+      let k = 0, id = null; try { for (; k < 12 && !id; k++) id = (await it.q.ids((it.q.at + k) % it.q.n))[0]; } catch (e) { if (cur === it) { note(niceErr(e.message || 'No se pudo buscar el tema')); toast(`<b>No pude buscar el tema</b><small>${esc(niceErr(e.message || ''))}</small>`, { cls:'info', ms:6000 }); } return; }
+      if (cur !== it) return; if (!id) return note('No encontré estos temas en YouTube.');
+      it.q.at = (it.q.at + k - 1) % it.q.n; it.ref = id; it.q.onAt(it.q.at);
+    }
     if (p) { try { p.destroy(); } catch {} p = null; }
     $('muVid').innerHTML = '<div id="muYT"></div>';
     const vars = { autoplay:1, playsinline:1, rel:0, origin:location.origin, ...(S.get('ytClean', true) ? { controls:0, iv_load_policy:3, disablekb:1, fs:0 } : {}) };
@@ -170,16 +193,20 @@ const Musica = (() => {
     }
     if (ids?.length) vars.playlist = ids.slice(1, 150).join(',');   // armada tema por tema
     else if (it.kind === 'playlist') { vars.listType = 'playlist'; vars.list = it.ref; }
-    p = new YT.Player('muYT', { width:'100%', height:'100%', videoId:it.kind === 'video' ? it.ref : ids?.length ? ids[0] : (it.first || undefined), playerVars:vars,
+    p = new YT.Player('muYT', { width:'100%', height:'100%', videoId:it.kind === 'video' || it.q ? it.ref : ids?.length ? ids[0] : (it.first || undefined), playerVars:vars,
       events:{
         onReady:() => { ready = true; errs = 0; p.playVideo(); if (shuffle && it.kind === 'playlist' && !ids?.length) applyShuffle(true); kick(it); },
         onStateChange:e => { if (e.data === 1) { AudioMgr.focus('music'); errs = 0; note(''); }
-          if (e.data === 0 && repeat !== 'off') {   // 🔁 repetir: el mismo tema, o volver al principio de la lista
+          if (it.q && cur === it) {
+            if (e.data === 1) it.q.pre?.(it.q.at + 1);   // dejo listo el que sigue (con la pantalla apagada pasa sin esperar)
+            if (e.data === 0) { if (repeat === 'one') { p.seekTo(0, true); p.playVideo(); } else if (shuffle || repeat === 'all' || it.q.at < it.q.n - 1) qNext(1); }
+          } else if (e.data === 0 && repeat !== 'off') {   // 🔁 repetir: el mismo tema, o volver al principio de la lista
             try { const pl = p.getPlaylist?.(), i = p.getPlaylistIndex?.();
               if (repeat === 'one') { p.seekTo(0, true); p.playVideo(); }
               else if (!pl || !pl.length || i >= pl.length - 1) { if (pl && pl.length) p.playVideoAt(0); else { p.seekTo(0, true); p.playVideo(); } } } catch {} }
           upd(); },
         onError:e => {
+          if (it.q) { if (cur !== it) return; errs++; it.q.bad(it.q.at, it.ref); if (errs < 12) qGo(it.q.at); else note(ERR[e.data] || 'YouTube dio el error ' + e.data); return; }   // ese video no va: otra versión del tema, o el que sigue
           lastErr = e.data; note(ERR[e.data] || 'YouTube dio el error ' + e.data);
           if (e.data === 101 || e.data === 150 || e.data === 100 || e.data === 153) {
             errs++;
@@ -242,7 +269,7 @@ const Musica = (() => {
     if (!p || !p.getVideoData) return;
     try { const d = p.getVideoData(); if (d && d.title) track = { title:d.title, by:(d.author || '').replace(/ - Topic$/, ''), vid:d.video_id }; } catch {}
     const t = $('muT'); if (!t) return;
-    t.innerHTML = `<b>${esc(track?.title || cur?.name || '')}</b><span>${esc(track?.by || cur?.by || '')}${cur && cur.kind === 'playlist' ? ' · ' + esc(cur.name || '') : ''}</span>`;
+    t.innerHTML = `<b>${esc(track?.title || cur?.name || '')}</b><span>${esc(track?.by || cur?.by || '')}${cur && cur.kind === 'playlist' ? ' · ' + esc(cur.name || '') : cur?.q ? ' · ' + esc(cur.q.tag()) : ''}</span>`;
     $('muPlay').textContent = st() === 1 ? '❚❚' : '▶';
     if (track && track.vid && $('muLike').dataset.v !== track.vid) { $('muLike').dataset.v = track.vid; $('muLike').innerHTML = Likes.btn(track.vid, track.title); Likes.status(track.vid); }
     $('muSnd').textContent = p.isMuted && p.isMuted() ? '🔇' : '🔊';
@@ -270,10 +297,10 @@ const Musica = (() => {
       const paintRep = () => { const [ic, t] = REP[repeat]; $('muRep').textContent = ic; $('muRep').title = t; $('muRep').classList.toggle('on', repeat !== 'off'); };
       $('muRep').onclick = () => { repeat = repeat === 'off' ? 'all' : repeat === 'all' ? 'one' : 'off'; S.set('musRepeat', repeat); paintRep(); try { p.setLoop?.(repeat === 'all'); } catch {} toast(REP[repeat][1], { ms:1800 }); };
       paintRep();
-      $('muPrev').onclick = () => { try { p.previousVideo(); } catch {} };
-      $('muNext').onclick = () => { try { p.nextVideo(); } catch {} };
+      $('muPrev').onclick = () => skip(-1);
+      $('muNext').onclick = () => skip(1);
       $('muPlay').onclick = toggle;
-      $('muShuf').onclick = () => { shuffle = !shuffle; S.set('musShuffle', shuffle); $('muShuf').classList.toggle('on', shuffle); try { if (shuffle) { applyShuffle(false); } else p.setShuffle(false); } catch {} toast(shuffle ? '🔀 Aleatorio activado' : '➡️ En orden', { ms:2000 }); };
+      $('muShuf').onclick = () => setShuffle(!shuffle);
       $('muYtm').onclick = () => window.open(ytmUrl(), '_blank');
       $('muSnd').onclick = () => AudioMgr.focus('music');
       $('muVol').oninput = e => { try { p.setVolume(+e.target.value); if (p.isMuted()) AudioMgr.focus('music'); } catch {} };
@@ -289,7 +316,7 @@ const Musica = (() => {
   }
   function stop() {
     try { p && p.destroy(); } catch {}
-    p = null; cur = null; track = null; clearInterval(poll);
+    qTok++; p = null; cur = null; track = null; clearInterval(poll);
     $('muVid').innerHTML = ''; bar();
     if (Nav.current === 'musica') render();
     TV.refresh();
@@ -310,5 +337,5 @@ const Musica = (() => {
     });
     onChange(() => { if (Nav.current === 'musica') render(); });
   }
-  return { find, stop, skip:d => { try { d > 0 ? p.nextVideo() : p.previousVideo(); } catch {} }, album:() => { loadAlbum(); return album; }, playAlbum:() => album && play(albumItem(album)), time:() => { try { return p.getCurrentTime(); } catch { return 0; } }, init, render, play, get current() { return cur; }, get track() { return track; }, get playing() { return st() === 1; } };
+  return { find, stop, skip, setShuffle, get shuffle() { return shuffle; }, toggle, album:() => { loadAlbum(); return album; }, playAlbum:() => album && play(albumItem(album)), time:() => { try { return p.getCurrentTime(); } catch { return 0; } }, init, render, play, get current() { return cur; }, get track() { return track; }, get playing() { return st() === 1; } };
 })();

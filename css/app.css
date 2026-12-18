@@ -3188,3 +3188,15 @@ html.skin-coloso .fnow:empty ~ .fctl { display:none; } html.skin-coloso .fclock 
 @media (max-width:800px) { html.skin-coloso .fcd, html.skin-coloso #tvfoot:has(.fnow:not(:empty)) .fclock > div:not(.ftime) { display:none; } html.skin-coloso .fctl { flex:1 0 auto; justify-content:space-evenly; } html.skin-coloso .fclock .fdate { font-size:12px; } }
 @media (max-width:800px) { html.skin-coloso .fnow:not(:empty) { order:0; flex:1 1 0; padding:4px 8px; } html.skin-coloso #tvfoot:has(.fnow:not(:empty)) .fctl { order:10; flex:1 0 100%; } html.skin-coloso #czStart { order:-1; } }
 html.skin-coloso .fnow:empty { display:none; }
+/* 🇦🇷 Éxitos argentinos 2003–2013 (Música) */
+.exar { border:1px solid #2f6bff55; background:linear-gradient(120deg, #0b1f5c, var(--panel) 65%); margin-bottom:14px; }
+.exhead { display:flex; gap:12px; align-items:center; justify-content:space-between; flex-wrap:wrap; }
+.exhead > div:first-child { display:flex; flex-direction:column; gap:2px; } .exhead b { font-size:24px; line-height:1.1; } .exhead small { color:var(--mut); }
+.extag { font-size:12px; text-transform:uppercase; letter-spacing:.06em; color:#cfe0ff; }
+.exys { display:flex; flex-wrap:wrap; gap:6px; margin:12px 0; }
+.exl { display:grid; grid-template-columns:repeat(auto-fill, minmax(210px, 1fr)); gap:6px; }
+.exl button { text-align:left; padding:8px 10px; min-width:0; } .exl button.on { border-color:#fff; background:#2f6bff; color:#fff; }
+.exl b, .exl small { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .exl small { opacity:.75; font-size:12px; }
+.exn { font-size:12px; margin:10px 0 0; }
+#tvMix[hidden], .fctl [hidden] { display:none !important; }
+.srcard select[data-temp] { width:100%; margin-top:8px; } #pbarActs select[data-temp] { width:auto; max-width:210px; padding:5px 8px; }

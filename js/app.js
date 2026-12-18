@@ -43,7 +43,7 @@ const FUNVSApp = (() => {
     if (a === 'play' && !paused) return; if (a === 'pause' && paused) return;
     s.toggle(); setTimeout(() => { try { TV.refresh(); } catch {} }, 200);
   }
-  const step = d => { const id = AudioMgr.active; if (id === 'radio') Radio.skip(d); else if (id === 'music') Musica.skip(d); else if (id) Zap.step(d); };
+  const step = d => { const id = AudioMgr.active; if (id === 'radio') Radio.skip(d); else if (id === 'music') Musica.skip(d); else if (id && !Player.skip247(d)) Zap.step(d); };
   if ('mediaSession' in navigator) {
     const ms = navigator.mediaSession, H = { play:() => media('play'), pause:() => media('pause'), stop:() => media('pause'), nexttrack:() => step(1), previoustrack:() => step(-1) };
     for (const [a, f] of Object.entries(H)) try { ms.setActionHandler(a, f); } catch {}
@@ -61,8 +61,8 @@ const FUNVSApp = (() => {
     const k = e.key, sink = () => AudioMgr.sink('slot' + (Player.slots[Player.sel] ? Player.sel : Player.slots.findIndex(Boolean)));
     const playing = $('player')?.classList.contains('show') && Player.slots.some(Boolean);
     if (k === 'MediaPlayPause' || k === 'MediaPlay' || k === 'MediaPause') { e.preventDefault(); media(k === 'MediaPlay' ? 'play' : k === 'MediaPause' ? 'pause' : 'toggle'); return; }
-    if (playing && (k === 'MediaFastForward' || k === 'MediaTrackNext' || k === 'ChannelUp')) { e.preventDefault(); Zap.step(1); return; }
-    if (playing && (k === 'MediaRewind' || k === 'MediaTrackPrevious' || k === 'ChannelDown')) { e.preventDefault(); Zap.step(-1); return; }
+    if (playing && (k === 'MediaFastForward' || k === 'MediaTrackNext' || k === 'ChannelUp')) { e.preventDefault(); if (k === 'ChannelUp' || !Player.skip247(1)) Zap.step(1); return; }
+    if (playing && (k === 'MediaRewind' || k === 'MediaTrackPrevious' || k === 'ChannelDown')) { e.preventDefault(); if (k === 'ChannelDown' || !Player.skip247(-1)) Zap.step(-1); return; }
     const dir = DIRS[k]; if (!dir) return;
     const t = document.activeElement, tag = t?.tagName;
     if (tag === 'TEXTAREA' || tag === 'SELECT' && (dir === 'up' || dir === 'down') && !tv) return;   // en la tele ▲▼ sigue moviéndose (si no, quedabas atrapado cambiando la opción); OK la abre

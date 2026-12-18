@@ -69,7 +69,8 @@ const TV = (() => {
           <button id="tvFwd" title="Adelante 10 segundos">⏩</button>
           <button id="tvLive" class="tolive" title="Volver al vivo">● VIVO</button>
           <button id="tvOther" title="Este canal tiene más de un vivo: pasar al otro" hidden>📡</button>
-          <button id="tvNext" title="Canal siguiente">⏭</button>
+          <button id="tvNext" title="Siguiente">⏭</button>
+          <button id="tvMix" title="Siguiente: al azar o en orden" hidden>🔀</button>
           <button id="tvList" title="Lista de canales">☰</button>
           <button id="tvMute" title="Silenciar">🔊</button>
           <input type="range" id="tvVol" min="0" max="1" step="0.05" title="Volumen">
@@ -85,7 +86,7 @@ const TV = (() => {
         <div class="fseek" id="fSeek" hidden><span id="fsCur">0:00</span><input type="range" id="fsPos" min="0" max="1000" step="1" value="0" aria-label="Ir a un minuto"><span id="fsDur">0:00</span></div>
         <div class="fclock"><div class="ftime" id="fTime"></div><div><div class="fdate" id="fDate"></div><div class="fwx" id="fWx"></div></div><div class="fcd" id="fCd"></div></div>
         <div class="fnow" id="fNow"></div>
-        <div class="fctl" id="fCtl"><button data-c="prev" title="Anterior">⏮</button><button data-c="back" title="Atrás 10 segundos">⏪</button><button data-c="play" title="Pausa / seguir">❚❚</button><button data-c="fwd" title="Adelante 10 segundos">⏩</button><button data-c="live" class="tolive" title="Volver al vivo">● VIVO</button><button data-c="next" title="Siguiente">⏭</button><button data-c="mute" title="Silenciar">🔊</button>
+        <div class="fctl" id="fCtl"><button data-c="prev" title="Anterior">⏮</button><button data-c="back" title="Atrás 10 segundos">⏪</button><button data-c="play" title="Pausa / seguir">❚❚</button><button data-c="fwd" title="Adelante 10 segundos">⏩</button><button data-c="live" class="tolive" title="Volver al vivo">● VIVO</button><button data-c="next" title="Siguiente">⏭</button><button data-c="mix" title="Siguiente: al azar o en orden" hidden>🔀</button><button data-c="mute" title="Silenciar">🔊</button>
           <input type="range" data-c="vol" min="0" max="1" step="0.05" title="Volumen"><button data-c="vid" title="Mostrar u ocultar el video">🎬</button><button data-c="star" title="Guardar este momento">⭐</button><button data-c="tv" title="Pantalla TV">📺</button><button data-c="x" title="Cerrar lo que suena">✕</button></div>
       </footer>`);
     $('btnHide').insertAdjacentHTML('beforebegin', `<button id="tvFull" title="Pantalla completa">⛶</button>`);
@@ -97,13 +98,15 @@ const TV = (() => {
     const act = a => { const id = AudioMgr.active; if (!id) return;
       if (id === 'music') { if (a === 'x') Musica.stop(); else Musica.skip(a === 'next' ? 1 : -1); }
       else if (id === 'radio') { if (a === 'x') Radio.stop(); else Radio.skip(a === 'next' ? 1 : -1); }
-      else { if (a === 'x') Player.closeAll(); else Zap.step(a === 'next' ? 1 : -1); }
+      else { if (a === 'x') Player.closeAll(); else if (!Player.skip247(a === 'next' ? 1 : -1)) Zap.step(a === 'next' ? 1 : -1); }
       setTimeout(tick, 200); };
     ['prev', 'next', 'x'].forEach(a => $('fCtl').querySelector(`[data-c=${a}]`).onclick = () => act(a));
     const seek = d => { const k = AudioMgr.sink(AudioMgr.active); k?.seek?.(d); showUi(); setTimeout(tick, 250); };
     const live = () => { AudioMgr.sink(AudioMgr.active)?.toLive?.(); setTimeout(tick, 400); };
     $('tvBack').onclick = () => seek(-10); $('tvFwd').onclick = () => seek(10); $('tvLive').onclick = live;
     $('fCtl').querySelector('[data-c=back]').onclick = () => seek(-10); $('fCtl').querySelector('[data-c=fwd]').onclick = () => seek(10); $('fCtl').querySelector('[data-c=live]').onclick = live;
+    const mix = () => { if (AudioMgr.active === 'music') Musica.setShuffle(!Musica.shuffle); else Player.setMix247(!Player.mix247); showUi(); setTimeout(tick, 100); };
+    $('tvMix').onclick = mix; $('fCtl').querySelector('[data-c=mix]').onclick = mix;
     $('tvOther').onclick = () => { Player.otherLive(); showUi(); };
     $('tvPrev').onclick = () => act('prev'); $('tvNext').onclick = () => act('next');
     $('tvList').onclick = () => { if (Device.mode === 'pc') { const on = $('player').classList.toggle('zappin'); if (on && !Zap.open) Zap.listOpen(true); } else Zap.listOpen(!Zap.open); };
@@ -325,6 +328,9 @@ const TV = (() => {
       $('tvVol').style.display = s.setVol ? '' : 'none';
       if (s.getVol && !dragging) $('tvVol').value = m ? 0 : s.getVol();
       const fc = $('fCtl');
+      // 🔀 / ➡️ solo cuando hay una lista: música o un canal 24/7
+      const aid = AudioMgr.active || '', es247 = aid.startsWith('slot') && !!Player.slots[+aid.slice(4)]?.c.t247, mx = aid === 'music' ? Musica.shuffle : Player.mix247;
+      [$('tvMix'), fc.querySelector('[data-c=mix]')].forEach(b => { b.hidden = !(aid === 'music' || es247); b.textContent = mx ? '🔀' : '➡️'; b.title = mx ? 'Siguiente: al azar (tocá para ir en orden)' : 'Siguiente: en orden (tocá para ir al azar)'; });
       fc.querySelector('[data-c=play]').style.display = s.toggle ? '' : 'none'; fc.querySelector('[data-c=play]').textContent = $('tvPlay').textContent;
       fc.querySelector('[data-c=mute]').textContent = $('tvMute').textContent;
       fc.querySelector('[data-c=vol]').style.display = s.setVol ? '' : 'none';
@@ -341,6 +347,7 @@ const TV = (() => {
       if (id === 'radio' && Radio.current) { const n = RadioGrilla.nowNext(Radio.current); return n.now || n.next ? n : null; }
       if (!id.startsWith('slot')) return null;
       const c = Player.slots[+id.slice(4)]?.c; if (!c) return null;
+      if (c.t247 && c.free) { const n = T247any.vidOf(c.t247, Player.slots[+id.slice(4)].e.id); return n ? { now:{ name:n.t } } : null; }   // elegiste vos el video: la grilla al aire ya no vale
       if (c.t247) { const n = T247any.now(c.t247); return n ? { now:{ name:n.t }, left:n.left * 1000, next:n.next && { name:n.next.t, s:new Date(Date.now() + n.left * 1000) } } : null; }
       const n = Guia.nowNext(c); return n.now || n.next ? n : null;
     } catch { return null; }

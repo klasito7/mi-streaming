@@ -58,14 +58,38 @@ function make247(C) {
     } catch (e) { ch.err = e instanceof TypeError ? 'Sin conexión con YouTube' : e.message; ch.errAt = Date.now(); }
     busy[ch.id] = false;
   }
+  /* 📚 Temporadas: salen de los títulos ("Temporada 3", "T3", "S03E05", "3x05", "3ra temporada", "Tercera temporada"…) */
+  const ORD = ['primera', 'segunda', 'tercera', 'cuarta', 'quinta', 'sexta', 'septima', 'octava', 'novena', 'decima'], NUM = ['uno', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve', 'diez'], ROM = ['i', 'ii', 'iii', 'iv', 'v', 'vi', 'vii', 'viii', 'ix', 'x'];
+  function leer(t) {   // título → { s:temporada, e:capítulo }
+    t = norm(t); let s = null, e = null, m;
+    if (m = /\b(?:temporada|temp|season)[\s.:#n°º-]*0*(\d{4}|\d{1,2})(?!\d)/.exec(t)) s = +m[1];
+    else if (m = /\b(\d{1,2})\s*(?:[aªº°]|ra|da|ta|ma|va|er|era)?\.?\s+temporada\b/.exec(t)) s = +m[1];
+    else if (m = new RegExp('\\b(' + ORD.join('|') + ')\\s+temporada').exec(t)) s = ORD.indexOf(m[1]) + 1;
+    else if (m = /\btemporada\s+([a-z]+)\b/.exec(t)) s = Math.max(NUM.indexOf(m[1]), ROM.indexOf(m[1])) + 1 || null;
+    if (m = /\b[ts]0*(\d{1,2})(?=[\s:|.,)\]_-]*(?:e|ep|cap|c|x)[a-z.]*\s*\d|\W|$)/.exec(t)) s = s ?? +m[1];
+    if (m = /\b(\d{1,2})x0*(\d{1,3})\b/.exec(t)) { s = s ?? +m[1]; e = +m[2]; }
+    if (e == null && (m = /\b(?:capitulo|cap|episodio|episode|ep)[\s.:#n°º-]*0*(\d{1,4})(?!\d)/.exec(t) || /\d\s*e0*(\d{1,3})\b/.exec(t))) e = +m[1];
+    return { s:s || null, e };
+  }
+  const marcar = c => { c.vids.forEach(v => { if (v.s === undefined) Object.assign(v, leer(v.t)); }); return c; };
+  function temporadas(id) { const c = cache[id]; if (!c) return []; const n = {}; marcar(c).vids.forEach(v => { if (v.s) n[v.s] = (n[v.s] || 0) + 1; }); return Object.entries(n).map(([s, k]) => ({ s:+s, n:k })).sort((a, b) => a.s - b.s); }
+  // los videos que cuentan: todos, o solo los de la temporada elegida
+  const vidsDe = ch => { const c = cache[ch.id]; if (!c) return []; const f = ch.temp ? marcar(c).vids.filter(v => v.s === ch.temp) : c.vids; return f.length ? f : c.vids; };
+  function elegirTemp(id, s) {
+    const ch = SR().chans.find(x => x.id === id); if (!ch) return;
+    if (s) ch.temp = s; else delete ch.temp;
+    save(); render(); try { Player.temp247(id); } catch {}
+  }
+  const tempSel = id => { const T = temporadas(id), ch = SR().chans.find(x => x.id === id); if (!ch || T.length < 2 && !ch.temp) return '';
+    return `<select data-temp="${esc(id)}" title="Temporada" aria-label="Temporada"><option value="">📚 Todas las temporadas</option>${T.map(t => `<option value="${t.s}" ${ch.temp === t.s ? 'selected' : ''}>Temporada ${t.s} (${t.n})</option>`).join('')}</select>`; };
   // orden al azar pero fijo para cada canal (así la "grilla" es la misma en todos lados)
   function order(ch) {
     const c = cache[ch.id]; if (!c) return null;
-    if (c.ordId === ch.id + c.vids.length) return c.ord;
+    const key = ch.id + c.vids.length + (ch.temp ? '·T' + ch.temp : ''); if (c.ordId === key) return c.ord;
     let seed = [...ch.id].reduce((a, x) => (a * 31 + x.charCodeAt(0)) >>> 0, 7);
     const rnd = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
-    const a = c.vids.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
-    c.ord = a; c.ordId = ch.id + c.vids.length; return a;
+    const a = vidsDe(ch).slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+    c.ord = a; c.ordId = key; return a;
   }
   // qué está "al aire" ahora
   function now(id) {
@@ -87,6 +111,16 @@ function make247(C) {
   }
   // el reproductor llama a esto cuando termina un video
   function nextFor(id) { return now(id); }
+  // ⏭ / ⏮ de la barra: otro video del MISMO canal, en orden (como en la playlist; en un canal, del más viejo al más nuevo) o al azar
+  function stepFor(id, vid, d, mix) {
+    const ch = SR().chans.find(x => x.id === id), c = cache[id]; if (!ch || !c?.vids?.length) return null;
+    marcar(c); let L = vidsDe(ch).slice(); if (ch.kind === 'channel') L.reverse();
+    if (L.filter(x => x.e != null).length > L.length * .6) L = L.map((x, i) => [x, i]).sort(([a, i], [b, j]) => (a.s || 0) - (b.s || 0) || (a.e ?? 1e5) - (b.e ?? 1e5) || i - j).map(x => x[0]);   // los títulos dicen el capítulo: por temporada y capítulo
+    if (mix) { const o = L.filter(x => x.v !== vid); return o.length ? o[Math.floor(Math.random() * o.length)] : L[0]; }
+    const i = L.findIndex(x => x.v === vid); return L[i < 0 ? (d > 0 ? 0 : L.length - 1) : (i + d + L.length) % L.length];
+  }
+  const enTemp = (id, vid) => { const ch = SR().chans.find(x => x.id === id); return !!ch && vidsDe(ch).some(x => x.v === vid); };
+  const vidOf = (id, vid) => cache[id]?.vids?.find(x => x.v === vid) || null;
   function randomFor(id) { const ch = SR().chans.find(x => x.id === id), a = ch && order(ch); return a && a.length ? a[Math.floor(Math.random() * a.length)] : null; }
 
   /* ---------- 🎲 Capítulo al azar en tus servicios (solo en Series) ---------- */
@@ -149,12 +183,13 @@ function make247(C) {
               <div class="info"><div class="n">${esc(ch.name || '…')}</div>
                 ${n ? `<div class="t" style="min-height:0">Ahora: ${esc(n.t)}</div>
                   <div class="srprog"><i style="width:${Math.round(n.off / n.d * 100)}%"></i></div>
-                  <div class="mut" style="font-size:12px">Quedan ${fmt(n.left)} · Después: ${esc(n.next.t)}</div>` : ''}
+                  <div class="mut" style="font-size:12px">Quedan ${fmt(n.left)} · Después: ${esc(n.next.t)}</div>${tempSel(ch.id)}` : ''}
               </div></div>`; }).join('')}</div>`
         : `<div class="empty">Todavía no armaste canales 24/7${grp !== 'all' ? ' en este apartado' : ''}.<br>Tocá <b>＋ Canal 24/7</b> y pegá el link de un canal o una playlist de YouTube ${esc(C.ej)}.</div>`}`;
     v.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { grp = b.dataset.g; render(); });
     v.querySelectorAll('[data-az]').forEach(b => b.onclick = () => pickEp(SHOWS.find(x => x.id === b.dataset.az)));
-    v.querySelectorAll('[data-play]').forEach(c => c.onclick = e => { if (!e.target.closest('[data-edit]')) play(c.dataset.play); });
+    v.querySelectorAll('[data-play]').forEach(c => c.onclick = e => { if (!e.target.closest('[data-edit],[data-temp]')) play(c.dataset.play); });
+    v.querySelectorAll('[data-temp]').forEach(x => x.onchange = () => elegirTemp(x.dataset.temp, +x.value));
     v.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => openCh(b.dataset.edit));
     $(P + 'srAdd').onclick = () => openCh(null);
     $(P + 'srGroups').onclick = openGroups;
@@ -255,7 +290,7 @@ function make247(C) {
       m.className = 'msg ok'; m.textContent = `Listo: ${cache[ch.id].vids.length} videos en rotación.`;
       setTimeout(() => $(P + 'dlgSr').close(), 900); render();
     };
-    setInterval(() => { if (Nav.current === SEC && !document.hidden) render(); }, 30e3);
+    setInterval(() => { if (Nav.current === SEC && !document.hidden && !document.activeElement?.matches?.('[data-temp]')) render(); }, 30e3);   // no cerrar el menú de temporadas mientras elegís
     onChange(() => { if (Nav.current === SEC) render(); });
   }
   // recibir un canal que viene de otra sección 24/7
@@ -263,10 +298,10 @@ function make247(C) {
   const owns = id => SR().chans.some(c => c.id === id);
   const forget = id => { delete cache[id]; saveCache(); };   // volver a leer los videos de un canal
   const setTitle = t => { const s = SR(); const m = t.match(/^(\p{Extended_Pictographic}\uFE0F?)\s*(.*)$/u); if (m) { s.icon = m[1]; s.title = m[2] || s.title; } else s.title = t; save(); };
-  const api = { key:SEC, init, render, play, now, nextFor, randomFor, adopt, owns, forget, setTitle, label:() => `${SR().icon} ${SR().title}`, get chans() { return SR().chans; }, uidp:C.uidp };
+  const api = { key:SEC, init, render, play, now, nextFor, randomFor, stepFor, vidOf, enTemp, tempSel, elegirTemp, leer, adopt, owns, forget, setTitle, label:() => `${SR().icon} ${SR().title}`, get chans() { return SR().chans; }, uidp:C.uidp };
   T247[SEC] = api; return api;
 }
 const Series = make247({ key:'series', p:'', title:'Series', icon:'📼', uidp:'s247_', sub:'Canales 24/7: capítulos al azar sin parar, como un canal en vivo.', ej:'(por ejemplo, el de Policías en Acción)' });
 const Peliculas = make247({ key:'peliculas', p:'pe', title:'Películas', icon:'🎬', uidp:'p247_', sub:'Películas 24/7: películas al azar sin parar, como un canal de cine.', ej:'con películas completas' });
 // el reproductor pregunta por el siguiente video sin saber de qué sección es
-const T247any = { now:id => (Object.values(T247).find(t => t.owns(id)) || Series).now(id), nextFor:id => (Object.values(T247).find(t => t.owns(id)) || Series).nextFor(id), randomFor:id => (Object.values(T247).find(t => t.owns(id)) || Series).randomFor(id) };
+const T247any = { enTemp:(id, v) => (Object.values(T247).find(t => t.owns(id)) || Series).enTemp(id, v), tempSel:id => (Object.values(T247).find(t => t.owns(id)) || Series).tempSel(id), elegirTemp:(id, s) => (Object.values(T247).find(t => t.owns(id)) || Series).elegirTemp(id, s), stepFor:(id, ...a) => (Object.values(T247).find(t => t.owns(id)) || Series).stepFor(id, ...a), vidOf:(id, v) => (Object.values(T247).find(t => t.owns(id)) || Series).vidOf(id, v), now:id => (Object.values(T247).find(t => t.owns(id)) || Series).now(id), nextFor:id => (Object.values(T247).find(t => t.owns(id)) || Series).nextFor(id), randomFor:id => (Object.values(T247).find(t => t.owns(id)) || Series).randomFor(id) };
