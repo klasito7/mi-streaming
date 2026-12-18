@@ -107,6 +107,6 @@ function HOY() {
   return r;
 }
 let fut = null;
-const canalesDe = m => m === 'antes' ? ANTES.filter(c => c.items().length) : m === 'futbol' ? (fut ??= FUTBOL()).filter(c => !partidos || c.div || c.items().length) : HOY();
+const canalesDe = m => m === 'antes' ? ANTES.filter(c => c.cargar || c.items().length) : m === 'futbol' ? (fut ??= FUTBOL()).filter(c => !partidos || c.div || c.items().length) : HOY();
 const aniosDe = m => m === 'antes' ? [...new Set([...Array.from({ length:HASTA - DESDE + 1 }, (_, i) => DESDE + i)])] : m === 'futbol' && partidos ? [...new Set(partidos.map(x => x.a))].filter(a => a > 2007 && a < 2020).sort() : [];
 const canalAnio = (m, a) => m === 'antes' ? { id:'a' + a, anio:a, nom:'Todo ' + a, items:() => cajonAnio(a) } : { id:'fa' + a, anio:a, nom:'Fútbol ' + a, cargar:cargarPartidos, items:() => mezclar((partidos || []).filter(x => x.a === a), 'fa' + a) };

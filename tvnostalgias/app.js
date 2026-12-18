@@ -30,17 +30,17 @@ function anotar() { if (!can || !act) return; const ok = lista && listo === act.
 const rotulo = () => can.prog ? (can.tanda ? 'YA VOLVEMOS\nDESPUÉS DE LA TANDA' : `${can.canal.toUpperCase()}\n${can.h} ${can.nom.toUpperCase()}`) : (can.n ? 'CANAL ' + can.n : can.anio) + '\n' + can.nom.toUpperCase();
 // Fútbol para todos es televisión, como las series 24/7 de FUNVS: cada canal tiene su programación y corre por el reloj, la mires o no.
 // Todos los aparatos que tengan las mismas listas ven lo mismo a la misma hora. Si no se sabe cuánto dura un partido se calculan dos horas.
-const esTele = c => modo === 'futbol' && !!c && !c.prog, dura = x => x.d || 7200, hhmm = t => new Date(t).toLocaleTimeString('es-AR', { hour:'2-digit', minute:'2-digit', hour12:false });
+const esTele = c => !!c && !c.prog && !c.libre && (modo === 'futbol' || !!c.tv), dura = x => x.d || x.dd || 7200, hhmm = t => new Date(t).toLocaleTimeString('es-AR', { hour:'2-digit', minute:'2-digit', hour12:false });
 function alAireF(c, ahora = Date.now()) { const l = c.items(); if (!l.length) return null; const m = alAireF.m ??= new Map(); let g = m.get(c.id); if (g?.l !== l) m.set(c.id, g = { l, tot:l.reduce((a, x) => a + dura(x), 0) });
   let t = ahora / 1000 % g.tot, i = 0; while (t >= dura(l[i])) t -= dura(l[i++]); return { l, i, t, x:l[i], desde:ahora - t * 1000, hasta:ahora + (dura(l[i]) - t) * 1000, sig:l[(i + 1) % l.length] }; }
 function sigueTele() { const g = alAireF(can); if (!g) return osd('SIN SEÑAL'); const k = g.l.findIndex(x => x.id === act?.id); if (g.i !== k && anda(g.x)) return ver(g.x, g.t); for (let n = 1; n < g.l.length; n++) { const x = g.l[(k + n) % g.l.length]; if (anda(x)) return ver(x, 0); } }   // terminó un partido: sigue lo que toca
 const despues = () => { const g = alAireF(can); if (g) osd(`DESPUÉS, ${hhmm(g.hasta)}\n${(g.sig.t || 'OTRO PARTIDO').toUpperCase()}`, 6000); };
-const otroVideo = n => esTele(can) ? despues() : paso(n);   // en la tele no se adelanta: se ve qué viene
+const otroVideo = n => { if (modo === 'futbol' && esTele(can)) return despues(); if (can?.tv) can.libre = true; paso(n); };   // en la tele no se adelanta: se ve qué viene
 async function sintonizar(c, item) {
   if (apagada) encendida(true);
-  anotar(); clearTimeout(sigT); grafOff(); const yo = ++turno; can = c; act = null; saltos = 0; guardar('can_' + modo, c.id);
+  anotar(); clearTimeout(sigT); grafOff(); const yo = ++turno; can = c; c.libre = false; act = null; saltos = 0; guardar('can_' + modo, c.id);
   if (c.cargar) { if (prendida) { tapa(60e3); listo = null; try { yt?.stopVideo?.(); } catch {} osd(rotulo() + (c.prog ? '\nBUSCANDO' : '\nBUSCANDO SEÑAL'), 60e3); } pintar();
-    try { await c.cargar(); } catch (e) { if (yo !== turno) return; osd(c.prog ? e.message : 'SIN SEÑAL', 12e3); return pintar(); } if (yo !== turno) return; }
+    try { await c.cargar(); } catch (e) { if (yo !== turno) return; osd(c.prog || c.dia ? e.message : 'SIN SEÑAL', 12e3); return pintar(); } if (yo !== turno) return; }
   const l = cola(c); if (!l.length) { osd('SIN SEÑAL', 6000); return pintar(); }
   if (esTele(c)) { const g = alAireF(c); if (anda(g.x)) return ver(g.x, g.t < 5 ? 0 : g.t, true); act = g.x; tapa(20e3); osd(rotulo(), 4000); return sigueTele(); }
   let i = c.azar ? Math.floor(Math.random() * l.length) : 0, t = 0; const e = est[c.id], k = e ? l.findIndex(x => x.id === e.id) : -1;
@@ -107,7 +107,7 @@ async function idsDeLista(pl, sigo) { if (listasVistas[pl]) return listasVistas[
 // un programa es un canal más: recuerda por dónde ibas, capítulo y minuto
 function programa(p, a, c, h) { const o = { id:['p', c, a, h, p].join('~'), prog:true, p, anio:a, canal:c, h, nom:base(p), ids:[], items:() => o.ids.map((id, i) => ({ id, t:o.nom + (o.ids.length > 1 && !o.tanda ? `, ${i + 1} de ${o.ids.length}` : ''), a, c, i })),
   async cargar() { if (o.ids.length) return; let f = fuente(p, a), error = ''; if (!f && !GENERICO.test(clave(p))) { const b = await buscar(p, a, c); error = b.error || ''; f = b.ids?.length ? b : null; }
-    let ids = f?.pl ? await idsDeLista(f.pl, () => can === o) : f?.ids || []; ids = ids.filter(id => anda({ id })); o.azar = !f?.pl; o.lista = !!f?.pl;
+    let ids = f?.pl ? await idsDeLista(f.pl, () => can === o) : f?.ids || []; ids = ids.filter(id => anda({ id })); o.azar = !f?.pl || /showmatch|policias/.test(clave(p)); o.lista = !!f?.pl;
     if (!ids.length) { ids = tandas(c, a); o.tanda = o.azar = true; } if (!ids.length) throw new Error(error || 'SIN SEÑAL'); o.ids = ids; } }; return o; }
 const verPrograma = (p, a, c, h) => { if (apagada) encendida(true); gCanal = c; guardar('gcanal', c); sintonizar(programa(p, a, c, h)); if (!prendida) prender(); };
 const tocaAhora = (c, a) => { const f = alAire(c, a), l = f[1].filter(p => fuente(p, a)), de = l.length ? l : f[1]; return [de[Math.floor(Math.random() * de.length)], f[0]]; };
@@ -215,7 +215,7 @@ let volver; async function guia(si = $('guia').hidden) {
 function pintarGuia() { let b0 = ''; const r = []; if (modo === 'antes') { const a = anioAct(), h = document.createElement('h3'); h.textContent = 'A esta hora en ' + a; r.push(h, ...gCanales(a).sort((x, y) => NUM[x] - NUM[y]).map(c => { const b = boton('', !!can?.prog && can.canal === c, () => { guia(false); aEstaHora(c, a); }, 'gc'), n = document.createElement('b'), t = document.createElement('strong'), s = document.createElement('small'), f = alAire(c, a); n.textContent = NUM[c]; t.textContent = f[1].map(base).join(' / '); s.textContent = `${c}, ${f[0]}`; b.append(n, t, s); return b; })); }
   canalesDe(modo).forEach(c => { if (c.b !== b0) { b0 = c.b; const h = document.createElement('h3'); h.textContent = b0; r.push(h); }
     const on = c.id === can?.id, b = boton('', on, () => { guia(false); if (!on || !prendida) sintonizar(c); if (!prendida) prender(); }, 'gc'), n = document.createElement('b'), t = document.createElement('strong'), s = document.createElement('small');
-    n.textContent = c.n; t.textContent = c.nom; const e = est[c.id], v = on ? act : e && c.items().find(x => x.id === e.id), k = c.items().length; const al = modo === 'futbol' ? alAireF(c) : null; s.textContent = al ? (al.x.t ? `${al.x.t}, desde las ${hhmm(al.desde)}` : `Partido en juego, desde las ${hhmm(al.desde)}`) : v?.t || (k ? k + (k === 1 ? ' video' : modo === 'futbol' ? ' partidos' : ' videos') : 'Tocá para verlo'); b.append(n, t, s); r.push(b); });
+    n.textContent = c.n; t.textContent = c.nom; const e = est[c.id], v = on ? act : e && c.items().find(x => x.id === e.id), k = c.items().length; const al = modo === 'futbol' || c.tv ? alAireF(c) : null; s.textContent = al ? (al.x.t ? `${al.x.t}, desde las ${hhmm(al.desde)}` : `${c.tv ? `Programa ${al.i + 1} de ${al.l.length}` : 'Partido en juego'}, desde las ${hhmm(al.desde)}`) : v?.t || (k ? k + (k === 1 ? ' video' : modo === 'futbol' ? ' partidos' : ' videos') : 'Tocá para verlo'); b.append(n, t, s); r.push(b); });
   $('glista').replaceChildren(...r); const g = $('glista'), o = g.querySelector('[aria-pressed=true]') || g.querySelector('button'); if (o) { o.focus({ preventScroll:true }); g.scrollTop = o.offsetTop - g.offsetTop - g.clientHeight / 2; } }
 $('gx').onclick = () => guia(false);
 const verAj = () => { const p = $('ajustes'); p.classList.toggle('on'); guia.cerrada = $('guia').hidden = true; }; $('ax').onclick = verAj;
