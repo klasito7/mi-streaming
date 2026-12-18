@@ -34,16 +34,21 @@ function make247(C) {
         ch.channelId = x.id; ch.uploads = list = x.contentDetails.relatedPlaylists.uploads;
         if (!ch.name) ch.name = x.snippet.title;
       }
-      const ids = [];
-      for (const pl of ch.kind === 'multi' ? (ch.refs || []) : [list]) {   // 'multi': varias playlists juntas (ej. todas las tandas mezcladas)
+      const ids = [], vids = [];
+      for (const pl of ch.kind === 'multi' ? (ch.refs || []) : [list]) {
+        // novelas con los capítulos enteros mezclados entre clips: el robot ya los separó y ordenó (no gasta cuota)
+        if (ch.caps?.includes(pl)) {
+          const j = await (await fetch(REPO.data + 'novelas-caps.json?t=' + Math.floor(Date.now() / 3600e3))).json();
+          (j[pl] || []).forEach(([v, t, d]) => vids.push({ v, t, d })); continue;
+        }
+        // 'multi': varias playlists juntas (ej. todas las tandas mezcladas)
         let token = '', pages = 0;
         do {
           const j = await Canales.yt('playlistItems', { part:'contentDetails', playlistId:pl, maxResults:50, ...(token ? { pageToken:token } : {}) });
           (j.items || []).forEach(i => i.contentDetails?.videoId && ids.push(i.contentDetails.videoId));
           token = j.nextPageToken; pages++;
-        } while (token && pages < 20);
+        } while (token && pages < (ch.novela ? 60 : 20));   // las novelas viejas están cortadas en miles de partes
       }
-      const vids = [];
       for (let i = 0; i < ids.length; i += 50) {
         const j = await Canales.yt('videos', { part:'snippet,contentDetails,status', id:ids.slice(i, i + 50).join(',') });
         (j.items || []).forEach(v => {

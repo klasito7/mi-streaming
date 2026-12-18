@@ -8,7 +8,7 @@ const Vieja = (() => {
   function armar() {
     if ($('vtv')) return;
     p().insertAdjacentHTML('afterbegin', `<div id="vtv" aria-hidden="true"><div class="vt-caja"><div class="vt-marco"></div></div></div>`);
-    p().insertAdjacentHTML('beforeend', `<div id="vtvf"><div class="vt-vidrio"></div><div class="vt-osd" role="status"></div>
+    p().insertAdjacentHTML('beforeend', `<div id="vtvf"><div class="vt-graf"><div class="vt-mosca"><img src="img/vaca.jpg" alt=""><b>FUN</b><b class="v">VS</b></div><div class="vt-hora"></div></div><div class="vt-vidrio"></div><div class="vt-osd" role="status"></div>
       <div class="vt-panel"><span class="vt-marca">${MARCA}</span><div class="vt-bots">
         <div><small>Canal</small><button data-v="cm" aria-label="Canal anterior">−</button><button data-v="cp" aria-label="Canal siguiente">+</button></div>
         <div><small>Volumen</small><button data-v="vm" aria-label="Bajar volumen">−</button><button data-v="vp" aria-label="Subir volumen">+</button></div>
@@ -16,6 +16,9 @@ const Vieja = (() => {
         <div><small>Apagar</small><button data-v="off" class="vt-pw" aria-label="Salir del televisor viejo">⏻</button></div></div></div></div>`);
     $('vtvf').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b) return; e.stopPropagation(); accion(b.dataset.v); });
   }
+  // lo único del grafismo que queda: la mosca del canal (arriba a la derecha) y la hora (abajo a la izquierda)
+  const hora = () => { const h = document.querySelector('#vtvf .vt-hora'); if (on && h) h.textContent = new Date().toLocaleTimeString('es-AR', { hour:'2-digit', minute:'2-digit', hourCycle:'h23' }); };
+  setInterval(hora, 1000);
   const osd = t => { const o = document.querySelector('#vtvf .vt-osd'); o.textContent = t; o.classList.add('on'); clearTimeout(osdT); osdT = setTimeout(() => o.classList.remove('on'), 1800); };
   function accion(a) {
     if (a === 'off') return cerrar();
@@ -29,7 +32,7 @@ const Vieja = (() => {
     if (on) return;
     const i = Player.slots[Player.sel] ? Player.sel : Player.slots.findIndex(Boolean);
     if (i < 0) return toast('<b>📺 Primero poné algo para mirar</b><small>El televisor viejo se arma alrededor de lo que estás viendo.</small>', { cls:'info', ms:4000 });
-    armar(); on = true; antes = p().classList.contains('tvmode');
+    armar(); on = true; hora(); antes = p().classList.contains('tvmode');
     for (let k = 0; k < 4; k++) Player.pipEl(k).classList.toggle('vsi', k === i);
     p().classList.add('show', 'tvmode', 'vieja'); p().classList.toggle('vllena', S.get('viejaLlena', false));
     document.body.classList.add('tvlock', 'tvieja');

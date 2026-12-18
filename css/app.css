@@ -3200,3 +3200,11 @@ html.skin-coloso .fnow:empty { display:none; }
 .exn { font-size:12px; margin:10px 0 0; }
 #tvMix[hidden], .fctl [hidden] { display:none !important; }
 .srcard select[data-temp] { width:100%; margin-top:8px; } #pbarActs select[data-temp] { width:auto; max-width:210px; padding:5px 8px; }
+
+/* ===== Televisor viejo: mosca de FUNVS y hora, adentro de la pantalla ===== */
+.vt-graf { position:absolute; left:12%; width:76%; top:calc(var(--w) * .062); height:calc(var(--w) * .57); }
+.vt-mosca { position:absolute; top:6.5%; right:5%; display:flex; align-items:center; font:700 calc(var(--w) * .027)/1 Oswald, sans-serif; letter-spacing:.04em; opacity:.88; filter:drop-shadow(0 1px 2px #000a); }
+.vt-mosca img { width:calc(var(--w) * .046); height:calc(var(--w) * .046); border-radius:50%; object-fit:cover; border:max(1px, calc(var(--w) * .002)) solid #fff; margin-right:calc(var(--w) * -.005); position:relative; }
+.vt-mosca b { background:#fff; color:#0b1f5c; padding:.2em .12em .2em .35em; } .vt-mosca b.v { background:#1a49d6; color:#fff; padding:.2em .35em .2em .12em; }
+.vt-hora { position:absolute; left:5.5%; bottom:6%; font:400 calc(var(--w) * .058)/1 VT323, 'Courier New', monospace; color:#fff; letter-spacing:.04em; text-shadow:2px 2px 0 #000, 0 0 calc(var(--w) * .008) #ffffff80; }
+#player.vieja .zosd { top:23% !important; }
