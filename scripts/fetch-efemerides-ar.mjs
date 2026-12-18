@@ -42,29 +42,46 @@ export function leerDia(raw) {
 async function main() {
   const dir = process.argv[2] || '.', repo = process.argv[3] || 'klasito7/mi-streaming', archivo = dir + '/efemerides-ar.json'; await mkdir(dir, { recursive:true });
   let prev = null; try { prev = JSON.parse(await readFile(archivo, 'utf8')); } catch {}
-  if (prev?.dias && prev.ver === VER && Date.now() - Date.parse(prev.updated) < 30 * 864e5) { console.log('Efemérides AR: reuso las del mes'); return; }
-  const api = async q => { for (let i = 0; i < 3; i++) { try { const r = await fetch('https://es.wikipedia.org/w/api.php', { method:'POST', headers:{ 'User-Agent':`FUNVS/1.0 (uso personal; github.com/${repo})`, 'Content-Type':'application/x-www-form-urlencoded' }, body:new URLSearchParams({ format:'json', formatversion:'2', action:'query', ...q }), signal:AbortSignal.timeout(60000) }); if (r.ok) return await r.json(); console.log('Wikipedia respondió', r.status); } catch (e) { console.log('Wikipedia:', e.message); } await new Promise(r => setTimeout(r, 3000 * (i + 1))); } return null; };
-  const tit = MES.flatMap((m, i) => Array.from({ length:DIAS[i] }, (_, d) => [`${d + 1} de ${m}`, String(i + 1).padStart(2, '0') + '-' + String(d + 1).padStart(2, '0')])), clave = Object.fromEntries(tit);
-  const dias = {};
-  for (let i = 0; i < tit.length; i += 20) {
-    const j = await api({ prop:'revisions', rvprop:'content', rvslots:'main', titles:tit.slice(i, i + 20).map(x => x[0]).join('|') });
-    for (const p of j?.query?.pages || []) { const raw = p.revisions?.[0]?.slots?.main?.content; if (raw && clave[p.title]) dias[clave[p.title]] = leerDia(raw); }
-  }
-  // qué tan conocida es cada persona: el largo de su artículo
-  const gente = [...new Set(Object.values(dias).flat().filter(x => x.p).map(x => x.p))], largo = {};
-  for (let i = 0; i < gente.length; i += 50) {
-    const j = await api({ prop:'info', redirects:'1', titles:gente.slice(i, i + 50).join('|') }), q = j?.query; if (!q) continue;
-    const de = Object.fromEntries([...(q.normalized || []), ...(q.redirects || [])].map(x => [x.from, x.to])), L = Object.fromEntries((q.pages || []).map(p => [p.title, p.missing ? 0 : p.length || 0]));
-    for (const g of gente.slice(i, i + 50)) { let t = g; for (let n = 0; n < 3 && de[t]; n++) t = de[t]; largo[g] = L[t] || 0; }
-  }
+  const J = prev?.ver === VER ? prev : { ver:VER, fuente:'Wikipedia', dias:{}, leido:{} }, t0 = Date.now(), hoy = new Date(t0 - 3 * 3600e3);
+  // despacio: un pedido cada 4 segundos; si Wikipedia pide esperar (429), se espera lo que diga o se sigue en la próxima pasada
+  let ultimo = 0, frenado = false; const pausa = ms => new Promise(r => setTimeout(r, ms));
+  const api = async q => {
+    for (let i = 0; i < 2 && !frenado; i++) {
+      await pausa(Math.max(0, ultimo + 4000 - Date.now())); ultimo = Date.now();
+      try {
+        const r = await fetch('https://es.wikipedia.org/w/api.php?' + new URLSearchParams({ format:'json', formatversion:'2', action:'query', maxlag:'5', ...q }), { headers:{ 'User-Agent':`FUNVS/1.0 (https://github.com/${repo}; uso personal)`, 'Accept-Encoding':'gzip' }, signal:AbortSignal.timeout(60000) });
+        if (r.ok) { const j = await r.json(); if (!j.error) return j; console.log('Wikipedia:', j.error.code); }
+        else console.log('Wikipedia respondió', r.status, 'espera', r.headers.get('retry-after'));
+        const w = +r.headers.get('retry-after') || 30; if (w > 60 || i) { frenado = true; break; } await pausa(w * 1000);
+      } catch (e) { console.log('Wikipedia:', e.message); }
+    }
+    return null;
+  };
+  // los días del año, arrancando por hoy; cada uno se vuelve a leer una vez por mes
+  const todos = MES.flatMap((m, i) => Array.from({ length:DIAS[i] }, (_, d) => [`${d + 1} de ${m}`, String(i + 1).padStart(2, '0') + '-' + String(d + 1).padStart(2, '0')]));
+  const h = todos.findIndex(x => x[1] === hoy.toISOString().slice(5, 10)), orden = [...todos.slice(h), ...todos.slice(0, h)].filter(x => !(t0 - (J.leido[x[1]] || 0) < 30 * 864e5));
+  if (!orden.length) { console.log('Efemérides AR: ya están las del mes'); return; }
   let n = 0;
-  for (const d of Object.keys(dias)) {
-    const l = dias[d], mejor = (k, c, max, min) => l.filter(x => x.k === k && x.c === c && (largo[x.p] || 0) >= min).sort((a, b) => largo[b.p] - largo[a.p]).slice(0, max);
-    dias[d] = ['arg', 'fut'].flatMap(c => [...l.filter(x => x.k === 'hecho' && x.c === c).slice(-4).reverse(), ...mejor('nace', c, 2, 12000), ...mejor('muere', c, 1, 15000)]).map(({ p, ...x }) => x);
-    n += dias[d].length; if (!dias[d].length) delete dias[d];
+  for (let i = 0; i < orden.length && !frenado && Date.now() - t0 < 170e3; i += 10) {
+    const tanda = orden.slice(i, i + 10), clave = Object.fromEntries(tanda), dias = {};
+    const j = await api({ prop:'revisions', rvprop:'content', rvslots:'main', titles:tanda.map(x => x[0]).join('|') }); if (!j) break;
+    for (const p of j.query?.pages || []) { const raw = p.revisions?.[0]?.slots?.main?.content; if (raw && clave[p.title]) dias[clave[p.title]] = leerDia(raw); }
+    // qué tan conocida es cada persona: el largo de su artículo
+    const gente = [...new Set(Object.values(dias).flat().filter(x => x.p).map(x => x.p))], largo = {}; let mal = false;
+    for (let k = 0; k < gente.length; k += 50) {
+      const q = (await api({ prop:'info', redirects:'1', titles:gente.slice(k, k + 50).join('|') }))?.query; if (!q) { mal = true; break; }
+      const de = Object.fromEntries([...(q.normalized || []), ...(q.redirects || [])].map(x => [x.from, x.to])), L = Object.fromEntries((q.pages || []).map(p => [p.title, p.missing ? 0 : p.length || 0]));
+      for (const g of gente.slice(k, k + 50)) { let t = g; for (let z = 0; z < 3 && de[t]; z++) t = de[t]; largo[g] = L[t] || 0; }
+    }
+    if (mal) break;
+    for (const d of Object.keys(dias)) {
+      const l = dias[d], mejor = (k, c, max, min) => l.filter(x => x.k === k && x.c === c && (largo[x.p] || 0) >= min).sort((a, b) => largo[b.p] - largo[a.p]).slice(0, max);
+      J.dias[d] = ['arg', 'fut'].flatMap(c => [...l.filter(x => x.k === 'hecho' && x.c === c).slice(-4).reverse(), ...mejor('nace', c, 2, 12000), ...mejor('muere', c, 1, 15000)]).map(({ p, ...x }) => x);
+      J.leido[d] = t0; n++;
+    }
   }
-  if (n < 300) { console.log(`Efemérides AR: muy pocos datos (${n}), dejo las anteriores`); return; }
-  await writeFile(archivo, JSON.stringify({ updated:new Date().toISOString(), ver:VER, fuente:'Wikipedia', dias }));
-  console.log(`Efemérides AR: ${n} en ${Object.keys(dias).length} días`);
+  if (!n) { console.log('Efemérides AR: hoy no se pudo leer ninguno, sigo en la próxima pasada'); return; }
+  J.updated = new Date().toISOString(); await writeFile(archivo, JSON.stringify(J));
+  console.log(`Efemérides AR: ${n} días nuevos, van ${Object.keys(J.leido).length} de 366`);
 }
 if (import.meta.url === pathToFileURL(process.argv[1] || '').href) await main();
