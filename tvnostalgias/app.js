@@ -22,12 +22,23 @@ function nieve(ms) { nieveOn = performance.now() + ms; $('nieve').classList.add(
 function poner(c) {
   clearTimeout(sigT); act = c; if (c.a !== anio) { anio = c.a; guardar('anio', anio); if (!pasa(c)) grupo = 'todo'; } else if (!pasa(c)) grupo = 'todo';
   pintar(); if (!prendida) return;
-  nieve(450); osd(c.a + (c.c ? '\n' + c.c.toUpperCase() : '')); if (lista) yt.loadVideoById(c.id);
+  pausada(false); nieve(6000); osd(c.a + (c.c ? '\n' + c.c.toUpperCase() : '')); if (lista) yt.loadVideoById(c.id);
 }
 function paso(n) { const l = cola(); if (!l.length) return osd('SIN CASETES'); const i = act ? l.findIndex(c => c.id === act.id) : -1;
   poner(l[i < 0 ? 0 : (i + n + l.length) % l.length]); }
 function irAnio(a) { anio = a; guardar('anio', a); saltos = 0; const l = cola(); if (l.length) poner(l[Math.floor(Math.random() * l.length)]); else { pintar(); osd(a + '\nSIN CASETES'); } }
 function giro(n) { let a = anio; for (let i = 0; i < 10; i++) { a = 2003 + (a - 2003 + n + 10) % 10; if (cola(a).length) return irAnio(a); } }
+
+// Sin barra ni botón de YouTube: la lluvia tapa el arranque hasta que hay imagen, y mientras anda los toques los recibe el tele y no YouTube
+function estado(n) {
+  if (n === 1) { saltos = 0; pausada(false); $('tubo').classList.add('anda'); nieveOn = Math.min(nieveOn, performance.now() + 700); }
+  if (n === 2 && !suelta) pausada(true);
+  if (n === 0) { nieve(6000); paso(1); }
+}
+let suelta = 0;
+function pausada(si) { $('pausa').hidden = !si; }
+function tocar() { if (!lista) return; if ($('pausa').hidden) { pausada(true); yt.pauseVideo(); } else { pausada(false); yt.playVideo(); } }
+function soltar() { clearTimeout(suelta); $('tubo').classList.remove('anda'); pausada(false); osd('TOCÁ EL VIDEO', 3000); suelta = setTimeout(() => { suelta = 0; $('tubo').classList.add('anda'); }, 15000); }
 
 function fallo(e) {   // borrado, privado o que no deja verse afuera de YouTube
   if (!act) return; if ([100, 101, 150].includes(e.data)) { rotas[act.id] = Date.now(); guardar('rotas', rotas); }
@@ -36,11 +47,11 @@ function fallo(e) {   // borrado, privado o que no deja verse afuera de YouTube
   sigT = setTimeout(() => { const l = cola().filter(c => c.id !== id); if (l.length) poner(l[Math.max(0, i) % l.length]); else osd('SIN SEÑAL\nPROBÁ OTRO AÑO', 8000); }, 1500);
 }
 function prender() {
-  $('prender').hidden = true; prendida = true; nieve(1200); if (!act) { const l = cola(); act = l[Math.floor(Math.random() * l.length)] || cola(2005)[0]; pintar(); }
+  $('prender').hidden = true; prendida = true; nieve(6000); if (!act) { const l = cola(); act = l[Math.floor(Math.random() * l.length)] || cola(2005)[0]; pintar(); }
   osd('CARGANDO', 9000);
-  window.onYouTubeIframeAPIReady = () => { yt = new YT.Player('yt', { host:'https://www.youtube-nocookie.com', videoId:act.id, playerVars:{ autoplay:1, playsinline:1, rel:0, hl:'es', origin:location.origin },
+  window.onYouTubeIframeAPIReady = () => { yt = new YT.Player('yt', { host:'https://www.youtube-nocookie.com', videoId:act.id, playerVars:{ autoplay:1, controls:0, disablekb:1, fs:0, iv_load_policy:3, playsinline:1, rel:0, hl:'es', origin:location.origin },
     events:{ onReady:() => { lista = true; yt.setVolume(vol); if (yt.getVideoData?.().video_id !== act.id) yt.loadVideoById(act.id); yt.playVideo(); osd(act.a + (act.c ? '\n' + act.c.toUpperCase() : '')); },
-      onStateChange:e => { if (e.data === 1) saltos = 0; if (e.data === 0) paso(1); }, onError:fallo } }); };
+      onStateChange:e => { estado(e.data); }, onError:fallo } }); };
   const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; s.onerror = () => { osd('SIN INTERNET', 6000); prendida = false; $('prender').hidden = false; s.remove(); }; document.head.append(s);
 }
 function volumen(n) { vol = Math.max(0, Math.min(100, vol + n)); guardar('vol', vol); if (lista) { yt.unMute(); yt.setVolume(vol); } osd('VOL ' + '|'.repeat(vol / 10) + '.'.repeat(10 - vol / 10)); }
@@ -50,7 +61,7 @@ function boton(txt, on, f, cls) { const b = document.createElement('button'); b.
 function pintar() {
   const n = todas().length; $('cuenta').textContent = `${n} cintas, de 2003 a 2012`; $('anio').textContent = anio;
   $('perilla').style.setProperty('--g', (anio - 2003) * 30 - 135 + 'deg'); $('marcas').replaceChildren(...ANIOS.map((a, i) => { const s = document.createElement('span'), r = (i * 30 - 225) * Math.PI / 180; s.textContent = String(a).slice(2); s.style.left = 50 + 45 * Math.cos(r) + '%'; s.style.top = 50 + 45 * Math.sin(r) + '%'; if (a === anio) s.className = 'on'; return s; }));
-  if (act) { $('tit').textContent = act.t; $('det').textContent = detalle(act); $('enyt').hidden = false; $('enyt').href = 'https://www.youtube.com/watch?v=' + act.id; }
+  if (act) { $('tit').textContent = act.t; $('det').textContent = detalle(act); $('enyt').hidden = false; $('saltar').hidden = !prendida; $('enyt').href = 'https://www.youtube.com/watch?v=' + act.id; }
   $('acuerdo').disabled = !act; $('acuerdo').setAttribute('aria-pressed', !!act && acuerdo.has(act.id));
   const foco = document.activeElement?.dataset?.f;
   $('casetes').replaceChildren(...ANIOS.map(a => { const b = boton('', a === anio, () => irAnio(a), 'cas'), s = document.createElement('span'); s.textContent = a; b.append(s); b.dataset.f = 'a' + a; b.disabled = !cola(a).length; b.title = cola(a).length + ' cintas'; return b; }));
@@ -74,7 +85,7 @@ function archivo() {
   if (!ks.length) $('lista').textContent = 'No hay nada con eso. Podés sumarlo acá abajo.';
 }
 
-$('prender').onclick = prender; $('perilla').onclick = () => giro(1);
+$('prender').onclick = prender; $('toque').onclick = tocar; $('pausa').onclick = tocar; $('saltar').onclick = soltar; $('perilla').onclick = () => giro(1);
 $('perilla').addEventListener('wheel', e => { e.preventDefault(); if (Math.abs(e.deltaY) > 5 && !giro.t) { giro(e.deltaY > 0 ? 1 : -1); giro.t = setTimeout(() => giro.t = 0, 250); } }, { passive:false });
 const ACC = { cm:() => paso(-1), cp:() => paso(1), vm:() => volumen(-10), vp:() => volumen(10), fs:pantalla };
 $('panel').addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b) { saltos = 0; ACC[b.dataset.a](); } });
@@ -91,6 +102,6 @@ $('sumar').onsubmit = e => { e.preventDefault(); const id = $('fl').value.match(
 $('copiar').onclick = async () => { const b = $('copiar'); try { if (!mias.length) b.textContent = 'Todavía no sumaste nada'; else { await navigator.clipboard.writeText(JSON.stringify(mias)); b.textContent = 'Copiado'; } } catch { b.textContent = 'No se pudo copiar'; } setTimeout(() => b.textContent = 'Copiar lo mío', 2500); };
 addEventListener('keydown', e => { if (e.ctrlKey || e.metaKey || e.altKey || e.target.closest('input,select,textarea')) return;
   const tv = document.fullscreenElement, k = e.key.toLowerCase();   // las flechas solo mandan en pantalla completa; si no, sirven para moverse por la página
-  const f = { n:ACC.cp, p:ACC.cm, f:pantalla, '+':ACC.vp, '-':ACC.vm }[k] || (tv && { arrowup:ACC.cp, arrowdown:ACC.cm, arrowright:() => giro(1), arrowleft:() => giro(-1) }[k]); if (f) { e.preventDefault(); saltos = 0; f(); } });
+  const f = { n:ACC.cp, p:ACC.cm, f:pantalla, ' ':e.target.closest('button,a') ? null : tocar, '+':ACC.vp, '-':ACC.vm }[k] || (tv && { arrowup:ACC.cp, arrowdown:ACC.cm, arrowright:() => giro(1), arrowleft:() => giro(-1) }[k]); if (f) { e.preventDefault(); saltos = 0; f(); } });
 pintar();
 }

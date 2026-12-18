@@ -4,11 +4,11 @@
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>tVnostalgiaS</title>
 <meta name="theme-color" content="#0b2f86"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icono.svg"><link rel="apple-touch-icon" href="icono-192.png">
 <link href="https://fonts.googleapis.com/css2?family=Permanent+Marker&family=Rubik:wght@400;500;700;900&family=VT323&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="estilo.css"></head><body>
+<link rel="stylesheet" href="estilo.css?v=2"></head><body>
 <main id="pieza">
  <header><h1>t<b>V</b>nostalgia<b>S</b></h1><p id="cuenta"></p></header>
  <section id="tele" aria-label="Televisor">
-  <div id="tubo"><div id="yt"></div><canvas id="nieve" width="160" height="120" aria-hidden="true"></canvas><div id="vidrio"></div><div id="osd" role="status"></div>
+  <div id="tubo"><div id="yt"></div><canvas id="nieve" width="160" height="120" aria-hidden="true"></canvas><button id="toque" aria-label="Pausar o seguir"></button><button id="pausa" hidden>PAUSA</button><div id="vidrio"></div><div id="osd" role="status"></div>
    <button id="prender">Prender la tele</button></div>
   <div id="panel">
    <button id="perilla" aria-label="Pasar al año siguiente"><span id="marcas" aria-hidden="true"></span><i></i></button><output id="anio"></output>
@@ -19,7 +19,7 @@
  </section>
  <div id="mueble">
   <div id="ahora"><div><strong id="tit">Elegí un casete y prendé la tele</strong><span id="det"></span></div>
-   <div class="acc"><button id="acuerdo" aria-pressed="false">Me acuerdo</button><a id="enyt" target="_blank" rel="noopener" hidden>Ver en YouTube</a></div></div>
+   <div class="acc"><button id="acuerdo" aria-pressed="false">Me acuerdo</button><button id="saltar" hidden>Saltar anuncio</button><a id="enyt" target="_blank" rel="noopener" hidden>Ver en YouTube</a></div></div>
   <div id="casetes" role="group" aria-label="Elegí el año"></div>
   <div id="filtros" role="group" aria-label="Qué mirar"></div>
  </div>
@@ -35,4 +35,4 @@
   <button>Sumar al archivo</button><p id="msg" role="status"></p></form>
  <p class="pie">Lo que sumes queda en este aparato. <button id="copiar" class="link">Copiar lo mío</button> para pasárselo a Claude y que quede para todos tus aparatos.<br>Los videos son de quienes los digitalizaron y se ven desde YouTube. Idea nacida del blog <a href="https://resisteunarchivo.blogspot.com/" target="_blank" rel="noopener">Resiste un archivo</a>.</p>
 </div></section>
-<script src="datos.js"></script><script src="app.js"></script></body></html>
+<script src="datos.js"></script><script src="app.js?v=2"></script></body></html>
