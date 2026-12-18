@@ -8,7 +8,7 @@
    ========================================================= */
 const AlMinuto = (() => {
   const BLOQ = [['VÉLEZ', '💙'], ['EX VÉLEZ', '💙'], ['TU AGENDA', '📅'], ['FÚTBOL', '⚽'], ['MOTOR', '🏁'], ['EN VIVO', '🔴'], ['DEPORTES', '🏆'], ['BOXEO', '🥊'],
-    ['PORTADA', '📰'], ['PAÍS', '🇦🇷'], ['ECONOMÍA', '💼'], ['MUNDO', '🌍'], ['ESPECTÁCULOS', '🎬'], ['TECNO', '💻'], ['CIENCIA', '🔬'], ['SALUD', '🩺'], ['ÚLTIMO PAÍS', '🌎']];
+    ['PORTADA', '📰'], ['PAÍS', '🇦🇷'], ['ECONOMÍA', '💼'], ['MUNDO', '🌍'], ['ESPECTÁCULOS', '🎬'], ['TECNO', '💻'], ['CIENCIA', '🔬'], ['SALUD', '🩺'], ['ÚLTIMO PAÍS', '🌎'], ['EFEMÉRIDES', '📜'], ['EFEMÉRIDES FÚTBOL', '🏟️']];
   const OFF0 = { 'EX VÉLEZ':true, 'SALUD':true };   // apagados de entrada
   const C = () => { db.alminuto = db.alminuto || {}; const a = db.alminuto; if (a.cada == null) a.cada = 10; if (a.dura == null) a.dura = 4; a.off = a.off || { ...OFF0 }; a.temas = a.temas || []; if (a.excl == null) a.excl = ''; return a; };
   const on = lb => !C().off[lb];

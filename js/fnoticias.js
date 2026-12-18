@@ -23,7 +23,7 @@ const FNoticias = (() => {
   }
 
   /* ---------- pantallas ---------- */
-  const tagC = lb => ({ 'VÉLEZ':'velez', 'EX VÉLEZ':'velez', 'FÚTBOL':'dep', 'DEPORTES':'dep', 'MOTOR':'dep', 'BOXEO':'dep', 'ECONOMÍA':'eco', 'PAÍS':'pol', 'PORTADA':'pol', 'MUNDO':'mun', 'ESPECTÁCULOS':'esp', 'TECNO':'tec', 'CIENCIA':'tec', 'SALUD':'tec' }[lb] || 'pol');
+  const tagC = lb => ({ 'VÉLEZ':'velez', 'EX VÉLEZ':'velez', 'FÚTBOL':'dep', 'DEPORTES':'dep', 'MOTOR':'dep', 'BOXEO':'dep', 'ECONOMÍA':'eco', 'PAÍS':'pol', 'PORTADA':'pol', 'MUNDO':'mun', 'ESPECTÁCULOS':'esp', 'TECNO':'tec', 'CIENCIA':'tec', 'SALUD':'tec', 'EFEMÉRIDES FÚTBOL':'dep' }[lb] || 'pol');
   const row = (h, lb, txt, src) => `<div class="fnr"><span class="fnh">${h}</span><span class="fnt ${tagC(lb)}">${esc(lb)}</span><span class="fnx">${txt}${src ? ` <small>${esc(src)}</small>` : ''}</span></div>`;
   function noticias(k) {
     const it = Noticias.boardItems ? Noticias.boardItems(14) : [];
@@ -69,7 +69,7 @@ const FNoticias = (() => {
   // la grilla: Noticias va y viene; entre medio, los otros bloques según tus gustos
   function plan() {
     const W = Gustos.weights({ velezHoy:(Fulbito.ticker?.() || []).some(t => /v[eé]lez/i.test(t)), motorHoy:(Motor.ticker?.() || []).length > 0 });
-    const extra = [['TU AGENDA', agenda], ['FÚTBOL', futbol], ['MOTOR', motor], ['EN VIVO', vivos], ['ÚLTIMO PAÍS', () => AlMinuto.on('ÚLTIMO PAÍS') ? UltimoPais.board(row) : null]].map(([k, f]) => [W[k === 'FÚTBOL' && W['VÉLEZ'] > W['FÚTBOL'] ? 'VÉLEZ' : k] || 1, f])
+    const extra = [['TU AGENDA', agenda], ['FÚTBOL', futbol], ['MOTOR', motor], ['EN VIVO', vivos], ['ÚLTIMO PAÍS', () => AlMinuto.on('ÚLTIMO PAÍS') ? UltimoPais.board(row) : null], ['EFEMÉRIDES', () => Efemerides.board(row)]].map(([k, f]) => [W[k === 'FÚTBOL' && W['VÉLEZ'] > W['FÚTBOL'] ? 'VÉLEZ' : k] || 1, f])
       .sort((a, b) => b[0] - a[0]).map(x => x[1]);
     const wxK = Wxk();
     // entre bloque y bloque vuelven las noticias (página 1 y 2 alternadas), como en la tele

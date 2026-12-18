@@ -5,7 +5,7 @@
    ========================================================= */
 const Gustos = (() => {
   // bloques del zócalo (los mismos rótulos que usan las noticias)
-  const BASE = { 'VÉLEZ':5, 'TU AGENDA':4, 'FÚTBOL':3, 'EN VIVO':2, 'MOTOR':2, 'BOXEO':1, 'DEPORTES':1, 'PORTADA':1, 'PAÍS':1, 'ECONOMÍA':1, 'MUNDO':1, 'ESPECTÁCULOS':1, 'TECNO':1, 'CIENCIA':1, 'SALUD':.5, 'NOTICIAS':.5, 'EX VÉLEZ':1, 'ÚLTIMO PAÍS':3 };
+  const BASE = { 'VÉLEZ':5, 'TU AGENDA':4, 'FÚTBOL':3, 'EN VIVO':2, 'MOTOR':2, 'BOXEO':1, 'DEPORTES':1, 'PORTADA':1, 'PAÍS':1, 'ECONOMÍA':1, 'MUNDO':1, 'ESPECTÁCULOS':1, 'TECNO':1, 'CIENCIA':1, 'SALUD':.5, 'NOTICIAS':.5, 'EX VÉLEZ':1, 'ÚLTIMO PAÍS':3, 'EFEMÉRIDES':3, 'EFEMÉRIDES FÚTBOL':3 };
   const SEC = { fulbito:['FÚTBOL'], velez:['VÉLEZ'], agenda:['TU AGENDA', 'FÚTBOL'], prode:['FÚTBOL'], motor:['MOTOR'], boxeo:['BOXEO'], noticias:['PORTADA'], mg:['PAÍS'],
     gta6:['TECNO'], musica:['ESPECTÁCULOS'], banda:['ESPECTÁCULOS'], series:['ESPECTÁCULOS'], peliculas:['ESPECTÁCULOS'], novelas:['ESPECTÁCULOS'], canales:['EN VIVO'], rap:['ESPECTÁCULOS'] };
   const G = () => { db.gustos = db.gustos || { w:{}, day:'' }; db.gustos.w = db.gustos.w || {}; return db.gustos; };

@@ -41,6 +41,10 @@ jobs:
         continue-on-error: true
         timeout-minutes: 3
         run: node scripts/fetch-efemerides.mjs /tmp/datos "$GITHUB_REPOSITORY"
+      - name: Efemérides de la Argentina y del fútbol argentino (Wikipedia, una vez por mes)
+        continue-on-error: true
+        timeout-minutes: 5
+        run: node scripts/fetch-efemerides-ar.mjs /tmp/datos "$GITHUB_REPOSITORY"
       - name: Estadios de Fulbito (ESPN + Wikidata, una vez por mes)
         continue-on-error: true
         timeout-minutes: 5
