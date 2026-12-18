@@ -9,10 +9,11 @@ let yt = null, lista = false, prendida = false, can = null, act = null, saltos =
 const est = leer('est', {}); for (const k in est) est[k].at = Date.now();
 const anda = c => !rotas[c.id] || Date.now() - rotas[c.id] > 7 * 864e5;   // a la semana le da otra oportunidad
 const cola = c => c.items().filter(anda);
+const salida = () => apagada || mudo ? 0 : vol;   // volumen que sale por el parlante
 const detalle = c => [c.c, c.a && c.g ? (c.d ? c.d + ' de ' : '') + (c.m ? MES[c.m].toLowerCase() + ' de ' : '') + c.a : c.a].filter(Boolean).join(', ');
 const titulo = () => act?.t || yt?.getVideoData?.().title || can?.nom || '';
 
-function osd(t, ms = 2500) { $('osd').textContent = t; $('osd').classList.add('on'); clearTimeout(osdT); osdT = setTimeout(() => $('osd').classList.remove('on'), ms); }
+function osd(t, ms = 2500) { if (apagada) return; $('osd').textContent = t; $('osd').classList.add('on'); clearTimeout(osdT); osdT = setTimeout(() => $('osd').classList.remove('on'), ms); }
 const cx = $('nieve').getContext('2d'), im = cx.createImageData(160, 120); let nieveOn = 0, nieva = false;
 // lo que tapa los cambios: lluvia en Antes, pantalla negra en los otros dos
 function tapa(ms) { nieveOn = performance.now() + ms; $('nieve').classList.add('on'); if (nieva) return; nieva = true; const f = t => {
@@ -27,25 +28,35 @@ const enVivo = () => !!(act?.vivo || yt?.getVideoData?.().isLive);
 let listo = null, desde = 0, tapando = null, carga = 0;
 function anotar() { if (!can || !act) return; const ok = lista && listo === act.id; est[can.id] = { id:act.id, t:ok ? yt.getCurrentTime?.() || 0 : desde, d:(ok && yt.getDuration?.()) || act.d || 0, at:Date.now(), ...(enVivo() ? { vivo:1 } : {}) }; guardar('est', est); }
 const rotulo = () => can.prog ? (can.tanda ? 'YA VOLVEMOS\nDESPUÉS DE LA TANDA' : `${can.canal.toUpperCase()}\n${can.h} ${can.nom.toUpperCase()}`) : (can.n ? 'CANAL ' + can.n : can.anio) + '\n' + can.nom.toUpperCase();
+// Fútbol para todos es televisión, como las series 24/7 de FUNVS: cada canal tiene su programación y corre por el reloj, la mires o no.
+// Todos los aparatos que tengan las mismas listas ven lo mismo a la misma hora. Si no se sabe cuánto dura un partido se calculan dos horas.
+const esTele = c => modo === 'futbol' && !!c && !c.prog, dura = x => x.d || 7200, hhmm = t => new Date(t).toLocaleTimeString('es-AR', { hour:'2-digit', minute:'2-digit', hour12:false });
+function alAireF(c, ahora = Date.now()) { const l = c.items(); if (!l.length) return null; const m = alAireF.m ??= new Map(); let g = m.get(c.id); if (g?.l !== l) m.set(c.id, g = { l, tot:l.reduce((a, x) => a + dura(x), 0) });
+  let t = ahora / 1000 % g.tot, i = 0; while (t >= dura(l[i])) t -= dura(l[i++]); return { l, i, t, x:l[i], desde:ahora - t * 1000, hasta:ahora + (dura(l[i]) - t) * 1000, sig:l[(i + 1) % l.length] }; }
+function sigueTele() { const g = alAireF(can); if (!g) return osd('SIN SEÑAL'); const k = g.l.findIndex(x => x.id === act?.id); if (g.i !== k && anda(g.x)) return ver(g.x, g.t); for (let n = 1; n < g.l.length; n++) { const x = g.l[(k + n) % g.l.length]; if (anda(x)) return ver(x, 0); } }   // terminó un partido: sigue lo que toca
+const despues = () => { const g = alAireF(can); if (g) osd(`DESPUÉS, ${hhmm(g.hasta)}\n${(g.sig.t || 'OTRO PARTIDO').toUpperCase()}`, 6000); };
+const otroVideo = n => esTele(can) ? despues() : paso(n);   // en la tele no se adelanta: se ve qué viene
 async function sintonizar(c, item) {
+  if (apagada) encendida(true);
   anotar(); clearTimeout(sigT); grafOff(); const yo = ++turno; can = c; act = null; saltos = 0; guardar('can_' + modo, c.id);
   if (c.cargar) { if (prendida) { tapa(60e3); listo = null; try { yt?.stopVideo?.(); } catch {} osd(rotulo() + (c.prog ? '\nBUSCANDO' : '\nBUSCANDO SEÑAL'), 60e3); } pintar();
     try { await c.cargar(); } catch (e) { if (yo !== turno) return; osd(c.prog ? e.message : 'SIN SEÑAL', 12e3); return pintar(); } if (yo !== turno) return; }
   const l = cola(c); if (!l.length) { osd('SIN SEÑAL', 6000); return pintar(); }
+  if (esTele(c)) { const g = alAireF(c); if (anda(g.x)) return ver(g.x, g.t < 5 ? 0 : g.t, true); act = g.x; tapa(20e3); osd(rotulo(), 4000); return sigueTele(); }
   let i = c.azar ? Math.floor(Math.random() * l.length) : 0, t = 0; const e = est[c.id], k = e ? l.findIndex(x => x.id === e.id) : -1;
   if (item) i = Math.max(0, l.findIndex(x => x.id === item.id));
   else if (k >= 0) { i = k; t = e.vivo ? 0 : e.t + (Date.now() - e.at) / 1000; let d = e.d || l[i].d || 0; while (d && t > d - 3 && !e.vivo) { t -= d; i = (i + 1) % l.length; d = l[i].d || 0; if (!d) t = 0; } if (t < 3) t = 0; }
   ver(l[i], t, true);
 }
 function ver(v, t = 0, cambio) {
-  if (apagada) encendida(true); clearTimeout(sigT); grafOff(); act = v; desde = t; listo = tapando = null; carga = Date.now(); pintar(); if (!prendida) return;
+  clearTimeout(sigT); grafOff(); act = v; desde = t; listo = tapando = null; carga = Date.now(); pintar(); if (!prendida) return;
   tapa(20e3); if (cambio) { siseo(); osd(rotulo(), 4000); }
   if (lista) { yt.setVolume(0); yt.loadVideoById({ videoId:v.id, startSeconds:Math.floor(t) }); }
 }
-function paso(n) { if (!can) return; const l = cola(can); if (!l.length) return osd('SIN SEÑAL'); const i = act ? l.findIndex(c => c.id === act.id) : -1; ver(l[i < 0 ? 0 : (i + n + l.length) % l.length]); }
-function azar() { const l = can ? cola(can) : []; if (l.length) ver(l[Math.floor(Math.random() * l.length)]); }
+function paso(n) { if (!can) return; if (esTele(can)) return sigueTele(); const l = cola(can); if (!l.length) return osd('SIN SEÑAL'); const i = act ? l.findIndex(c => c.id === act.id) : -1; ver(l[i < 0 ? 0 : (i + n + l.length) % l.length]); }
+function azar() { if (apagada) encendida(true); const l = can ? cola(can) : []; if (l.length) ver(l[Math.floor(Math.random() * l.length)]); }
 function zap(n) { if (can?.prog) { const g = gCanales(can.anio); return aEstaHora(g[(g.indexOf(can.canal) + n + g.length) % g.length], can.anio); } const l = canalesDe(modo); if (!l.length) return; const i = l.findIndex(c => c.id === can?.id); sintonizar(l[i < 0 ? (n > 0 ? 0 : l.length - 1) : (i + n + l.length) % l.length]); }
-function irAnio(a) { if (can?.prog) return aEstaHora(gCanales(a).includes(can.canal) ? can.canal : gCanales(a)[0], a); sintonizar(canalAnio(modo, a)); }
+function irAnio(a) { if (apagada) encendida(true); if (can?.prog) return aEstaHora(gCanales(a).includes(can.canal) ? can.canal : gCanales(a)[0], a); sintonizar(canalAnio(modo, a)); }
 function giro(n) { const l = aniosDe(modo).filter(a => cola(canalAnio(modo, a)).length); if (!l.length) return; const i = l.indexOf(can?.anio ?? act?.a); irAnio(l[i < 0 ? 0 : (i + n + l.length) % l.length]); }
 let num = '', numT; function digito(d) { num = (num + d).slice(-3); osd('CANAL ' + num + '_', 2000); clearTimeout(numT); numT = setTimeout(() => { const n = +num; num = ''; const l = canalesDe(modo), c = l.find(x => x.n === n); c ? sintonizar(c) : osd('CANAL ' + n + '\nSIN SEÑAL'); }, 1200); }
 
@@ -98,9 +109,9 @@ function programa(p, a, c, h) { const o = { id:['p', c, a, h, p].join('~'), prog
   async cargar() { if (o.ids.length) return; let f = fuente(p, a), error = ''; if (!f && !GENERICO.test(clave(p))) { const b = await buscar(p, a, c); error = b.error || ''; f = b.ids?.length ? b : null; }
     let ids = f?.pl ? await idsDeLista(f.pl, () => can === o) : f?.ids || []; ids = ids.filter(id => anda({ id })); o.azar = !f?.pl; o.lista = !!f?.pl;
     if (!ids.length) { ids = tandas(c, a); o.tanda = o.azar = true; } if (!ids.length) throw new Error(error || 'SIN SEÑAL'); o.ids = ids; } }; return o; }
-const verPrograma = (p, a, c, h) => { gCanal = c; guardar('gcanal', c); sintonizar(programa(p, a, c, h)); if (!prendida) prender(); };
+const verPrograma = (p, a, c, h) => { if (apagada) encendida(true); gCanal = c; guardar('gcanal', c); sintonizar(programa(p, a, c, h)); if (!prendida) prender(); };
 const tocaAhora = (c, a) => { const f = alAire(c, a), l = f[1].filter(p => fuente(p, a)), de = l.length ? l : f[1]; return [de[Math.floor(Math.random() * de.length)], f[0]]; };
-function aEstaHora(c, a) { const [p, h] = tocaAhora(c, a); verPrograma(p, a, c, h); }   // lo que daban a esta hora
+function aEstaHora(c, a) { if (apagada) encendida(true); const [p, h] = tocaAhora(c, a); verPrograma(p, a, c, h); }   // lo que daban a esta hora
 function grilla() {
   const si = modo === 'antes', anio = anioAct(); $('grilla').hidden = $('vivo').hidden = !si; if (!si) return; const l = gCanales(anio); $('grtit').textContent = 'Programación de ' + anio;
   const c = l.includes(gCanal) ? gCanal : l[0], foco = document.activeElement?.dataset?.f;
@@ -119,15 +130,16 @@ function grilla() {
    1) El reproductor es más alto que la pantalla: el título, el logo y la barra quedan afuera del recorte.  2) Los toques no le llegan.
    3) Todo cambio pasa tapado hasta que hay imagen.  4) Corta un segundo antes del final, sin videos sugeridos.  5) No hay pausa: si algo lo frena, sigue solo. */
 function estado(n) {
-  if (!act || apagada) return;
-  if (n === 1) { saltos = 0; racha = []; sinSub(); $('tubo').classList.add('anda'); if (listo !== act.id && tapando !== act.id) { const id = act.id; tapando = id; setTimeout(() => { if (act?.id !== id) return; listo = id; tapando = null; sinSub(); yt.unMute?.(); yt.setVolume(mudo ? 0 : vol); destapar(250); if (!act.t) pintar(); }, 900); } }
+  if (!act) return;
+  if (n === 1) { saltos = 0; racha = []; sinSub(); $('tubo').classList.add('anda'); if (listo !== act.id && tapando !== act.id) { const id = act.id; tapando = id; setTimeout(() => { if (act?.id !== id) return; listo = id; tapando = null; sinSub(); yt.unMute?.(); yt.setVolume(salida()); destapar(250); if (!act.t) pintar(); }, 900); } }
   if (n === 2 && !suelta) setTimeout(() => { if (yt.getPlayerState?.() === 2 && !suelta) yt.playVideo(); }, 150);
+  if (n === 0 && listo !== act.id && desde > 60 && esTele(can)) return sigueTele();
   if (n === 0 && listo === act.id) { const d = yt.getDuration?.() || 0, t = yt.getCurrentTime?.() || 0;
     if (d > 20 && t < d - 8 && (sigue[act.id] = (sigue[act.id] || 0) + 1) < 3) return ver(act, t);   // se cortó antes de terminar: sigue el mismo, desde ahí
     listo = null; tapa(20e3); paso(1); }
 }
 let mitad = null, vivoT = 0, fin = null; const sigue = {}; let racha = [];
-setInterval(() => { if (!lista || !act || suelta || apagada) return; const s = yt.getPlayerState?.();
+setInterval(() => { if (!lista || !act || suelta) return; const s = yt.getPlayerState?.();
   if (listo !== act.id) { if (prendida && Date.now() - carga > 9000 && s !== 1 && s !== 3 && !$('nieve').dataset.aviso) { $('nieve').dataset.aviso = 1; osd('TOCÁ LA PANTALLA', 6000); } return; }
   delete $('nieve').dataset.aviso; const d = yt.getDuration?.() || 0, t = yt.getCurrentTime?.() || 0;
   if (act.sd && d > 5 && d < 2700 && Date.now() - carga > 2500 && yt.getVideoData?.().video_id === act.id) { rotas[act.id] = Date.now(); guardar('rotas', rotas); return paso(1); }   // era un resumen, no un partido entero
@@ -137,12 +149,12 @@ setInterval(() => { if (!lista || !act || suelta || apagada) return; const s = y
   if (d > 5 && d - t < 1.1 && Date.now() - carga > 2500 && yt.getVideoData?.().video_id === act.id) { if (fin?.id !== act.id) { fin = { id:act.id, at:Date.now(), d }; tapa(6000); } else if (Date.now() - fin.at > 4000 && d === fin.d) { fin = null; listo = null; tapa(20e3); paso(1); } } else if (fin?.id === act.id) { fin = null; destapar(0); } }, 250);
 setInterval(() => { if (lista && listo === act?.id) anotar(); }, 10e3); addEventListener('pagehide', anotar);
 let suelta = 0, grafT;
-function graf(ms = 10e3) { if (!act || grafM !== 'todo') return; $('ptit').textContent = titulo(); $('osd').classList.remove('on'); $('placa').classList.add('on'); clearTimeout(grafT); grafT = setTimeout(grafOff, ms); }
+function graf(ms = 10e3) { if (apagada || !act || grafM !== 'todo') return; $('ptit').textContent = titulo(); $('osd').classList.remove('on'); $('placa').classList.add('on'); clearTimeout(grafT); grafT = setTimeout(grafOff, ms); }
 function grafOff() { clearTimeout(grafT); $('placa').classList.remove('on'); }
 function tocar() { if (apagada) return encender(); if (!lista) return; if (yt.getPlayerState?.() !== 1) yt.playVideo(); if (listo === act?.id) graf(6000); controles(); }
 function soltar() { clearTimeout(suelta); $('tubo').classList.remove('anda'); destapar(0); osd('TOCÁ EL VIDEO', 3000); suelta = setTimeout(() => { suelta = 0; $('tubo').classList.add('anda'); }, 15000); }
 function fallo(e) {   // borrado, privado o que no deja verse afuera de YouTube
-  if (!act || apagada) return; if ((sigue[act.id] = (sigue[act.id] || 0) + 1) < ([100, 101, 150].includes(e.data) ? 2 : 3)) return ver(act, listo === act.id ? yt.getCurrentTime?.() || desde : desde);   // tropezón del reproductor: reintenta el mismo video
+  if (!act) return; if ((sigue[act.id] = (sigue[act.id] || 0) + 1) < ([100, 101, 150].includes(e.data) ? 2 : 3)) return ver(act, listo === act.id ? yt.getCurrentTime?.() || desde : desde);   // tropezón del reproductor: reintenta el mismo video
   const id = act.id, l0 = can.items(), i0 = l0.findIndex(c => c.id === id); if ([100, 101, 150].includes(e.data)) { rotas[id] = Date.now(); racha.push(id); guardar('rotas', rotas); }
   tapa(20e3); osd('SIN SEÑAL', 1600); if (++saltos > 8) { racha.forEach(x => delete rotas[x]); racha = []; guardar('rotas', rotas); return osd('SIN SEÑAL\nPROBÁ OTRO CANAL', 8000); }   // si fallan todos seguidos el problema es YouTube o internet: no se marca ninguno
   sigT = setTimeout(() => { const s = [...l0.slice(i0 + 1), ...l0.slice(0, Math.max(0, i0))].find(c => c.id !== id && anda(c)); s ? ver(s) : osd('SIN SEÑAL\nPROBÁ OTRO CANAL', 8000); }, 1200);
@@ -156,10 +168,10 @@ async function prender() {
 }
 const info = () => { if (grafM === 'todo') return graf(6000); if (act) osd(`${rotulo()}\n${titulo().toUpperCase()}`, 6000); };   // si lo pedís con el control, lo dice igual aunque el grafismo esté apagado
 function encendida(si) { apagada = !si; B.classList.toggle('apagada', apagada); }
-function apagar() { anotar(); clearTimeout(sigT); grafOff(); $('osd').classList.remove('on'); destapar(0); encendida(false); listo = null; try { yt?.stopVideo?.(); } catch {} }
-function encender() { if (!prendida) return prender(); if (can) { encendida(true); sintonizar(can); } }
-function silencio() { mudo = !mudo; if (lista && listo === act?.id) yt.setVolume(mudo ? 0 : vol); osd(mudo ? 'MUDO' : 'VOL ' + '|'.repeat(vol / 10) + '.'.repeat(10 - vol / 10)); }
-function volumen(n) { mudo = false; vol = Math.max(0, Math.min(100, vol + n)); guardar('vol', vol); if (lista) { yt.unMute(); if (listo === act?.id) yt.setVolume(mudo ? 0 : vol); } osd('VOL ' + '|'.repeat(vol / 10) + '.'.repeat(10 - vol / 10)); }
+function apagar() { anotar(); grafOff(); $('osd').classList.remove('on'); encendida(false); try { yt?.setVolume?.(0); } catch {} }   // como una tele de verdad: la emisión sigue aunque no la estés mirando
+function encender() { if (!prendida) return prender(); encendida(true); const s = lista && yt.getPlayerState?.(); if (can && (!act || ![1, 3].includes(s))) return sintonizar(can); if (listo === act?.id) yt.setVolume(salida()); osd(rotulo(), 4000); }
+function silencio() { mudo = !mudo; if (lista && listo === act?.id) yt.setVolume(salida()); osd(mudo ? 'MUDO' : 'VOL ' + '|'.repeat(vol / 10) + '.'.repeat(10 - vol / 10)); }
+function volumen(n) { mudo = false; vol = Math.max(0, Math.min(100, vol + n)); guardar('vol', vol); if (lista) { yt.unMute(); if (listo === act?.id) yt.setVolume(salida()); } osd('VOL ' + '|'.repeat(vol / 10) + '.'.repeat(10 - vol / 10)); }
 function sinSub() { for (const m of ['captions', 'cc']) { try { yt.setOption(m, 'track', {}); } catch {} try { yt.unloadModule(m); } catch {} } }
 // sonido de la lluvia (arranca en silencio)
 let lluvia = leer('lluvia', 0), ac;
@@ -203,7 +215,7 @@ let volver; async function guia(si = $('guia').hidden) {
 function pintarGuia() { let b0 = ''; const r = []; if (modo === 'antes') { const a = anioAct(), h = document.createElement('h3'); h.textContent = 'A esta hora en ' + a; r.push(h, ...gCanales(a).sort((x, y) => NUM[x] - NUM[y]).map(c => { const b = boton('', !!can?.prog && can.canal === c, () => { guia(false); aEstaHora(c, a); }, 'gc'), n = document.createElement('b'), t = document.createElement('strong'), s = document.createElement('small'), f = alAire(c, a); n.textContent = NUM[c]; t.textContent = f[1].map(base).join(' / '); s.textContent = `${c}, ${f[0]}`; b.append(n, t, s); return b; })); }
   canalesDe(modo).forEach(c => { if (c.b !== b0) { b0 = c.b; const h = document.createElement('h3'); h.textContent = b0; r.push(h); }
     const on = c.id === can?.id, b = boton('', on, () => { guia(false); if (!on || !prendida) sintonizar(c); if (!prendida) prender(); }, 'gc'), n = document.createElement('b'), t = document.createElement('strong'), s = document.createElement('small');
-    n.textContent = c.n; t.textContent = c.nom; const e = est[c.id], v = on ? act : e && c.items().find(x => x.id === e.id), k = c.items().length; s.textContent = v?.t || (k ? k + (k === 1 ? ' video' : modo === 'futbol' ? ' partidos' : ' videos') : 'Tocá para verlo'); b.append(n, t, s); r.push(b); });
+    n.textContent = c.n; t.textContent = c.nom; const e = est[c.id], v = on ? act : e && c.items().find(x => x.id === e.id), k = c.items().length; const al = modo === 'futbol' ? alAireF(c) : null; s.textContent = al ? (al.x.t ? `${al.x.t}, desde las ${hhmm(al.desde)}` : `Partido en juego, desde las ${hhmm(al.desde)}`) : v?.t || (k ? k + (k === 1 ? ' video' : modo === 'futbol' ? ' partidos' : ' videos') : 'Tocá para verlo'); b.append(n, t, s); r.push(b); });
   $('glista').replaceChildren(...r); const g = $('glista'), o = g.querySelector('[aria-pressed=true]') || g.querySelector('button'); if (o) { o.focus({ preventScroll:true }); g.scrollTop = o.offsetTop - g.offsetTop - g.clientHeight / 2; } }
 $('gx').onclick = () => guia(false);
 const verAj = () => { const p = $('ajustes'); p.classList.toggle('on'); guia.cerrada = $('guia').hidden = true; }; $('ax').onclick = verAj;
@@ -212,7 +224,7 @@ function boton(txt, on, f, cls) { const b = document.createElement('button'); b.
 function pintar() {
   const AN = aniosDe(modo), anio = can?.anio ?? (AN.includes(act?.a) ? act.a : AN[0]), paso1 = AN.length > 1 ? 270 / (AN.length - 1) : 0;
   $('cuenta').textContent = modo === 'antes' ? `${todas().length} cintas, de ${DESDE} a ${HASTA}` : modo === 'futbol' ? (partidos ? `${partidos.length} partidos enteros` : 'Partidos enteros') : `${canalesDe(modo).length} ${canalesDe(modo).length === 1 ? 'canal' : 'canales'}`;
-  $('azar').hidden = $('otro').hidden = !prendida || !act; $('anio').textContent = can?.n ? 'C ' + can.n : anio ?? '';
+  $('azar').hidden = !prendida || !act || modo === 'futbol'; $('otro').hidden = !prendida || !act; $('otro').textContent = modo === 'futbol' ? 'Qué viene después' : 'Siguiente video'; $('anio').textContent = can?.n ? 'C ' + can.n : anio ?? '';
   $('perilla').style.setProperty('--g', Math.max(0, AN.indexOf(anio)) * paso1 - 135 + 'deg'); $('marcas').replaceChildren(...AN.map((a, i) => { const s = document.createElement('span'), r = (i * paso1 - 225) * Math.PI / 180; s.textContent = String(a).slice(2); s.style.left = 50 + 45 * Math.cos(r) + '%'; s.style.top = 50 + 45 * Math.sin(r) + '%'; if (a === anio) s.className = 'on'; return s; }));
   $('tit').textContent = act ? titulo() : can ? can.nom : 'Elegí un canal'; $('det').textContent = [can?.prog && can.tanda ? 'Tanda' : '', can && (can.prog ? can.h : can.n ? `Canal ${can.n}, ${can.nom}` : can.nom), act && detalle(act)].filter(Boolean).join(' · ');
   $('enyt').hidden = !act; if (act) $('enyt').href = 'https://www.youtube.com/watch?v=' + act.id; $('saltar').hidden = !prendida || !act;
@@ -230,13 +242,13 @@ function archivo() {
     h.textContent = +m ? `${MES[+m]} de ${a}` : `${a}, sin mes`; sm.textContent = gr[k].length + (gr[k].length === 1 ? ' cinta' : ' cintas'); h.append(sm);
     gr[k].sort((x, y) => orden === 's' ? y.s.localeCompare(x.s) || x.a - y.a || x.m - y.m : x.d - y.d).forEach(c => { const li = document.createElement('li'), b = document.createElement('button'), n = document.createElement('b'), t = document.createElement('strong'), d = document.createElement('small');
       b.className = 'it' + (anda(c) ? '' : ' rota'); n.textContent = c.a; t.textContent = c.t; d.textContent = [GRUPOS[c.g], detalle(c), orden === 's' ? `sumada el ${+c.s.slice(8)}/${+c.s.slice(5, 7)}` : '', anda(c) ? '' : 'sin señal'].filter(Boolean).join(' · ');
-      b.append(n, t, d); b.onclick = () => { delete rotas[c.id]; guardar('rotas', rotas); const y = canalAnio('antes', c.a); sintonizar(y.items().some(x => x.id === c.id) ? y : canalesDe('antes').find(x => x.items().some(z => z.id === c.id)) || y, c); if (!prendida) prender(); scrollTo({ top:0, behavior:'smooth' }); }; li.append(b);
+      b.append(n, t, d); b.onclick = () => { if (apagada) encendida(true); delete rotas[c.id]; guardar('rotas', rotas); const y = canalAnio('antes', c.a); sintonizar(y.items().some(x => x.id === c.id) ? y : canalesDe('antes').find(x => x.items().some(z => z.id === c.id)) || y, c); if (!prendida) prender(); scrollTo({ top:0, behavior:'smooth' }); }; li.append(b);
       if (mias.includes(c)) { const x = document.createElement('button'); x.className = 'sacar'; x.textContent = 'Sacar'; x.onclick = () => { mias = mias.filter(y => y !== c); guardar('mias', mias); pintar(); }; li.append(x); } ul.append(li); });
     sec.append(h, ul); return sec; }));
   if (!ks.length) $('lista').textContent = 'No hay nada con eso. Podés sumarlo acá abajo.';
 }
 
-$('prender').onclick = prender; $('toque').onclick = tocar; $('saltar').onclick = soltar; $('otro').onclick = () => paso(1); $('azar').onclick = azar; $('sillon').onclick = () => sillon(); $('perilla').onclick = () => giro(1);
+$('prender').onclick = prender; $('toque').onclick = tocar; $('saltar').onclick = soltar; $('otro').onclick = () => otroVideo(1); $('azar').onclick = azar; $('sillon').onclick = () => sillon(); $('perilla').onclick = () => giro(1);
 $('perilla').addEventListener('wheel', e => { e.preventDefault(); if (Math.abs(e.deltaY) > 5 && !giro.t) { giro(e.deltaY > 0 ? 1 : -1); giro.t = setTimeout(() => giro.t = 0, 250); } }, { passive:false });
 const ACC = { cm:() => zap(-1), cp:() => zap(1), vm:() => volumen(-10), vp:() => volumen(10), fs:pantalla, am:() => giro(-1), ap:() => giro(1), gu:() => guia(), aj:verAj, pov:() => sillon() };
 $('panel').addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b) { saltos = 0; ACC[b.dataset.a](); } });
@@ -245,7 +257,7 @@ let rcM = leer('control', 'tubo'); if (!CONTROLES[rcM]) rcM = 'tubo';
 function elegirControl(m) { rcM = m; guardar('control', m); Control.modelo(m); for (const b of $('controles').children) b.setAttribute('aria-pressed', b.dataset.m === m); }
 Control.armar($('pieza'), a => { saltos = 0; if (a === 'on') return apagada || !prendida ? encender() : apagar(); if (a === 'rc') { const k = Object.keys(CONTROLES); return elegirControl(k[(k.indexOf(rcM) + 1) % k.length]); }
   if (!prendida && !['gu', 'aj', 'fs', 'pov'].includes(a)) return prender(); if (apagada && ['vm', 'vp', 'mu', 'in'].includes(a)) return;
-  if (/^d\d$/.test(a)) return digito(a[1]); ({ ...ACC, mu:silencio, in:info, sg:() => paso(1) })[a](); });
+  if (/^d\d$/.test(a)) return digito(a[1]); ({ ...ACC, mu:silencio, in:info, sg:() => otroVideo(1) })[a](); });
 $('controles').append(...Object.entries(CONTROLES).map(([k, v]) => { const b = boton(v, false, () => elegirControl(k)); b.dataset.m = k; return b; })); elegirControl(rcM);
 // grafismo: completo, solo la hora y el logo, o nada
 function elegirGraf(m) { grafM = m; guardar('graf', m); B.dataset.graf = m; if (m !== 'todo') grafOff(); for (const b of $('grafs').children) b.setAttribute('aria-pressed', b.dataset.m === m); }
@@ -266,8 +278,8 @@ addEventListener('keydown', e => { if (e.ctrlKey || e.metaKey || e.altKey || e.t
     if (k === 'arrowdown' || k === 'arrowup') { e.preventDefault(); l[(i + (k === 'arrowdown' ? 1 : -1) + l.length) % l.length]?.focus(); } else if (k === 'escape' || k === 'g' || k === 'contextmenu') { e.preventDefault(); guia(false); } if (k !== 'f') return; }
   if (/^\d$/.test(k)) return digito(k);
   const tv = document.fullscreenElement || B.classList.contains('pov'), btn = e.target.closest('button,a');   // las flechas solo mandan mirando la tele; si no, sirven para moverse por la página
-  const f = { n:() => paso(1), p:() => paso(-1), f:pantalla, g:() => guia(), a:verAj, s:() => sillon(), i:info, m:silencio, ' ':btn ? null : tocar, '+':ACC.vp, '-':ACC.vm, channelup:ACC.cp, channeldown:ACC.cm, mediatracknext:() => paso(1), mediatrackprevious:() => paso(-1) }[k]
-    || (tv && !btn && { arrowup:ACC.cp, arrowdown:ACC.cm, arrowright:() => paso(1), arrowleft:() => paso(-1), enter:() => guia() }[k]); if (f) { e.preventDefault(); saltos = 0; f(); } });
+  const f = { n:() => otroVideo(1), p:() => otroVideo(-1), f:pantalla, g:() => guia(), a:verAj, s:() => sillon(), i:info, m:silencio, ' ':btn ? null : tocar, '+':ACC.vp, '-':ACC.vm, channelup:ACC.cp, channeldown:ACC.cm, mediatracknext:() => otroVideo(1), mediatrackprevious:() => otroVideo(-1) }[k]
+    || (tv && !btn && { arrowup:ACC.cp, arrowdown:ACC.cm, arrowright:() => otroVideo(1), arrowleft:() => otroVideo(-1), enter:() => guia() }[k]); if (f) { e.preventDefault(); saltos = 0; f(); } });
 Mate.volumen(() => mudo ? 0 : vol / 100); ponerModo(modo); setInterval(() => { if (!document.hidden) grilla(); }, 3e5); if (leer('pov', false)) sillon(true);
 window.TVN = { anotar, get act() { return act; }, get can() { return can; }, get listo() { return listo; }, est, sintonizar, canalesDe, graf, ponerModo, ajustar, guia };
 }
