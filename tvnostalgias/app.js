@@ -260,6 +260,8 @@ Control.armar($('pieza'), a => { saltos = 0; if (a === 'on') return apagada || !
   if (/^d\d$/.test(a)) return digito(a[1]); ({ ...ACC, mu:silencio, in:info, sg:() => otroVideo(1) })[a](); });
 $('controles').append(...Object.entries(CONTROLES).map(([k, v]) => { const b = boton(v, false, () => elegirControl(k)); b.dataset.m = k; return b; })); elegirControl(rcM);
 // grafismo: completo, solo la hora y el logo, o nada
+const masc = new URLSearchParams(location.search).get('perra'); function elegirMascota(m) { guardar('perra', m); Perras.elegirPerra(m); for (const b of $('mascota').children) b.setAttribute('aria-pressed', b.dataset.m === m); }
+$('mascota').append(...Object.entries({ vaca:'Vaca', nala:'Nala', no:'Ninguna' }).map(([k, v]) => { const b = boton(v, false, () => elegirMascota(k)); b.dataset.m = k; return b; })); elegirMascota([masc, leer('perra', 'vaca')].find(x => ['vaca', 'nala', 'no'].includes(x)) || 'vaca');
 function elegirGraf(m) { grafM = m; guardar('graf', m); B.dataset.graf = m; if (m !== 'todo') grafOff(); for (const b of $('grafs').children) b.setAttribute('aria-pressed', b.dataset.m === m); }
 $('grafs').append(...Object.entries({ todo:'Completo', simple:'Solo hora y logo', no:'Sin grafismo' }).map(([k, v]) => { const b = boton(v, false, () => elegirGraf(k)); b.dataset.m = k; return b; })); elegirGraf(['todo', 'simple', 'no'].includes(grafM) ? grafM : 'todo');
 $('abrirguia').onclick = () => guia();
