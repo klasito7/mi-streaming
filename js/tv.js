@@ -187,6 +187,7 @@ const TV = (() => {
     showUi(); refresh(); updateTicker();
   }
   function close() {
+    if (Vieja.on) return Vieja.cerrar();
     document.body.classList.remove('oscuro');
     const p = $('player');
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});

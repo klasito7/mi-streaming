@@ -3,7 +3,7 @@
 const Teclado = (() => {
   const KEYS = [
     ['↑ ↓', 'Canal siguiente / anterior'], ['⌫', 'Volver al canal que veías antes'], ['3 5 Enter', 'Ir al canal 35'],
-    ['N', 'Pantalla negra (el audio sigue)'], ['← →', 'Atrasar / adelantar 10 segundos'], ['Fin', 'Volver al vivo'], ['Espacio', 'Pausa / seguir'],
+    ['N', 'Pantalla negra (el audio sigue)'], ['R', 'Reloj de fondo'], ['V', 'Televisor viejo'], ['← →', 'Atrasar / adelantar 10 segundos'], ['Fin', 'Volver al vivo'], ['Espacio', 'Pausa / seguir'],
     ['M', 'Silenciar'], ['+ −', 'Subir / bajar volumen'], ['F', 'Pantalla completa'], ['T', 'Pantalla TV'],
     ['L', 'Lista de canales'], ['I', 'Qué están dando'], ['C', 'Chat'], ['A', 'Solo audio'], ['S', 'Guardar momento ⭐'], ['P', 'Anotar programón 🏆'], ['Z', 'Apagado automático: 15 / 30 / 60 / 90 min'],
     ['H  o  ?', 'Esta ayuda'], ['Esc', 'Cerrar / salir de pantalla completa'],
