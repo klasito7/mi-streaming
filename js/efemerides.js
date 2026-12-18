@@ -209,7 +209,7 @@ const Efemerides = (() => {
   // lo de hoy: primero lo escrito acá; del robot, lo que no sea del mismo año (sería lo mismo contado dos veces)
   function hoy(c) {
     const d = md(), Y = new Date().getFullYear();
-    const a = (BASE[c][d] || []).map(x => ({ y:x.y, t:x.t[0] === '~' ? nace(x, Y) : x.t })), ya = new Set(a.map(x => x.y));
+    const a = (BASE[c][d] || []).map(x => ({ y:x.y, t:x.t[0] === '~' ? nace(x, Y) : x.t })), ya = new Set([...a, ...(BASE[c === 'arg' ? 'fut' : 'arg'][d] || [])].map(x => x.y));
     const b = (bot?.dias?.[d] || []).filter(x => x.c === c && !ya.has(x.y) && x.y < Y).map(x => ({ y:x.y, t:x.k === 'nace' ? `nace ${x.t}${x.m ? '' : ` (hoy cumple ${Y - x.y})`}` : x.k === 'muere' ? `muere ${x.t}` : x.t }));
     return [...a, ...b].slice(0, 7);
   }
