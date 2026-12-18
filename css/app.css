@@ -3133,3 +3133,57 @@ body.tvieja .hud, body.tvieja #hud, body.tvieja #barpop, body.tvieja #breaking, 
 .cvrow.flash { background:#13244d; }
 @media (max-width:800px) { .cvcol { flex-basis:min(330px,76vw); } .cvlist { height:32vh; } .cvh { display:none; } }
 @media (max-width:520px) { #ordList .ordrow { flex-wrap:wrap; } #ordList .ordname { flex:1 0 calc(100% - 96px); } #ordList .ordcat { flex:1; } }   /* en el celu el nombre del canal quedaba aplastado */
+
+/* ===== 🗿 Skin "Coloso": homenaje a los XP tuneados de 2008. Vidrio negro y azul, barra de tareas con botón Inicio ===== */
+html.skin-coloso { --bg:#04101f; --panel:#0a1a30; --panel2:#12294a; --line:#2b4d7c; --txt:#f1f7ff; --mut:#a9c1df; --acc:#2f86e6; --czv:linear-gradient(180deg, #55779f 0, #24446f 48%, #0a1c36 50%, #15355f 100%); --cza:linear-gradient(180deg, #8ccbff 0, #3d8fe0 48%, #1462b8 50%, #2f8ff0 100%); }
+html.skin-coloso body { background:#04101f url(../img/coloso.svg) 72% 100% / cover no-repeat; font-family:Tahoma, 'Segoe UI', Verdana, system-ui, sans-serif; }
+html.skin-coloso header { background:var(--czv); border-bottom:1px solid #000; box-shadow:inset 0 1px 0 #ffffff66, 0 2px 10px #000a; }
+html.skin-coloso .top h1 { color:#fff; text-shadow:0 1px 2px #000, 0 0 10px #8ccbff88; }
+html.skin-coloso .sections { gap:3px; }
+html.skin-coloso .sections button { color:#e6f1ff; background:linear-gradient(180deg, #ffffff2e 0, #ffffff12 48%, #0000002e 50%, #ffffff10 100%); border:1px solid #00000080; border-bottom:0; border-radius:6px 6px 0 0; box-shadow:inset 0 1px 0 #ffffff44; text-shadow:0 1px 2px #000; }
+html.skin-coloso .sections button.on { color:#fff; background:var(--cza); }
+html.skin-coloso .subtabs { padding-top:6px; padding-bottom:6px; background:#071629; border-top:1px solid #8ccbff55; }
+html.skin-coloso button { border-radius:5px; } html.skin-coloso button.on, html.skin-coloso button.pri, html.skin-coloso .subtabs button.on { background:var(--cza); border-color:#0a3c78; color:#fff; box-shadow:inset 0 1px 0 #ffffff99; text-shadow:0 1px 2px #00305f; }
+html.skin-coloso button:hover, html.skin-coloso button:focus-visible { border-color:#8ccbff; box-shadow:inset 0 0 8px #8ccbff66, 0 0 6px #8ccbff66; }
+html.skin-coloso input, html.skin-coloso select, html.skin-coloso textarea { background:#061426; border-color:#3a618f; border-radius:4px; }
+html.skin-coloso .card, html.skin-coloso .incard, html.skin-coloso .box, html.skin-coloso .agbox, html.skin-coloso .mkcard { background:linear-gradient(180deg, #1d3c66f2 0, #0b1d37f2 34px, #081629f2 100%); border-color:#4672a6; border-radius:7px; box-shadow:inset 0 1px 0 #ffffff33, 0 3px 10px #0007; }
+html.skin-coloso .card:hover, html.skin-coloso .card:focus-visible, html.skin-coloso .incard:hover { border-color:#a6dcff; }
+html.skin-coloso #scroller h2, html.skin-coloso #scroller h2.sec { color:#fff; text-shadow:0 1px 3px #000, 0 0 8px #04101f; } html.skin-coloso main .view > .mut, html.skin-coloso main .view > * > .mut { color:#d5e6fa; text-shadow:0 1px 3px #000; }
+/* ventanas: el título es la barra de arriba */
+html.skin-coloso dialog:not(#pnegra) { background:#0a1a30; border:1px solid #79aee0; border-radius:8px 8px 4px 4px; box-shadow:0 0 0 3px #1c3f6ecc, 0 18px 50px #000; }
+html.skin-coloso dialog.setdlg > h3:first-child, html.skin-coloso #dlgCh > h3, html.skin-coloso #dlgCats > h3 { margin:-18px -18px 12px; padding:9px 14px; background:var(--czv); border-bottom:1px solid #000; box-shadow:inset 0 1px 0 #ffffff66; color:#fff; font-size:15px; text-shadow:0 1px 2px #000; }
+html.skin-coloso .moremenu { background:#0a1a30; border-color:#79aee0; border-radius:6px; }
+/* barra de tareas */
+html.skin-coloso #tvfoot { background:linear-gradient(180deg, #4d5f78 0, #1c2a3f 46%, #050b15 50%, #0f1f38 100%); border-top:1px solid #9cc4ec; box-shadow:inset 0 1px 0 #ffffff55; font-family:Tahoma, 'Segoe UI', Verdana, sans-serif; }
+html.skin-coloso .fclock { order:9; flex-direction:row-reverse; background:linear-gradient(180deg, #3f86c9 0, #15477f 46%, #07294f 50%, #13467f 100%); border-left:1px solid #9cc4ec88; box-shadow:inset 1px 1px 0 #ffffff33; }
+html.skin-coloso .ftime { background:none; font-size:20px; font-weight:400; color:#fff; } html.skin-coloso .fdate { font-weight:400; text-transform:none; letter-spacing:0; font-size:13px; }
+html.skin-coloso .fcd { border-left:0; border-right:1px solid #ffffff22; } html.skin-coloso .fcd span, html.skin-coloso .hud-cd span { color:#bfe4ff; }
+html.skin-coloso body.tvlock .hud-clock, html.skin-coloso .hud-ticker { background:linear-gradient(180deg, #4d5f78 0, #1c2a3f 46%, #050b15 50%, #0f1f38 100%); border-top-color:#9cc4ec; }
+html.skin-coloso .hlogo i { background:linear-gradient(90deg, #fff, #2f86e6); }
+#czStart { display:flex; align-items:center; gap:8px; flex:none; align-self:stretch; margin:0; padding:0 20px 0 10px; border:0; color:#fff; font:italic 700 18px/1 'Trebuchet MS', Tahoma, sans-serif; text-shadow:0 1px 3px #000; }
+#czStart[hidden] { display:none; }
+html.skin-coloso #czStart { background:var(--cza); border-radius:0 16px 16px 0; box-shadow:inset 0 1px 0 #ffffffaa, 3px 0 8px #000a; } html.skin-coloso #czStart:hover, html.skin-coloso #czStart[aria-expanded=true] { filter:brightness(1.18); }
+#czStart svg { width:34px; height:34px; padding:4px; border-radius:50%; background:radial-gradient(circle at 50% 20%, #7fb6ea, #0a2c57 55%, #020914); box-shadow:0 0 0 1px #ffffff88, 0 0 8px #bfe4ff; }
+#czMenu { position:fixed; left:0; z-index:61; width:min(430px, 100vw); display:flex; flex-direction:column; overflow:hidden; background:#0a1a30; border:1px solid #79aee0; border-radius:0 10px 0 0; box-shadow:4px -4px 24px #000c; color:#fff; font-family:Tahoma, 'Segoe UI', Verdana, sans-serif; }
+#czMenu[hidden] { display:none; }
+.czh { display:flex; align-items:center; gap:12px; padding:10px 14px; background:var(--czv); border-bottom:2px solid #8ccbff; text-shadow:0 1px 3px #000; flex:none; } .czh img { width:44px; height:44px; object-fit:cover; border-radius:6px; border:2px solid #dff1ff; } .czh b { font-size:19px; }
+.czc { display:grid; grid-template-columns:1.15fr 1fr; min-height:0; overflow-y:auto; } .czl, .czr { padding:8px; display:flex; flex-direction:column; gap:2px; } .czr { background:#16335a; border-left:1px solid #4672a6; }
+html.skin-coloso #czMenu button { display:flex; align-items:center; gap:9px; width:100%; min-height:42px; padding:8px 10px; text-align:left; font-size:14px; color:#fff; background:none; border:1px solid transparent; border-radius:4px; box-shadow:none; text-shadow:none; } #czMenu i { font-style:normal; width:20px; text-align:center; } #czMenu .cnt { background:var(--live); border-radius:10px; padding:0 6px; font-size:11px; }
+html.skin-coloso #czMenu .czl button { font-weight:700; font-size:15px; } html.skin-coloso #czMenu button.aca { background:#ffffff14; } html.skin-coloso #czMenu button:hover, html.skin-coloso #czMenu button:focus-visible { background:var(--cza); border-color:#bfe4ff; }
+.czf { display:flex; justify-content:flex-end; gap:6px; padding:6px 8px; background:var(--czv); border-top:1px solid #8ccbff; flex:none; } html.skin-coloso #czMenu .czf button { width:auto; text-shadow:0 1px 2px #000; }
+/* arranque */
+#czboot { position:fixed; inset:0; z-index:9999; background:#000; display:grid; place-items:center; color:#fff; text-align:center; font-family:'Trebuchet MS', Tahoma, sans-serif; transition:opacity .4s; cursor:pointer; } #czboot.chau { opacity:0; }
+#czboot svg { width:120px; height:120px; color:#8ccbff; filter:drop-shadow(0 0 18px #2f8ff0); } #czboot b { display:block; font-size:44px; letter-spacing:1px; } #czboot small { display:block; font-size:17px; color:#8ccbff; margin-bottom:38px; }
+#czboot p { width:190px; height:16px; margin:0 auto; padding:2px; border:2px solid #8a98ab; border-radius:6px; overflow:hidden; } #czboot p i { display:block; width:46px; height:100%; background:repeating-linear-gradient(90deg, #58a8f5 0 12px, transparent 12px 16px); animation:czb 1.3s linear infinite; } @keyframes czb { from { transform:translateX(-50px); } to { transform:translateX(190px); } }
+/* vista previa en el Market */
+.skinprev-coloso { background:#04101f url(../img/coloso.svg) 76% 100% / cover !important; } .skinprev-coloso .mkph { background:linear-gradient(180deg, #55779f, #24446f 48%, #0a1c36 50%, #15355f); } .skinprev-coloso .mkph b { text-shadow:0 1px 2px #000; } .skinprev-coloso .mkph i:first-of-type { background:#58a8f5; }
+.skinprev-coloso .mkpb { left:0; right:0; bottom:0; height:22px; display:flex; gap:4px; background:linear-gradient(180deg, #4d5f78, #1c2a3f 46%, #050b15 50%, #0f1f38); } .skinprev-coloso .mkpb span { aspect-ratio:auto; width:34px; margin:4px 0; background:#ffffff22; border-color:#ffffff33; } .skinprev-coloso .mkpb span:first-child { width:48px; margin:0; border:0; border-radius:0 10px 10px 0; background:linear-gradient(180deg, #8ccbff, #3d8fe0 48%, #1462b8 50%, #2f8ff0); box-shadow:none; }
+@media (max-width:800px) { #czStart { padding:0 8px; min-height:44px; } #czStart span { display:none; } #czStart svg { width:32px; height:32px; } html.skin-coloso .ftime { font-size:17px; } html.skin-coloso .fclock { margin-left:auto; min-width:0; } html.skin-coloso body { background-position:74% 100%; } }
+/* Fire Stick: sin fondo dibujado ni brillos */
+html.skin-coloso.tvapp body { background:linear-gradient(180deg, #04101f, #0a2c57); } html.skin-coloso.tvapp .card, html.skin-coloso.tvapp .incard, html.skin-coloso.tvapp .box, html.skin-coloso.tvapp button { box-shadow:none; text-shadow:none; }
+/* Coloso: la barra entra siempre en un renglón y la hora nunca se corta */
+html.skin-coloso .subtabs[hidden], html.skin-coloso .subtabs:empty { display:none; }
+html.skin-coloso .fnow:empty ~ .fctl { display:none; } html.skin-coloso .fclock { flex:none; } html.skin-coloso .fdate { white-space:nowrap; }
+@media (max-width:1100px) { html.skin-coloso #tvfoot:has(.fnow:not(:empty)) .fclock > div:not(.ftime), html.skin-coloso #tvfoot:has(.fnow:not(:empty)) #czStart span { display:none; } }
+@media (max-width:800px) { html.skin-coloso .fcd, html.skin-coloso #tvfoot:has(.fnow:not(:empty)) .fclock > div:not(.ftime) { display:none; } html.skin-coloso .fctl { flex:1 0 auto; justify-content:space-evenly; } html.skin-coloso .fclock .fdate { font-size:12px; } }
+@media (max-width:800px) { html.skin-coloso .fnow:not(:empty) { order:0; flex:1 1 0; padding:4px 8px; } html.skin-coloso #tvfoot:has(.fnow:not(:empty)) .fctl { order:10; flex:1 0 100%; } html.skin-coloso #czStart { order:-1; } }

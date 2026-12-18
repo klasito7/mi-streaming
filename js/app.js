@@ -77,6 +77,7 @@ const FUNVSApp = (() => {
   function back() {
     if (Negro.on) { Negro.cerrar(); return true; }   // 🌑 pantalla negra
     if (Vieja.on) { Vieja.cerrar(); return true; }   // 📺 televisor viejo
+    if (Coloso.on) { Coloso.cerrar(true); return true; }   // 🗿 menú Inicio
     if (window.MoreMenu?.open) { MoreMenu.close(); return true; }
     if (typeof Diag !== 'undefined' && Diag.on) { Diag.hide(); return true; }
     if (typeof FNoticias !== 'undefined' && FNoticias.on) { FNoticias.close(); return true; }   // 📺 FUNVS Noticias
