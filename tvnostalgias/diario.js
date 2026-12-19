@@ -1,7 +1,7 @@
 /* 📰 El diario de arriba de la mesa: se abre con las manos y trae las noticias del día (las mismas que junta el robot de FUNVS)
    y las tapas de los diarios (las que verifica todas las mañanas el robot de Cunillita). */
 const Diario = (() => {
-  const SEC = [['portada', 'Portada'], ['argentina', 'Argentina'], ['velez', 'Vélez'], ['futbol', 'Fútbol argentino'], ['deportes', 'Deportes'], ['mundo', 'Mundo'], ['espectaculos', 'Espectáculos'], ['ciencia', 'Ciencia'], ['tapas', 'Tapas']];
+  const SEC = [['portada', 'Portada'], ['argentina', 'Argentina'], ['velez', 'Vélez'], ['futbol', 'Fútbol argentino'], ['deportes', 'Deportes'], ['mundo', 'Mundo'], ['espectaculos', 'Espectáculos'], ['ciencia', 'Ciencia'], ['novedades', 'Lo nuevo en FUNVS'], ['tapas', 'Tapas']];
   const QUE = { ar:'Argentina', dep:'Deportes', mun:'El mundo', motor:'Motor', rev:'Revistas' };
   let caja, hoja, btn, notas = null, tapas = null, sec = 'portada', en = 0;
   const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
@@ -15,6 +15,8 @@ const Diario = (() => {
     for (const b of caja.querySelectorAll('[data-s]')) b.setAttribute('aria-current', b.dataset.s === sec); hoja.replaceChildren(); hoja.scrollTop = 0; hoja.className = sec === 'tapas' ? 'd-tapas' : 'd-notas';
     if (sec === 'tapas') { if (!tapas?.length) return hoja.append(el('p', 'd-nada', tapas ? 'El canillita todavía no trajo las tapas de hoy.' : 'No se pudieron traer las tapas. Probá de nuevo en un rato.')); let u = '';
       for (const t of tapas) { if (t.s !== u) hoja.append(el('h4', '', QUE[u = t.s] || 'Otras')); const b = el('button', 'd-tapa'), i = el('img'); b.type = 'button'; i.src = t.u + '200.jpg'; i.alt = 'Tapa de ' + t.n; i.loading = 'lazy'; i.referrerPolicy = 'no-referrer'; i.onerror = () => b.remove(); b.append(i, el('span', '', t.n)); b.onclick = () => grande(t); hoja.append(b); } return; }
+    if (sec === 'novedades') { let m = ''; const g = {}; NOVEDADES.forEach(([f, t, n, d, s]) => { if (f.slice(0, 7) !== m) { m = f.slice(0, 7); const x = new Date(f + 'T12:00:00').toLocaleDateString('es-AR', { month:'long', year:'numeric' }).replace(' de ', ' '); hoja.append(el('h4', 'd-mes', x[0].toUpperCase() + x.slice(1))); g.n = 0; }
+      const a = el(s && s !== 'nostalgia' ? 'a' : 'article', g.n++ ? 'd-nota' : 'd-prin'); if (a.href != null) a.href = '../#' + s; a.append(el('h3', '', n), el('p', '', d), el('small', '', `${t}, ${+f.slice(8)}/${+f.slice(5, 7)}`)); hoja.append(a); }); return; }
     if (!notas) return hoja.append(el('p', 'd-nada', 'No se pudieron traer las noticias. Fijate si hay internet y abrilo de nuevo.'));
     const l = notas.filter(x => x.tp?.includes(sec)).sort((a, b) => Date.parse(b.d) - Date.parse(a.d)).slice(0, 24); if (!l.length) return hoja.append(el('p', 'd-nada', 'Hoy no hay noticias de esto.')); l.forEach((x, i) => hoja.append(nota(x, i ? (i < 4 ? 'd-seg' : 'd-nota') : 'd-prin'))); }
   function grande(t) { const v = el('button', 'd-ver'), i = el('img'); v.type = 'button'; v.setAttribute('aria-label', 'Cerrar la tapa de ' + t.n); i.src = t.u + '750.jpg'; i.alt = 'Tapa de ' + t.n; i.referrerPolicy = 'no-referrer'; v.append(i); v.onclick = () => { v.remove(); hoja.querySelector('button')?.focus({ preventScroll:true }); }; caja.append(v); v.focus(); }

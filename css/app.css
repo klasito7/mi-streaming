@@ -3272,3 +3272,12 @@ body[data-gm].tvlock #player.tvmode .stage { padding-bottom:0 !important; paddin
 /* grilla Cablevisión en la guía y en las tarjetas: un bloque por categoría */
 .epcat { position:relative; z-index:3; min-width:900px; background:#16306f; border-bottom:1px solid #ffffff22; } .epcat span { position:sticky; left:0; display:inline-block; padding:7px 12px; font-weight:700; color:#fff; } .epcat b, .secn { font-style:normal; font-variant-numeric:tabular-nums; background:#fff; color:#0b1f5c; border-radius:5px; padding:1px 7px; margin-right:6px; }
 .secn { font-size:.8em; } #btnGrilla { white-space:nowrap; } .zgri { display:block; width:calc(100% - 16px); margin:0 8px 6px; font-size:12px; padding:6px; }
+
+/* ---------- 🗞️ Novedades ---------- */
+.nvbar { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:6px; } .nvbar input { flex:0 1 250px; min-width:0; }
+.nvm { font:700 34px/1.1 Oswald, sans-serif; margin:22px 0 4px; } .nvm small { font:400 15px system-ui, sans-serif; color:var(--mut); margin-left:8px; white-space:nowrap; }
+.nvd { display:grid; grid-template-columns:130px minmax(0,1fr); gap:0 20px; border-top:1px solid var(--line); padding:16px 0 20px; } .nvd h5 { font-size:15px; font-weight:600; color:var(--mut); }
+.nvg { display:grid; grid-template-columns:repeat(auto-fill, minmax(min(100%,250px),1fr)); gap:22px 26px; align-items:start; }
+.nv h4 { font-size:18px; line-height:1.25; margin:2px 0 4px; } .nv p { font-size:15px; line-height:1.45; } .nv .nvt { font-size:13px; color:var(--mut); } .nvt b { margin-left:8px; padding:1px 8px; border-radius:20px; background:var(--acc); color:#fff; } .nv button { margin-top:9px; min-height:36px; padding-inline:14px; }
+.nv1 { grid-column:1/-1; max-width:720px; } .nv1 h4 { font:700 27px/1.15 Oswald, sans-serif; }
+@media (max-width:700px) { .nvbar .tabs { flex-basis:100%; } .nvbar select { flex:1; min-width:0; } .nvbar input { flex:1.3; } .nvd { grid-template-columns:minmax(0,1fr); gap:8px; } .nv1 h4 { font-size:24px; } }
