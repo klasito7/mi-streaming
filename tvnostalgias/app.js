@@ -181,7 +181,7 @@ function siseo() { if (!lluvia || modo !== 'antes') return; try { ac ??= new Aud
 
 /* ---------- pantalla completa y sillón ---------- */
 async function pantalla() { if (document.fullscreenElement) return document.exitFullscreen(); try { await $('pieza').requestFullscreen(); await screen.orientation?.lock?.('landscape').catch(() => {}); } catch { osd('NO SE PUEDE ACÁ'); } }
-function sillon(si = !B.classList.contains('pov')) { B.classList.toggle('pov', si); guardar('pov', si); $('sillon').setAttribute('aria-pressed', si); if (si) { Cuarto.poner($('pieza'), modo); scrollTo(0, 0); } controles(); }
+function sillon(si = !B.classList.contains('pov')) { B.classList.toggle('pov', si); if (!Objetos.tema) { guardar('pov', si); if (parent !== window) try { parent.Nostalgia?.solo(si); } catch {} } $('sillon').setAttribute('aria-pressed', si); if (si) { Cuarto.poner($('pieza'), modo); scrollTo(0, 0); } controles(); }
 let uiT; function controles() { $('pieza').classList.add('ui'); clearTimeout(uiT); uiT = setTimeout(() => { if (!$('pieza').querySelector('#panel:focus-within,#panel:hover') && !Control.enUso()) $('pieza').classList.remove('ui'); }, 3500); }
 $('pieza').addEventListener('pointermove', controles); addEventListener('keydown', controles);
 document.addEventListener('fullscreenchange', () => { document.querySelector('[data-a=fs]').textContent = document.fullscreenElement ? 'Salir' : 'Pantalla completa'; });
@@ -301,6 +301,6 @@ addEventListener('keydown', e => { if (e.ctrlKey || e.metaKey || e.altKey || e.t
   const tv = document.fullscreenElement || B.classList.contains('pov'), btn = e.target.closest('button,a');   // las flechas solo mandan mirando la tele; si no, sirven para moverse por la página
   const f = { n:() => otroVideo(1), p:() => otroVideo(-1), f:pantalla, g:() => guia(), a:verAj, s:() => sillon(), i:info, m:silencio, ' ':btn ? null : tocar, '+':ACC.vp, '-':ACC.vm, channelup:ACC.cp, channeldown:ACC.cm, mediatracknext:() => otroVideo(1), mediatrackprevious:() => otroVideo(-1) }[k]
     || (tv && !btn && { arrowup:ACC.cp, arrowdown:ACC.cm, arrowright:() => otroVideo(1), arrowleft:() => otroVideo(-1), enter:() => guia() }[k]); if (f) { e.preventDefault(); saltos = 0; f(); } });
-Mate.volumen(() => mudo ? 0 : vol / 100); ponerModo(modo); setInterval(() => { if (!document.hidden) grilla(); }, 3e5); if (leer('pov', false)) sillon(true);
-window.TVN = { anotar, get act() { return act; }, get can() { return can; }, get listo() { return listo; }, est, sintonizar, canalesDe, graf, ponerModo, ajustar, guia };
+Mate.volumen(() => mudo ? 0 : vol / 100); ponerModo(modo); setInterval(() => { if (!document.hidden) grilla(); }, 3e5); if (Objetos.tema ? !Objetos.liviano : leer('pov', false)) sillon(true); Objetos.armar($('pieza'));
+window.TVN = { anotar, sillon, objetos:Objetos, get act() { return act; }, get can() { return can; }, get listo() { return listo; }, est, sintonizar, canalesDe, graf, ponerModo, ajustar, guia };
 }

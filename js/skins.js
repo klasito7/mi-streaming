@@ -22,6 +22,10 @@ const Skins = (() => {
     onda:{ nm:'Onda', ic:'🌊', tag:'Tema', cost:0, free:true, from:'2026-01-01T00:00:00-03:00', until:'2099-12-31T23:59:59-03:00',
       d:'Homenaje a las consolas de 2006: menú en cruz para manejar todo con flechas, control o dedo, onda de luz que se mueve de fondo, avisos como logros, sonidos y arranque propios. El color de la onda se elige.',
       sw:['#020a24', '#0a3fae', '#3f86f0', '#c3cede', '#ffffff'] },
+    // 📺 tema gratis: FUNVS arranca en el living de tVnostalgiaS y los objetos abren las secciones (js/casa.js y tvnostalgias/objetos.js)
+    casa:{ nm:'tVnostalgiaS', ic:'📺', tag:'Tema', cost:0, free:true, from:'2026-01-01T00:00:00-03:00', until:'2099-12-31T23:59:59-03:00',
+      d:'FUNVS arranca en el living de la abuela, frente a la tele de tubo. La pelota abre Deportes, los auriculares Escuchar, el cuadro de Vaca Mi día. El resto se viste de madera.',
+      sw:['#1c110a', '#4b2d1a', '#8a5530', '#cf7647', '#f2e6cf'] },
   };
   const now = () => Date.now();
   const onSale = k => { const s = SKINS[k]; return s && now() >= Date.parse(s.from) && now() <= Date.parse(s.until); };
@@ -31,11 +35,12 @@ const Skins = (() => {
   function apply() {
     const h = document.documentElement, k = cur();
     Object.keys(SKINS).forEach(x => h.classList.toggle('skin-' + x, x === k));
-    const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = k === 'neon' ? '#2b0f3f' : k === 'luz' ? '#000000' : k === 'coloso' ? '#24446f' : k === 'onda' ? '#000000' : '#171920';
+    const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = k === 'neon' ? '#2b0f3f' : k === 'luz' ? '#000000' : k === 'coloso' ? '#24446f' : k === 'onda' ? '#000000' : k === 'casa' ? '#24130a' : '#171920';
     if (typeof Coloso !== 'undefined') Coloso.pintar();
     if (typeof Onda !== 'undefined') Onda.pintar();
+    if (typeof Casa !== 'undefined') Casa.pintar();
   }
-  function wear(k) { const antes = cur(); db.skin = k; save(); apply(); if (k === 'coloso' && antes !== k) Coloso.arranque(); if (k === 'onda' && antes !== k) Onda.arranque(); }
+  function wear(k) { const antes = cur(); db.skin = k; save(); apply(); if (k === 'coloso' && antes !== k) Coloso.arranque(); if (k === 'onda' && antes !== k) Onda.arranque(); if (k === 'casa') Casa.abrir(); }
 
   // la vidriera del Market
   function marketHtml() {

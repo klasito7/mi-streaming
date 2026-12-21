@@ -3281,3 +3281,31 @@ body[data-gm].tvlock #player.tvmode .stage { padding-bottom:0 !important; paddin
 .nv h4 { font-size:18px; line-height:1.25; margin:2px 0 4px; } .nv p { font-size:15px; line-height:1.45; } .nv .nvt { font-size:13px; color:var(--mut); } .nvt b { margin-left:8px; padding:1px 8px; border-radius:20px; background:var(--acc); color:#fff; } .nv button { margin-top:9px; min-height:36px; padding-inline:14px; }
 .nv1 { grid-column:1/-1; max-width:720px; } .nv1 h4 { font:700 27px/1.15 Oswald, sans-serif; }
 @media (max-width:700px) { .nvbar .tabs { flex-basis:100%; } .nvbar select { flex:1; min-width:0; } .nvbar input { flex:1.3; } .nvd { grid-template-columns:minmax(0,1fr); gap:8px; } .nv1 h4 { font-size:24px; } }
+
+/* =========================================================
+   📺 Tema tVnostalgiaS (js/casa.js): el living a pantalla completa y el resto de FUNVS en madera
+   ========================================================= */
+#casaFrame { position:fixed; inset:0; width:100%; height:100%; border:0; z-index:90; background:#1c110a; }
+#nosFrame.nossolo { position:fixed; inset:0; width:100% !important; height:100% !important; z-index:90; border-radius:0 !important; }
+#hLogo { cursor:pointer; } #hLogo:focus-visible { outline:2px solid #fff; outline-offset:3px; }
+#dlgCasa { width:min(560px, 94vw); max-height:90vh; overflow:auto; } #dlgCasa h3 { margin-bottom:14px; } #dlgCasa .cabtn { margin-top:16px; }
+.casec, .catem { display:grid; grid-template-columns:repeat(auto-fill, minmax(min(100%, 150px), 1fr)); gap:10px; }
+.casec button { display:flex; flex-direction:column; align-items:center; gap:6px; padding:14px 8px; } .casec span { font-size:26px; line-height:1; }
+.catem button { display:grid; gap:4px; padding:10px; text-align:left; } .catem i { display:flex; height:44px; border-radius:6px; overflow:hidden; } .catem i b { flex:1; } .catem span { font-weight:600; } .catem small { color:var(--mut); } .catem button[aria-pressed=true] { box-shadow:0 0 0 2px var(--acc); border-color:var(--acc); }
+.cafoto { margin-top:16px; padding-top:14px; border-top:1px solid var(--line); display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between; } .cafoto p { flex:1 1 240px; line-height:1.4; }
+html.skin-casa { --bg:#1c110a; --panel:#2a190e; --panel2:#3a2414; --line:#573720; --txt:#f6ead2; --mut:#c2a583; --acc:#cf7647; }
+html.skin-casa body { background:repeating-linear-gradient(90deg, #0000 0 61px, #0f0804 61px 64px), linear-gradient(90deg, #21130a, #1c110a 40%, #170d07); background-attachment:fixed; }
+html.skin-casa header { background:linear-gradient(#3a2212, #24130a); border-bottom:3px solid #6b3f22; }
+html.skin-casa button.on, html.skin-casa button.pri { color:#1c0f07; } html.skin-casa .sections button.on { color:#f6ead2; }
+html.skin-casa :is(.card, .incard, .box, .agbox) { background:#2a190e; border-color:#573720; }
+html.skin-casa :is(dialog, .moremenu) { background:#24150b; border-color:#6b3f22; }
+html.skin-casa :is(input, select, textarea) { background:#180d06; border-color:#573720; }
+html.skin-casa #tvfoot { background:#24130a; border-top-color:#8a5530; } html.skin-casa .ftime { background:linear-gradient(#8a5530, #6b3f22); }
+html.skin-casa #zap { background:#1f120a; } html.skin-casa .zi.now { background:#4b2d1a; } html.skin-casa :is(.ephead, .ephead .epch) { background:#24130a; }
+html.skin-casa .hlogo i { background:#cf7647; }
+#btnLiving { background:var(--acc); border-color:var(--acc); color:#1c0f07; font-weight:700; }
+.skinprev-casa { background:repeating-linear-gradient(90deg, #4b2d1a 0 18px, #3a2212 18px 20px) !important; } .skinprev-casa .mkph { background:#24130a; } .skinprev-casa .mkpalms { display:none; }
+.skinprev-casa::before { content:''; position:absolute; left:50%; top:48%; width:62%; aspect-ratio:1.2; transform:translate(-50%, -50%); border-radius:10px; border:8px solid #9a9ca4; border-bottom-width:16px; background:radial-gradient(#2b2d33, #08090b); }
+.skinprev-casa .mkpb { display:none; }
+@media (prefers-reduced-motion:no-preference) { html:not(.lite) #casaFrame { animation:casain .35s ease-out; } @keyframes casain { from { opacity:0; } } }
+html.skin-casa #bottom { background:#24130a !important; }

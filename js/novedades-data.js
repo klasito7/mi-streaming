@@ -1,6 +1,7 @@
 /* 🗞️ Todo lo que se fue sumando a FUNVS. Lo usan la sección Novedades (js/novedades.js) y el diario de tVnostalgiaS.
    Al publicar algo nuevo se agrega una línea ARRIBA de todo: [fecha, tema, título, qué es, sección a la que lleva (o '')] */
 const NOVEDADES = [
+  ['2026-12-21', 'Diseño', 'Tema tVnostalgiaS', 'FUNVS arranca en el living, frente a la tele. La pelota abre Deportes, los auriculares Escuchar, el cuadro de Vaca Mi día. Se elige tocando el logo de FUNVS.', ''],
   ['2026-12-20', 'Tele', 'El Quinto Escalón, por año', 'En tVnostalgiaS elegís el año de subida y la batalla, o buscás por competidor.', 'nostalgia'],
   ['2026-12-19', 'FUNVS', 'Novedades', 'Esta sección: todo lo que se fue sumando, mes por mes. También sale en el diario del living.', 'novedades'],
   ['2026-12-18', 'Living', 'La casa de la abuela', 'El living de tVnostalgiaS pasa a ser de madera, con el sol entrando por la ventana de día y el velador de noche, según la hora de Monte Grande.', 'nostalgia'],
