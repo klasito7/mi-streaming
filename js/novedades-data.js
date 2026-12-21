@@ -1,6 +1,7 @@
 /* 🗞️ Todo lo que se fue sumando a FUNVS. Lo usan la sección Novedades (js/novedades.js) y el diario de tVnostalgiaS.
    Al publicar algo nuevo se agrega una línea ARRIBA de todo: [fecha, tema, título, qué es, sección a la que lleva (o '')] */
 const NOVEDADES = [
+  ['2026-12-21', 'Diseño', '☀️ Edición Verano 2026', 'Grafismo de verano: turquesa, arena y naranja atardecer, olas en las barras y separador con el sol bajando al mar. Hasta el 20/3; desde el 7/1 sale solo si tenés el Clásico.', ''],
   ['2026-12-21', 'Tele', 'tVnostalgiaS con ritmo de tele', 'Al poner un canal, el programa ya está empezado. El Quinto Escalón y Tres Acordes van siempre desde el principio.', 'nostalgia'],
   ['2026-12-21', 'Tele', 'True Crime', 'Sección nueva en Ver: Barbano en hechos reales, El Perito y Dinosaur Vlogs.', 'truecrime'],
   ['2026-12-21', 'Tele', 'Noticieros por año', 'En tVnostalgiaS, canales 100 a 103: TN, Telefe, Canal 13 y Canal 7 por año de subida, en tandas de 3 horas.', 'nostalgia'],

@@ -3309,3 +3309,48 @@ html.skin-casa .hlogo i { background:#cf7647; }
 .skinprev-casa .mkpb { display:none; }
 @media (prefers-reduced-motion:no-preference) { html:not(.lite) #casaFrame { animation:casain .35s ease-out; } @keyframes casain { from { opacity:0; } } }
 html.skin-casa #bottom { background:#24130a !important; }
+
+/* ---- ☀️ Edición Verano 2026 (del 21/12 al 20/3; sale sola desde el 7/1 si tenés el Clásico): turquesa, arena,
+       naranja atardecer y blanco. Olas en las barras, sombrilla a rayas, sol naranja y anteojos en el logo ---- */
+body.gs-verano26 { --vr-t:#12b5b0; --vr-td:#0a5f63; --vr-a:#f2d7a6; --vr-n:#ff7a3d; --vr-c:#ff5e5b; }
+body.gs-verano26 .hud-tag { background:var(--vr-t); color:#fff; border-bottom:3px solid var(--vr-a); }
+body.gs-verano26 .hud-tag.live { background:var(--vr-c); }
+body.gs-verano26 .hud-tag::before { content:'🌴'; margin-right:6px; }
+body.gs-verano26 .hud-name { background:linear-gradient(90deg, #063f45f2, #0b1420cc); border-bottom:3px solid var(--vr-a); }
+body.gs-verano26 .hud-logo { overflow:visible; }
+body.gs-verano26 .hud-logo .v { background:linear-gradient(135deg, var(--vr-n), var(--vr-c)); }
+body.gs-verano26 .hud-logo i { background:repeating-linear-gradient(90deg, var(--vr-t) 0 10px, #fff 10px 20px); height:5px; }
+body.gs-verano26 .hud-logo::after { content:'VERANO 2026'; position:absolute; right:0; top:calc(100% + 8px); font:700 10px/1 system-ui, sans-serif; letter-spacing:2px; color:#fff; background:var(--vr-n); padding:3px 7px; border-bottom:2px solid var(--vr-t); white-space:nowrap; }
+/* sol naranja asomando detrás del logo */
+body.gs-verano26 .hud-logo::before { content:''; position:absolute; z-index:-1; pointer-events:none; width:46px; height:46px; left:-20px; top:-18px; border-radius:50%;
+  background:radial-gradient(circle, #ffb36b 0 38%, var(--vr-n) 40% 52%, transparent 54%), repeating-conic-gradient(#ff7a3d99 0 8deg, transparent 8deg 30deg); }
+body.gs-verano26 .hud-ticker, body.gs-verano26 #barpop { background:linear-gradient(90deg, #063f45, #0b1420 60%); border-top:3px solid var(--vr-a); }
+body.gs-verano26 .hud-ticker::before, body.gs-verano26 #barpop::before { content:''; position:absolute; left:0; right:0; top:-11px; height:10px; pointer-events:none;
+  background:radial-gradient(circle at 15px 12px, transparent 9px, var(--vr-t) 10px 12px, transparent 13px) 0 0 / 30px 12px; animation:vrOla 3s linear infinite; }
+@keyframes vrOla { to { background-position:30px 0; } }
+body.gs-verano26 .tk-lbl, body.gs-verano26 .bp-lbl { background:repeating-linear-gradient(-45deg, var(--vr-n) 0 10px, #fff 10px 20px); color:#5a1e00; text-shadow:0 0 4px #fff; }
+body.gs-verano26 .tk-lbl b { color:var(--vr-td); }
+body.gs-verano26 .tk-time, body.gs-verano26 .bp-time { background:var(--vr-t); color:#fff; }
+body.gs-verano26 .tkc { background:#fff2; color:#fff; border:1px solid var(--vr-a); }
+body.gs-verano26 #infobar { border-top:3px solid var(--vr-a); } body.gs-verano26 .ib-ch { background:var(--vr-n); }
+body.gs-verano26 .hud-clock { border-bottom:4px solid var(--vr-t); }
+body.gs-verano26 .zosd { color:#fff; text-shadow:3px 3px 0 var(--vr-n), 0 0 10px #000; }
+/* separador de verano */
+.sep.sep-verano { background:linear-gradient(180deg, #1b2a4a 0%, #7a3b6b 32%, #ff7a3d 56%, #ffb36b 64%); overflow:hidden; }
+.sep-verano .vr-sol { position:absolute; left:50%; top:52%; width:220px; height:220px; margin-left:-110px; border-radius:50%; background:radial-gradient(circle, #ffd2a1, #ff7a3d 70%); box-shadow:0 0 80px #ff7a3daa; animation:vrSol 2.6s ease-out forwards; }
+@keyframes vrSol { from { transform:translateY(-60px); } to { transform:translateY(10px); } }
+.sep-verano .vr-mar { position:absolute; left:0; right:0; top:64%; bottom:0; background:linear-gradient(180deg, #12b5b0, #0a5f63 70%); }
+.sep-verano .vr-ola { position:absolute; left:-60px; right:-60px; height:18px; background:radial-gradient(circle at 30px 20px, transparent 16px, #ffffffcc 17px 19px, transparent 20px) 0 0 / 60px 20px; animation:vrOla2 2.4s linear infinite; }
+.sep-verano .o1 { top:66%; } .sep-verano .o2 { top:76%; opacity:.6; animation-duration:3.2s; animation-direction:reverse; }
+@keyframes vrOla2 { to { transform:translateX(60px); } }
+.sep-verano .vr-arena { position:absolute; left:0; right:0; bottom:0; height:14%; background:linear-gradient(180deg, #f2d7a6, #e0b97c); border-radius:60% 60% 0 0 / 30px 30px 0 0; }
+.sep-verano .sep-logo { position:relative; } .sep-verano .sep-logo .v { background:linear-gradient(135deg, #ff7a3d, #ff5e5b); }
+.sep-verano .vr-lentes { position:absolute; left:6px; top:28px; width:86px; height:24px; z-index:2;
+  background:radial-gradient(ellipse 18px 12px at 20px 12px, #111 0 96%, transparent 100%), radial-gradient(ellipse 18px 12px at 66px 12px, #111 0 96%, transparent 100%), linear-gradient(#111, #111) 38px 8px / 10px 3px no-repeat; filter:drop-shadow(0 2px 0 #fff8); }
+.sep-verano .sep-line { background:linear-gradient(90deg, transparent, #12b5b0, #fff, #ff7a3d, transparent); }
+.sep-verano .sep-sub { color:#fff; text-shadow:3px 3px 0 #0a5f63; }
+.sep-verano .vr-ed { position:relative; font:700 13px/1 system-ui, sans-serif; letter-spacing:4px; color:#fff; text-shadow:0 2px 0 #0a5f63; }
+/* tele (versión liviana): sin olas animadas ni brillos */
+.tvapp body.gs-verano26 .hud-ticker::before, .tvapp body.gs-verano26 #barpop::before, body.tvapp.gs-verano26 .hud-ticker::before, body.tvapp.gs-verano26 #barpop::before { animation:none; }
+.tvapp .sep-verano .vr-ola { animation:none; } .tvapp .sep-verano .vr-sol { animation:none; box-shadow:none; }
+.sep-verano .sep-logo, .sep-verano .sep-line, .sep-verano .sep-sub, .sep-verano .vr-ed { position:relative; z-index:3; }

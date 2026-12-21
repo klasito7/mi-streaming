@@ -118,7 +118,8 @@ function initSettings() {
   $('setLite').onchange = e => { Lite.set(e.target.checked); toast(e.target.checked ? '⚡ Modo liviano prendido en este aparato' : 'Modo liviano apagado', { ms:2500 }); };
   // 🎨 estilo del grafismo (se sincroniza)
   // 🎄 ediciones especiales por fecha: se pueden elegir mientras duran; del 1/12 al 6/1 la de Navidad sale sola si tenés el Clásico
-  const GS_ED = [{ k:'navidad26', nm:'🎄 Edición Navidad 2026', from:'2026-11-19T00:00:00-03:00', until:'2027-01-06T23:59:59-03:00', auto:'2026-12-01T00:00:00-03:00' }];
+  const GS_ED = [{ k:'navidad26', nm:'🎄 Edición Navidad 2026', from:'2026-11-19T00:00:00-03:00', until:'2027-01-06T23:59:59-03:00', auto:'2026-12-01T00:00:00-03:00' },
+    { k:'verano26', nm:'☀️ Edición Verano 2026', from:'2026-12-21T00:00:00-03:00', until:'2027-03-20T23:59:59-03:00', auto:'2027-01-07T00:00:00-03:00' }];
   const edOn = e => Date.now() >= Date.parse(e.from) && Date.now() <= Date.parse(e.until);
   const gsNow = () => { const ed = GS_ED.find(e => e.k === db.grafStyle); if (ed) return edOn(ed) ? ed.k : ''; if (!db.grafStyle) { const a = GS_ED.find(e => edOn(e) && e.auto && Date.now() >= Date.parse(e.auto)); if (a) return a.k; } return db.grafStyle || ''; };
   const gs = () => { const k = gsNow(); ['depo', 'vhs', 'mini', ...GS_ED.map(e => e.k)].forEach(x => document.body.classList.toggle('gs-' + x, k === x)); document.body.classList.toggle('gs-ed', GS_ED.some(e => e.k === k)); };

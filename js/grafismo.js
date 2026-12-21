@@ -69,6 +69,7 @@ const Grafismo = (() => {
     if (Date.now() - sepAt < 20e3) return; sepAt = Date.now();
     // cortina según la hora: de día cielo con nubes, de noche azul con estrellas; el día que juega Vélez, la V
     if (document.body.classList.contains('gs-navidad26') && !document.body.classList.contains('velezday')) return sepNavidad(sub);
+    if (document.body.classList.contains('gs-verano26') && !document.body.classList.contains('velezday')) return sepVerano(sub);
     const h = new Date().getHours(), dia = h >= 7 && h < 20, vd = document.body.classList.contains('velezday');
     const o = document.createElement('div'); o.className = 'sep ' + (vd ? 'sep-velez' : dia ? 'sep-dia' : 'sep-noche');
     const pet = (() => { try { const L = TV.pets(); return L[Math.floor(Math.random() * L.length)]; } catch { return 'img/vaca.jpg'; } })();
@@ -85,6 +86,17 @@ const Grafismo = (() => {
     o.innerHTML = `<i class="nv-luces"></i><i class="nv-fw f1"></i><i class="nv-fw f2"></i><i class="nv-fw f3"></i>
       <div class="sep-logo"><span class="nv-gorro"></span><img src="${pet}" alt=""><span class="f">FUN</span><span class="v">VS</span></div>
       <i class="sep-line"></i><div class="sep-sub">${sub ? esc(sub) : titulo}</div><small class="nv-ed">EDICIÓN NAVIDAD 2026</small>`;
+    document.body.appendChild(o); setTimeout(() => o.classList.add('out'), sub ? 2800 : 2300); setTimeout(() => o.remove(), sub ? 3400 : 2900);
+  }
+
+  // ☀️ separador de verano: atardecer en la costa, sol naranja que baja al mar, olas y el logo con anteojos de sol
+  function sepVerano(sub) {
+    const o = document.createElement('div'); o.className = 'sep sep-verano';
+    const pet = (() => { try { const L = TV.pets(); return L[Math.floor(Math.random() * L.length)]; } catch { return 'img/vaca.jpg'; } })();
+    const h = new Date().getHours(), titulo = h < 12 ? '¡Buen día de verano!' : h < 19 ? 'Verano en casa' : 'Noche de verano';
+    o.innerHTML = `<i class="vr-sol"></i><i class="vr-mar"></i><i class="vr-ola o1"></i><i class="vr-ola o2"></i><i class="vr-arena"></i>
+      <div class="sep-logo"><span class="vr-lentes"></span><img src="${pet}" alt=""><span class="f">FUN</span><span class="v">VS</span></div>
+      <i class="sep-line"></i><div class="sep-sub">${sub ? esc(sub) : titulo}</div><small class="vr-ed">EDICIÓN VERANO 2026</small>`;
     document.body.appendChild(o); setTimeout(() => o.classList.add('out'), sub ? 2800 : 2300); setTimeout(() => o.remove(), sub ? 3400 : 2900);
   }
 
