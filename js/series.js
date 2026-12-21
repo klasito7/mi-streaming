@@ -7,7 +7,7 @@ const T247 = {};   // todas las secciones 24/7 (Series, Películas…), por clav
 function make247(C) {
   const EPOCH = Date.UTC(2026, 0, 1) / 1000, P = C.p, SEC = C.key;
   let cache = S.get(C.key + 'Cache', {}), busy = {}, grp = 'all', editing = null;
-  const SR = () => { db[C.key] = db[C.key] || {}; const s = db[C.key]; s.title = s.title || C.title; s.icon = s.icon || C.icon; s.groups = s.groups || [C.title]; s.chans = s.chans || []; return s; };
+  const SR = () => { db[C.key] = db[C.key] || {}; const s = db[C.key]; s.title = s.title || C.title; s.icon = s.icon || C.icon; s.groups = s.groups || C.groups || [C.title]; s.chans = s.chans || (C.base || []).map(c => ({ ...c })); return s; };   // C.base: los que vienen de arranque (si los borrás, no vuelven)
   const saveCache = () => { try { S.set(C.key + 'Cache', cache); } catch { cache = {}; } };
 
   /* ---------- Videos de la fuente, con su duración ---------- */
@@ -99,7 +99,7 @@ function make247(C) {
     return up && f && +f[1] <= 12 && +f[1] > mes + 1 ? up - 1 : up;
   }
   // falta la fecha de subida o revisar las playlists: lo leo de nuevo una vez
-  const releer = ch => !!cache[ch.id] && cache[ch.id].f !== 2 && (modoDe(ch) === 'anio' || !!sinDe(ch));
+  const releer = ch => !!C.dias && !!cache[ch.id] && Date.now() - cache[ch.id].at > C.dias * 864e5 || !!cache[ch.id] && cache[ch.id].f !== 2 && (modoDe(ch) === 'anio' || !!sinDe(ch));
   /* 📚 Temporadas: salen de los títulos ("Temporada 3", "T3", "S03E05", "3x05", "3ra temporada", "Tercera temporada"…) */
   const ORD = ['primera', 'segunda', 'tercera', 'cuarta', 'quinta', 'sexta', 'septima', 'octava', 'novena', 'decima'], NUM = ['uno', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve', 'diez'], ROM = ['i', 'ii', 'iii', 'iv', 'v', 'vi', 'vii', 'viii', 'ix', 'x'];
   function leer(t) {   // título → { s:temporada, e:capítulo }
@@ -352,5 +352,10 @@ function make247(C) {
 }
 const Series = make247({ key:'series', p:'', title:'Series', icon:'📼', uidp:'s247_', sub:'Canales 24/7: capítulos al azar sin parar, como un canal en vivo.', ej:'(por ejemplo, el de Policías en Acción)' });
 const Peliculas = make247({ key:'peliculas', p:'pe', title:'Películas', icon:'🎬', uidp:'p247_', sub:'Películas 24/7: películas al azar sin parar, como un canal de cine.', ej:'con películas completas' });
+// 🔎 True Crime: siguen subiendo casos, así que cada 3 días se fija si hay nuevos
+const TrueCrime = make247({ key:'truecrime', p:'tc', title:'True Crime', icon:'🔎', uidp:'tc247_', dias:3, sub:'Casos policiales reales, sin parar. Cada 3 días se fija si subieron nuevos.', ej:'de casos reales', base:[
+  { id:'tc_barbano', name:'Barbano en hechos reales', group:'True Crime', kind:'playlist', ref:'PLoj6SpXtMWSCusJRobUFR1_hNzks9Dh8X' },
+  { id:'tc_perito', name:'El Perito, los datos clave', group:'True Crime', kind:'playlist', ref:'PLPXxTLJu-5ZQ' },
+  { id:'tc_dinosaur', name:'Dinosaur Vlogs', group:'True Crime', kind:'channel', handle:'@DinosaurVlogs' } ] });
 // el reproductor pregunta por el siguiente video sin saber de qué sección es
 const T247any = { enTemp:(id, v) => (Object.values(T247).find(t => t.owns(id)) || Series).enTemp(id, v), tempSel:id => (Object.values(T247).find(t => t.owns(id)) || Series).tempSel(id), elegirTemp:(id, s) => (Object.values(T247).find(t => t.owns(id)) || Series).elegirTemp(id, s), stepFor:(id, ...a) => (Object.values(T247).find(t => t.owns(id)) || Series).stepFor(id, ...a), vidOf:(id, v) => (Object.values(T247).find(t => t.owns(id)) || Series).vidOf(id, v), now:id => (Object.values(T247).find(t => t.owns(id)) || Series).now(id), nextFor:id => (Object.values(T247).find(t => t.owns(id)) || Series).nextFor(id), randomFor:id => (Object.values(T247).find(t => t.owns(id)) || Series).randomFor(id) };

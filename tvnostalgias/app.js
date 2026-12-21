@@ -40,7 +40,7 @@ async function sintonizar(c, item) {
   if (apagada) encendida(true);
   anotar(); clearTimeout(sigT); grafOff(); const yo = ++turno; can = c; c.libre = false; act = null; saltos = 0; guardar('can_' + modo, c.id);
   if (c.cargar) { if (prendida) { tapa(60e3); listo = null; try { yt?.stopVideo?.(); } catch {} osd(rotulo() + (c.prog ? '\nBUSCANDO' : '\nBUSCANDO SEÑAL'), 60e3); } pintar();
-    try { await c.cargar(); } catch (e) { if (yo !== turno) return; osd(c.prog || c.dia ? e.message : 'SIN SEÑAL', 12e3); return pintar(); } if (yo !== turno) return; }
+    try { await c.cargar(); } catch (e) { if (yo !== turno) return; osd(c.prog || c.dia || c.noti ? e.message : 'SIN SEÑAL', 12e3); return pintar(); } if (yo !== turno) return; }
   const l = cola(c); if (!l.length) { osd('SIN SEÑAL', 6000); return pintar(); }
   if (item && c.tv) c.libre = true;   // la elegiste vos: arranca desde el principio y sigue en orden
   if (esTele(c)) { const g = alAireF(c); if (anda(g.x)) return ver(g.x, g.t < 5 ? 0 : g.t, true); act = g.x; tapa(20e3); osd(rotulo(), 4000); return sigueTele(); }
@@ -54,11 +54,11 @@ function ver(v, t = 0, cambio) {
   tapa(20e3); if (cambio) { siseo(); osd(rotulo(), 4000); }
   if (lista) { yt.setVolume(0); yt.loadVideoById({ videoId:v.id, startSeconds:Math.floor(t) }); }
 }
-function paso(n) { if (!can) return; if (esTele(can)) return sigueTele(); const l = cola(can); if (!l.length) return osd('SIN SEÑAL'); const i = act ? l.findIndex(c => c.id === act.id) : -1; ver(l[i < 0 ? 0 : (i + n + l.length) % l.length]); }
+function paso(n) { if (!can) return; if (esTele(can)) return sigueTele(); const l = cola(can); if (!l.length) return osd('SIN SEÑAL'); const i = act ? l.findIndex(c => c.id === act.id) : -1; if (can.noti && n > 0 && i === l.length - 1 && can.nt > 1) return irNoti(can, { tanda:(can.sel.tanda + 1) % can.nt }); ver(l[i < 0 ? 0 : (i + n + l.length) % l.length]); }
 function azar() { if (apagada) encendida(true); const l = can ? cola(can) : []; if (l.length) ver(l[Math.floor(Math.random() * l.length)]); }
 function zap(n) { if (can?.prog) { const g = gCanales(can.anio); return aEstaHora(g[(g.indexOf(can.canal) + n + g.length) % g.length], can.anio); } const l = canalesDe(modo); if (!l.length) return; const i = l.findIndex(c => c.id === can?.id); sintonizar(l[i < 0 ? (n > 0 ? 0 : l.length - 1) : (i + n + l.length) % l.length]); }
 function irAnio(a) { if (apagada) encendida(true); if (can?.prog) return aEstaHora(gCanales(a).includes(can.canal) ? can.canal : gCanales(a)[0], a); sintonizar(canalAnio(modo, a)); }
-function giro(n) { const l = aniosDe(modo).filter(a => cola(canalAnio(modo, a)).length); if (!l.length) return; const i = l.indexOf(can?.anio ?? act?.a); irAnio(l[i < 0 ? 0 : (i + n + l.length) % l.length]); }
+function giro(n) { if (can?.noti) { const l = can.anios(), i = l.indexOf(can.sel.a); return irNoti(can, { a:l[(i + n + l.length) % l.length], tanda:0 }); } const l = aniosDe(modo).filter(a => cola(canalAnio(modo, a)).length); if (!l.length) return; const i = l.indexOf(can?.anio ?? act?.a); irAnio(l[i < 0 ? 0 : (i + n + l.length) % l.length]); }
 let num = '', numT; function digito(d) { num = (num + d).slice(-3); osd('CANAL ' + num + '_', 2000); clearTimeout(numT); numT = setTimeout(() => { const n = +num; num = ''; const l = canalesDe(modo), c = l.find(x => x.n === n); c ? sintonizar(c) : osd('CANAL ' + n + '\nSIN SEÑAL'); }, 1200); }
 
 /* ---------- programación de El Trece, Telefe y los demás, por año, día y hora (guia.js) ---------- */
@@ -238,9 +238,24 @@ function batallas() {
 }
 $('babuscar').oninput = batallas;
 
+/* ---------- noticieros: elegir canal, año de subida, largos o recortes, y la tanda de 3 horas ---------- */
+const irNoti = (c, sel, item) => { c.elegir(sel); c.l = []; c.nt = 0; sintonizar(c, item); if (!prendida) prender(); };
+const opcion = (cont, l) => { const f = document.activeElement?.dataset?.f; $(cont).replaceChildren(...l.map(([k, t, on, fn, no]) => { const b = boton(t, on, fn); b.dataset.f = cont + k; if (no) { b.disabled = true; b.title = 'Sin videos'; } return b; })); if (f?.startsWith(cont)) [...$(cont).children].find(b => b.dataset.f === f)?.focus({ preventScroll:true }); };
+const enHoras = s => s < 3600 ? Math.max(1, Math.round(s / 60)) + ' min' : `${Math.floor(s / 3600)} h ${Math.round(s % 3600 / 60)} min`.replace(/ 0 min$/, '').replace(/(\d+) h 60 min/, (_, h) => +h + 1 + ' h');
+function noticieros() {
+  const c = can?.noti ? can : null, si = modo === 'antes' && (!!c || can?.b === 'Noticias'); $('noticieros').hidden = !si; if (!si) return;
+  opcion('ncanal', NOTIS_TV.map(x => [x.clave, x.corto, x === c, () => irNoti(x, {})]));
+  for (const i of ['nanio', 'ntipo', 'ntanda', 'nlista']) $(i).hidden = !c; if (!c) { $('nnota').textContent = 'Elegí un canal para ver lo que subió a YouTube, año por año.'; return; }
+  const s = c.sel; opcion('nanio', c.anios().map(a => [a, String(a), a === s.a, () => irNoti(c, { a, tanda:0 }), c.vacio(a)]));
+  opcion('ntipo', Object.entries(TIPOS_N).map(([k, t]) => [k, t, k === (c.l.length ? c.real : s.tipo), () => irNoti(c, { tipo:k, tanda:0 })]));
+  opcion('ntanda', Array.from({ length:c.nt }, (_, i) => [i, 'Tanda ' + (i + 1), i === s.tanda, () => irNoti(c, { tanda:i })]));
+  $('nnota').textContent = c.l.length ? `${c.l.length} ${c.l.length === 1 ? 'video' : 'videos'}, ${enHoras(c.l.reduce((a, x) => a + x.d, 0))} seguidas. ${c.real !== s.tipo ? `De ${s.a} solo hay ${c.real === 'medium' ? 'recortes' : 'largos'}. ` : ''}El año es el de la subida: puede haber material más viejo.` : c.error ? c.error.replace('\n', ' ').toLowerCase().replace(/^./, x => x.toUpperCase()).replace('youtube', 'YouTube').replace('funvs', 'FUNVS') + '.' : !conClave() ? 'Hace falta la clave de YouTube de FUNVS en este aparato.' : c.vacio(s.a) ? `No hay nada subido en ${s.a}. Probá con otro año.` : prendida ? 'Buscando. La primera vez tarda un poco; después queda guardado.' : 'Prendé la tele para buscar este año.';
+  $('nlista').replaceChildren(...c.l.map(x => { const b = boton('', x.id === act?.id, () => { sintonizar(c, x); if (!prendida) prender(); scrollTo({ top:0, behavior:'smooth' }); }), t = document.createElement('strong'), m = document.createElement('small'); t.textContent = x.t; m.textContent = `Subido el ${dma(x.y)}, ${enHoras(x.d)}`; b.append(t, m); return b; }));
+}
+
 function boton(txt, on, f, cls) { const b = document.createElement('button'); b.type = 'button'; b.textContent = txt; b.setAttribute('aria-pressed', on); b.onclick = f; if (cls) b.className = cls; return b; }
 function pintar() {
-  batallas();
+  batallas(); noticieros();
   const AN = aniosDe(modo), anio = can?.anio ?? (AN.includes(act?.a) ? act.a : AN[0]), paso1 = AN.length > 1 ? 270 / (AN.length - 1) : 0;
   $('cuenta').textContent = modo === 'antes' ? `${todas().length} cintas, de ${DESDE} a ${HASTA}` : modo === 'futbol' ? (partidos ? `${partidos.length} partidos enteros` : 'Partidos enteros') : `${canalesDe(modo).length} ${canalesDe(modo).length === 1 ? 'canal' : 'canales'}`;
   $('azar').hidden = !prendida || !act || modo === 'futbol'; $('otro').hidden = !prendida || !act; $('otro').textContent = modo === 'futbol' ? 'Qué viene después' : 'Siguiente video'; $('anio').textContent = can?.n ? 'C ' + can.n : anio ?? '';
