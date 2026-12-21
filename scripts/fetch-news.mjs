@@ -3,6 +3,7 @@
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { dirname } from 'node:path';
 import { readDb } from './gist.mjs';
+import { deLiniers } from './velez.mjs';
 
 const out = process.argv[2] || 'news.json';
 const cfg = JSON.parse(await readFile(new URL('../news-config.json', import.meta.url), 'utf8'));
@@ -49,6 +50,7 @@ for (const t of cfg.topics) {
     let n = 0;
     for (const i of items) {
       if (Date.parse(i.d) < cutoff) continue;
+      if (t.id === 'velez' && !deLiniers(i)) continue;   // solo Vélez Sarsfield de Liniers
       const k = keyOf(i);
       const prev = byKey.get(k);
       if (prev) { if (!prev.tp.includes(t.id)) prev.tp.push(t.id); }
