@@ -51,11 +51,11 @@ const unDia = (n, id, nom, f) => { const c = { id:'d' + id, n, nom, b:'Un día c
 
 const SERIE = 'Series y programas';
 const PROGRAMAS_TV = [
-  canalTV(48, 'acordes', 'Tres Acordes', SERIE, { pl:'PLFJAMQHLtl4px6hdgBB6fevt8pGhyuxzI', du:2400 }),
+  Object.assign(canalTV(48, 'acordes', 'Tres Acordes', SERIE, { pl:'PLFJAMQHLtl4px6hdgBB6fevt8pGhyuxzI', du:2400 }), { cero:true }),   // cero: siempre desde el principio
   canalTV(49, 'okupas', 'Okupas', SERIE, { pl:'PLDZl-a2g_Rcgh48Xvxf0ySZg6StaMBKq0', du:2700, a:2000 }),
   canalTV(50, 'policias', 'Policías en acción', SERIE, { pl:'UU_Hg7gd3LcYqrJm6tsvHzew', du:900, dias:7, mezcla:true }),
-  Object.assign(canalTV(51, 'quinto', 'El Quinto Escalón, todos los años', SERIE, { todo:QUINTO.todo, min:60, du:420, mezcla:true, filtro:esBatalla, sueltas:() => delDia(QUINTO.fechas, 6) }), { quinto:true }),
-  ...ANIOS_Q.map((a, i) => ({ id:'tquinto' + a, n:52 + i, nom:'El Quinto Escalón ' + a, b:'El Quinto Escalón, por año de subida', tv:true, quinto:true, anioQ:a, l:[], items() { return this.l; }, oculto:() => !aniosQuinto().includes(a),
+  Object.assign(canalTV(51, 'quinto', 'El Quinto Escalón, todos los años', SERIE, { todo:QUINTO.todo, min:60, du:420, mezcla:true, filtro:esBatalla, sueltas:() => delDia(QUINTO.fechas, 6) }), { quinto:true, cero:true }),
+  ...ANIOS_Q.map((a, i) => ({ id:'tquinto' + a, n:52 + i, nom:'El Quinto Escalón ' + a, b:'El Quinto Escalón, por año de subida', tv:true, quinto:true, cero:true, anioQ:a, l:[], items() { return this.l; }, oculto:() => !aniosQuinto().includes(a),
     async cargar() { if (!this.l.length) this.l = (await listaQuinto()).filter(x => anioDe(x) === a).map(x => ({ ...x, a, dd:420 })); } })),
   ...Object.entries(SHOWMATCH).map(([a, pl], i) => canalTV(60 + i, 'sm' + a, 'ShowMatch ' + a, 'ShowMatch, año por año', { pl, du:5700, a:+a, min:1500, dias:120, orden:l => l.map(x => { const f = fechaTitulo(x.t, a); return { x, k:f ? f[0] * 100 + f[1] : 9999 }; }).sort((p, q) => p.k - q.k).map(o => o.x) })),   // por fecha, como salieron
   unDia(90, 'ofertas', 'Escucho Ofertas', () => deBlender('Escucho Ofertas')), unDia(91, 'haa', 'Hay Algo Ahí', () => deBlender('Hay Algo Ahí')), unDia(92, 'dominbord', 'Dominbord', deDominbord), unDia(93, 'showmatch', 'ShowMatch', deShowmatch) ];

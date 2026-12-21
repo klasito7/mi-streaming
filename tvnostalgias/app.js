@@ -26,23 +26,35 @@ const destapar = ms => { nieveOn = performance.now() + ms; };
 /* ---------- sintonía ---------- */
 const enVivo = () => !!(act?.vivo || yt?.getVideoData?.().isLive);
 let listo = null, desde = 0, tapando = null, carga = 0;
-function anotar() { if (!can || !act) return; const ok = lista && listo === act.id; est[can.id] = { id:act.id, t:ok ? yt.getCurrentTime?.() || 0 : desde, d:(ok && yt.getDuration?.()) || act.d || 0, at:Date.now(), ...(enVivo() ? { vivo:1 } : {}) }; guardar('est', est); }
+function anotar() { if (!can || !act) return; const ok = lista && listo === act.id; est[can.id] = { id:act.id, t:ok ? yt.getCurrentTime?.() || 0 : desde, d:(ok && yt.getDuration?.()) || largo(act), at:Date.now(), ...(enVivo() ? { vivo:1 } : {}) }; guardar('est', est); }
 const rotulo = () => can.prog ? (can.tanda ? 'YA VOLVEMOS\nDESPUÉS DE LA TANDA' : `${can.canal.toUpperCase()}\n${can.h} ${can.nom.toUpperCase()}`) : (can.n ? 'CANAL ' + can.n : can.anio) + '\n' + can.nom.toUpperCase();
-// Fútbol para todos es televisión, como las series 24/7 de FUNVS: cada canal tiene su programación y corre por el reloj, la mires o no.
-// Todos los aparatos que tengan las mismas listas ven lo mismo a la misma hora. Si no se sabe cuánto dura un partido se calculan dos horas.
-const esTele = c => !!c && !c.prog && !c.libre && (modo === 'futbol' || !!c.tv), dura = x => x.d || x.dd || 7200, hhmm = t => new Date(t).toLocaleTimeString('es-AR', { hour:'2-digit', minute:'2-digit', hour12:false });
-function alAireF(c, ahora = Date.now()) { const l = c.items(); if (!l.length) return null; const m = alAireF.m ??= new Map(); let g = m.get(c.id); if (g?.l !== l) m.set(c.id, g = { l, tot:l.reduce((a, x) => a + dura(x), 0) });
+// Es televisión, como las series 24/7 de FUNVS: cada canal tiene su programación y corre por el reloj, la mires o no.
+// Todos los aparatos que tengan las mismas listas ven lo mismo a la misma hora. Si no se sabe cuánto dura algo, se calcula.
+// Quedan afuera los vivos, lo que elegís de una lista (c.libre) y El Quinto Escalón y Tres Acordes (c.cero): esos van siempre desde el principio.
+const alVivo = c => modo === 'hoy' && !!c?.items()[0]?.vivo, esTele = c => !!c && !c.libre && !c.cero && !alVivo(c);
+const DUR = leer('dur', {}), CALC = { tanda:240, celu:60, noti:1200, prog:1800, series:2400, futbol:900, velez:600, historia:600, chicos:600, motor:600 }; let durV = 0;   // DUR: cuánto dura cada video (segundos; -1 = YouTube no lo dice)
+const largo = x => (x.g ? 0 : x.d) || Math.max(0, DUR[x.id] || 0), dura = x => largo(x) || x.dd || CALC[x.g] || (modo === 'futbol' ? 7200 : 1200);   // en las cintas del archivo, d es el día del mes
+const sinMedir = c => conClave() && esTele(c) && modo !== 'futbol' ? c.items().filter(x => !x.vivo && !largo(x) && !DUR[x.id]).map(x => x.id).slice(0, 1000) : [];
+async function medir(ids) {   // 1 unidad de cuota cada 50 videos, una sola vez por aparato; de paso saca los que ya no están
+  try { for (let i = 0; i < ids.length; i += 50) { const t = ids.slice(i, i + 50), l = (await api('videos', { part:'contentDetails,status', id:t.join(',') })).items || [], h = new Map(l.map(v => [v.id, v]));
+    t.forEach(id => { const v = h.get(id); DUR[id] = v && segs(v.contentDetails?.duration) || -1; if (!v || v.status?.embeddable === false) rotas[id] = Date.now(); }); durV++; } } catch {}
+  guardar('dur', DUR); guardar('rotas', rotas); }
+const hhmm = t => new Date(t).toLocaleTimeString('es-AR', { hour:'2-digit', minute:'2-digit', hour12:false });
+function alAireF(c, ahora = Date.now()) { const src = c.items(), v = durV + '/' + Object.keys(rotas).length, m = alAireF.m ??= new Map(); let g = m.get(c.id); if (g?.src !== src || g.v !== v) { const l = src.filter(anda); m.set(c.id, g = { src, v, l, tot:l.reduce((a, x) => a + dura(x), 0) }); } if (!g.l.length) return null; const l = g.l;
   let t = ahora / 1000 % g.tot, i = 0; while (t >= dura(l[i])) t -= dura(l[i++]); return { l, i, t, x:l[i], desde:ahora - t * 1000, hasta:ahora + (dura(l[i]) - t) * 1000, sig:l[(i + 1) % l.length] }; }
-function sigueTele() { const g = alAireF(can); if (!g) return osd('SIN SEÑAL'); const k = g.l.findIndex(x => x.id === act?.id); if (g.i !== k && anda(g.x)) return ver(g.x, g.t); for (let n = 1; n < g.l.length; n++) { const x = g.l[(k + n) % g.l.length]; if (anda(x)) return ver(x, 0); } }   // terminó un partido: sigue lo que toca
+function sigueTele() { const g = alAireF(can); if (!g) return osd('SIN SEÑAL'); const k = g.l.findIndex(x => x.id === act?.id); if (g.i !== k && anda(g.x)) return ver(g.x, g.t < 90 ? 0 : g.t); for (let n = 1; n < g.l.length; n++) { const x = g.l[(k + n) % g.l.length]; if (anda(x)) return ver(x, 0); } }   // terminó un partido: sigue lo que toca
 const despues = () => { const g = alAireF(can); if (g) osd(`DESPUÉS, ${hhmm(g.hasta)}\n${(g.sig.t || 'OTRO PARTIDO').toUpperCase()}`, 6000); };
-const otroVideo = n => { if (modo === 'futbol' && esTele(can)) return despues(); if (can?.tv) can.libre = true; paso(n); };   // en la tele no se adelanta: se ve qué viene
+const otroVideo = n => { if (modo === 'futbol' && esTele(can)) return despues(); if (can) can.libre = true; paso(n); };   // en la tele no se adelanta: se ve qué viene
+let elegido;   // lo que elegiste de una lista: arranca desde el principio y sigue en orden
 async function sintonizar(c, item) {
   if (apagada) encendida(true);
-  anotar(); clearTimeout(sigT); grafOff(); const yo = ++turno; can = c; c.libre = false; act = null; saltos = 0; guardar('can_' + modo, c.id);
+  anotar(); clearTimeout(sigT); grafOff(); const yo = ++turno; can = c; c.libre = !!item; elegido = item; act = null; saltos = 0; guardar('can_' + modo, c.id);
   if (c.cargar) { if (prendida) { tapa(60e3); listo = null; try { yt?.stopVideo?.(); } catch {} osd(rotulo() + (c.prog ? '\nBUSCANDO' : '\nBUSCANDO SEÑAL'), 60e3); } pintar();
     try { await c.cargar(); } catch (e) { if (yo !== turno) return; osd(c.prog || c.dia || c.noti ? e.message : 'SIN SEÑAL', 12e3); return pintar(); } if (yo !== turno) return; }
+  const faltan = sinMedir(c); if (faltan.length) { if (prendida) { tapa(60e3); osd(rotulo() + '\nBUSCANDO SEÑAL', 60e3); } await Promise.race([medir(faltan), new Promise(k => setTimeout(k, 6000))]); if (yo !== turno) return; }   // para saber por dónde va
   const l = cola(c); if (!l.length) { osd('SIN SEÑAL', 6000); return pintar(); }
-  if (item && c.tv) c.libre = true;   // la elegiste vos: arranca desde el principio y sigue en orden
+  if (!item && alVivo(c) && anda(c.items()[0])) return ver(c.items()[0], 0, true);
+  if (!item && c.cero) return ver(alAireF(c).x, 0, true);
   if (esTele(c)) { const g = alAireF(c); if (anda(g.x)) return ver(g.x, g.t < 5 ? 0 : g.t, true); act = g.x; tapa(20e3); osd(rotulo(), 4000); return sigueTele(); }
   let i = c.azar ? Math.floor(Math.random() * l.length) : 0, t = 0; const e = est[c.id], k = e ? l.findIndex(x => x.id === e.id) : -1;
   if (item) i = Math.max(0, l.findIndex(x => x.id === item.id));
@@ -54,7 +66,7 @@ function ver(v, t = 0, cambio) {
   tapa(20e3); if (cambio) { siseo(); osd(rotulo(), 4000); }
   if (lista) { yt.setVolume(0); yt.loadVideoById({ videoId:v.id, startSeconds:Math.floor(t) }); }
 }
-function paso(n) { if (!can) return; if (esTele(can)) return sigueTele(); const l = cola(can); if (!l.length) return osd('SIN SEÑAL'); const i = act ? l.findIndex(c => c.id === act.id) : -1; if (can.noti && n > 0 && i === l.length - 1 && can.nt > 1) return irNoti(can, { tanda:(can.sel.tanda + 1) % can.nt }); ver(l[i < 0 ? 0 : (i + n + l.length) % l.length]); }
+function paso(n) { if (!can) return; const l = cola(can); if (!l.length) return osd('SIN SEÑAL'); const i = act ? l.findIndex(c => c.id === act.id) : -1; if (can.noti && n > 0 && i === l.length - 1 && can.nt > 1) return irNoti(can, { tanda:(can.sel.tanda + 1) % can.nt }); if (esTele(can)) return sigueTele(); ver(l[i < 0 ? 0 : (i + n + l.length) % l.length]); }
 function azar() { if (apagada) encendida(true); const l = can ? cola(can) : []; if (l.length) ver(l[Math.floor(Math.random() * l.length)]); }
 function zap(n) { if (can?.prog) { const g = gCanales(can.anio); return aEstaHora(g[(g.indexOf(can.canal) + n + g.length) % g.length], can.anio); } const l = canalesDe(modo); if (!l.length) return; const i = l.findIndex(c => c.id === can?.id); sintonizar(l[i < 0 ? (n > 0 ? 0 : l.length - 1) : (i + n + l.length) % l.length]); }
 function irAnio(a) { if (apagada) encendida(true); if (can?.prog) return aEstaHora(gCanales(a).includes(can.canal) ? can.canal : gCanales(a)[0], a); sintonizar(canalAnio(modo, a)); }
@@ -105,7 +117,7 @@ addEventListener('partidos', () => { if (modo === 'futbol') pintar(); });
 const listasVistas = {}; let avisoListo; const reproductor = new Promise(ok => avisoListo = ok);   // las listas las lee el propio reproductor
 async function idsDeLista(pl, sigo) { if (listasVistas[pl]) return listasVistas[pl]; await reproductor; const antes = (yt.getPlaylist?.() || []).join(); yt.cuePlaylist({ listType:'playlist', list:pl });
   for (let n = 0; n < 40; n++) { await new Promise(r => setTimeout(r, 250)); if (!sigo()) return []; const l = yt.getPlaylist?.() || []; if (l.length && l.join() !== antes) return listasVistas[pl] = [...l]; } return []; }
-// un programa es un canal más: recuerda por dónde ibas, capítulo y minuto
+// un programa es un canal más: corre por el reloj, como todo lo demás
 function programa(p, a, c, h) { const o = { id:['p', c, a, h, p].join('~'), prog:true, p, anio:a, canal:c, h, nom:base(p), ids:[], items:() => o.ids.map((id, i) => ({ id, t:o.nom + (o.ids.length > 1 && !o.tanda ? `, ${i + 1} de ${o.ids.length}` : ''), a, c, i })),
   async cargar() { if (o.ids.length) return; let f = fuente(p, a), error = ''; if (!f && !GENERICO.test(clave(p))) { const b = await buscar(p, a, c); error = b.error || ''; f = b.ids?.length ? b : null; }
     let ids = f?.pl ? await idsDeLista(f.pl, () => can === o) : f?.ids || []; ids = ids.filter(id => anda({ id })); o.azar = !f?.pl || /showmatch|policias/.test(clave(p)); o.lista = !!f?.pl;
@@ -134,7 +146,7 @@ function estado(n) {
   if (!act) return;
   if (n === 1) { saltos = 0; racha = []; sinSub(); $('tubo').classList.add('anda'); if (listo !== act.id && tapando !== act.id) { const id = act.id; tapando = id; setTimeout(() => { if (act?.id !== id) return; listo = id; tapando = null; sinSub(); yt.unMute?.(); yt.setVolume(salida()); destapar(250); if (!act.t) pintar(); }, 900); } }
   if (n === 2 && !suelta) setTimeout(() => { if (yt.getPlayerState?.() === 2 && !suelta) yt.playVideo(); }, 150);
-  if (n === 0 && listo !== act.id && desde > 60 && esTele(can)) return sigueTele();
+  if (n === 0 && listo !== act.id && desde > 20 && esTele(can)) return sigueTele();
   if (n === 0 && listo === act.id) { const d = yt.getDuration?.() || 0, t = yt.getCurrentTime?.() || 0;
     if (d > 20 && t < d - 8 && (sigue[act.id] = (sigue[act.id] || 0) + 1) < 3) return ver(act, t);   // se cortó antes de terminar: sigue el mismo, desde ahí
     listo = null; tapa(20e3); paso(1); }
@@ -145,6 +157,7 @@ setInterval(() => { if (!lista || !act || suelta) return; const s = yt.getPlayer
   delete $('nieve').dataset.aviso; const d = yt.getDuration?.() || 0, t = yt.getCurrentTime?.() || 0;
   if (act.sd && d > 5 && d < 2700 && Date.now() - carga > 2500 && yt.getVideoData?.().video_id === act.id) { rotas[act.id] = Date.now(); guardar('rotas', rotas); return paso(1); }   // era un resumen, no un partido entero
   if (enVivo()) { if (Date.now() - vivoT > 6e5) { vivoT = Date.now(); graf(); } return; }
+  if (d > 5 && !largo(act) && yt.getVideoData?.().video_id === act.id) { DUR[act.id] = Math.round(d); durV++; guardar('dur', DUR); }   // sin clave se aprende mirando
   if (d > 12 && t >= d / 2 && t < d / 2 + 20 && mitad !== can.id + act.id) { mitad = can.id + act.id; graf(); }   // "Estás viendo", a la mitad del video
   // por terminar: solo tapa. El que pasa al siguiente es el final de verdad (estado 0), así un anuncio o un dato viejo de YouTube no corta nada
   if (d > 5 && d - t < 1.1 && Date.now() - carga > 2500 && yt.getVideoData?.().video_id === act.id) { if (fin?.id !== act.id) { fin = { id:act.id, at:Date.now(), d }; tapa(6000); } else if (Date.now() - fin.at > 4000 && d === fin.d) { fin = null; listo = null; tapa(20e3); paso(1); } } else if (fin?.id === act.id) { fin = null; destapar(0); } }, 250);
@@ -158,14 +171,14 @@ function fallo(e) {   // borrado, privado o que no deja verse afuera de YouTube
   if (!act) return; if ((sigue[act.id] = (sigue[act.id] || 0) + 1) < ([100, 101, 150].includes(e.data) ? 2 : 3)) return ver(act, listo === act.id ? yt.getCurrentTime?.() || desde : desde);   // tropezón del reproductor: reintenta el mismo video
   const id = act.id, l0 = can.items(), i0 = l0.findIndex(c => c.id === id); if ([100, 101, 150].includes(e.data)) { rotas[id] = Date.now(); racha.push(id); guardar('rotas', rotas); }
   tapa(20e3); osd('SIN SEÑAL', 1600); if (++saltos > 8) { racha.forEach(x => delete rotas[x]); racha = []; guardar('rotas', rotas); return osd('SIN SEÑAL\nPROBÁ OTRO CANAL', 8000); }   // si fallan todos seguidos el problema es YouTube o internet: no se marca ninguno
-  sigT = setTimeout(() => { const s = [...l0.slice(i0 + 1), ...l0.slice(0, Math.max(0, i0))].find(c => c.id !== id && anda(c)); s ? ver(s) : osd('SIN SEÑAL\nPROBÁ OTRO CANAL', 8000); }, 1200);
+  sigT = setTimeout(() => { const g = esTele(can) && alAireF(can); if (g && g.x.id !== id && anda(g.x)) return ver(g.x, g.t); const s = [...l0.slice(i0 + 1), ...l0.slice(0, Math.max(0, i0))].find(c => c.id !== id && anda(c)); s ? ver(s) : osd('SIN SEÑAL\nPROBÁ OTRO CANAL', 8000); }, 1200);
 }
 async function prender() {
-  if (prendida) return; $('prender').hidden = true; prendida = true; tapa(60e3); osd('CARGANDO', 9000);
+  if (prendida) return; if (esTele(can)) act = null; $('prender').hidden = true; prendida = true; tapa(60e3); osd('CARGANDO', 9000);
   window.onYouTubeIframeAPIReady = () => { const v = act; yt = new YT.Player('yt', { host:'https://www.youtube-nocookie.com', ...(v ? { videoId:v.id } : {}), playerVars:{ autoplay:1, controls:0, disablekb:1, fs:0, iv_load_policy:3, playsinline:1, rel:0, cc_load_policy:0, hl:'es', origin:location.origin, ...(v && desde ? { start:Math.floor(desde) } : {}) },
     events:{ onReady:() => { lista = true; avisoListo(); yt.setVolume(0); if (!act) return; carga = Date.now(); if (!v || yt.getVideoData?.().video_id !== act.id) yt.loadVideoById({ videoId:act.id, startSeconds:Math.floor(desde) }); yt.playVideo(); }, onStateChange:e => estado(e.data), onError:fallo, onApiChange:sinSub } }); };
   const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; s.onerror = () => { osd('SIN INTERNET', 6000); prendida = false; destapar(0); $('prender').hidden = false; s.remove(); }; document.head.append(s);
-  if (!act) sintonizar(can); else osd(rotulo(), 5000);
+  if (!act) sintonizar(can, elegido); else osd(rotulo(), 5000);
 }
 const info = () => { if (grafM === 'todo') return graf(6000); if (act) osd(`${rotulo()}\n${titulo().toUpperCase()}`, 6000); };   // si lo pedís con el control, lo dice igual aunque el grafismo esté apagado
 function encendida(si) { apagada = !si; B.classList.toggle('apagada', apagada); }
@@ -208,7 +221,7 @@ const verLluvia = () => { $('lluvia').value = lluvia; $('lluviav').textContent =
 const TITULO = { antes:'t<b>V</b>nostalgia<b>S</b>', futbol:'t<b>V</b>fútbo<b>L</b>', hoy:'t<b>V</b>ho<b>Y</b>' };
 const inicial = () => { const l = canalesDe(modo), g = leer('can_' + modo); if (modo === 'antes' && /^p~/.test(g)) { const [, c, a, h, p] = g.split('~'); if (GUIA[c]?.[a]) return programa(p, +a, c, h); } return l.find(c => c.id === g) || (/^f?a\d{4}$/.test(g) ? canalAnio(modo, +g.slice(-4)) : null) || (modo === 'antes' ? canalAnio('antes', leer('anio', 2005)) : modo === 'hoy' ? l.find(c => c.ch === CUNA.ch) : l[0]); };
 function ponerModo(m) { if (can) anotar(); modo = m; guardar('modo', m); B.dataset.modo = m; $('marca').innerHTML = TITULO[m]; for (const b of $('modos').children) b.setAttribute('aria-pressed', b.dataset.m === m); cargarAj(); ajustar(); if (B.classList.contains('pov')) Cuarto.poner($('pieza'), m);
-  can = act = null; const c = inicial(); if (prendida) sintonizar(c); else { can = c; if (!c.cargar) { const l = cola(c), e = est[c.id], k = e ? l.findIndex(x => x.id === e.id) : -1; act = l[Math.max(0, k)] || null; desde = k >= 0 && !e.vivo ? e.t : 0; } pintar(); } }
+  can = act = null; const c = inicial(); if (prendida) sintonizar(c); else { can = c; const g = !c.cargar && esTele(c) && alAireF(c); if (g) { act = g.x; desde = g.t; } else if (!c.cargar) { const l = cola(c), e = est[c.id], k = e ? l.findIndex(x => x.id === e.id) : -1; act = l[Math.max(0, k)] || null; desde = k >= 0 && !e.vivo ? e.t : 0; } pintar(); } }
 $('modos').append(...Object.entries(MODOS).map(([k, v]) => { const b = boton(v, false, () => modo !== k && ponerModo(k)); b.dataset.m = k; return b; }));
 let volver; async function guia(si = $('guia').hidden) {
   $('guia').hidden = !si; if (!si) return volver?.focus?.({ preventScroll:true }); $('ajustes').classList.remove('on'); volver = document.activeElement; pintarGuia();
@@ -217,7 +230,7 @@ let volver; async function guia(si = $('guia').hidden) {
 function pintarGuia() { let b0 = ''; const r = []; if (modo === 'antes') { const a = anioAct(), h = document.createElement('h3'); h.textContent = 'A esta hora en ' + a; r.push(h, ...gCanales(a).sort((x, y) => NUM[x] - NUM[y]).map(c => { const b = boton('', !!can?.prog && can.canal === c, () => { guia(false); aEstaHora(c, a); }, 'gc'), n = document.createElement('b'), t = document.createElement('strong'), s = document.createElement('small'), f = alAire(c, a); n.textContent = NUM[c]; t.textContent = f[1].map(base).join(' / '); s.textContent = `${c}, ${f[0]}`; b.append(n, t, s); return b; })); }
   canalesDe(modo).forEach(c => { if (c.b !== b0) { b0 = c.b; const h = document.createElement('h3'); h.textContent = b0; r.push(h); }
     const on = c.id === can?.id, b = boton('', on, () => { guia(false); if (!on || !prendida) sintonizar(c); if (!prendida) prender(); }, 'gc'), n = document.createElement('b'), t = document.createElement('strong'), s = document.createElement('small');
-    n.textContent = c.n; t.textContent = c.nom; const e = est[c.id], v = on ? act : e && c.items().find(x => x.id === e.id), k = c.items().length; const al = modo === 'futbol' || c.tv ? alAireF(c) : null; s.textContent = al ? (al.x.t ? `${al.x.t}, desde las ${hhmm(al.desde)}` : `${c.tv ? `Programa ${al.i + 1} de ${al.l.length}` : 'Partido en juego'}, desde las ${hhmm(al.desde)}`) : v?.t || (k ? k + (k === 1 ? ' video' : modo === 'futbol' ? ' partidos' : ' videos') : 'Tocá para verlo'); b.append(n, t, s); r.push(b); });
+    n.textContent = c.n; t.textContent = c.nom; const e = est[c.id], v = on ? act : !c.cero && e && c.items().find(x => x.id === e.id), k = c.items().length; const al = esTele(c) ? alAireF(c) : null; s.textContent = al ? (al.x.t ? `${al.x.t}, desde las ${hhmm(al.desde)}` : `${c.tv ? `Programa ${al.i + 1} de ${al.l.length}` : 'Partido en juego'}, desde las ${hhmm(al.desde)}`) : v?.t || (k ? k + (k === 1 ? ' video' : modo === 'futbol' ? ' partidos' : ' videos') : 'Tocá para verlo'); b.append(n, t, s); r.push(b); });
   $('glista').replaceChildren(...r); const g = $('glista'), o = g.querySelector('[aria-pressed=true]') || g.querySelector('button'); if (o) { o.focus({ preventScroll:true }); g.scrollTop = o.offsetTop - g.offsetTop - g.clientHeight / 2; } }
 $('gx').onclick = () => guia(false);
 const verAj = () => { const p = $('ajustes'); p.classList.toggle('on'); guia.cerrada = $('guia').hidden = true; }; $('ax').onclick = verAj;
