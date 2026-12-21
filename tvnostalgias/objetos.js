@@ -6,8 +6,30 @@ const Objetos = (() => {
   const casa = () => { try { return parent.Casa; } catch { return null; } };
   // [sección de FUNVS, cómo se llama, qué es, x, y, ancho, alto]
   const COSAS = [['inicio', 'Ahora', 'La ventana', 62, 96, 302, 322], ['midia', 'Mi día', 'El cuadro de Vaca y vos', 126, 430, 172, 178], ['escuchar', 'Escuchar', 'Los auriculares', 368, 214, 88, 150], ['deportes', 'Deportes', 'La pelota', 330, 704, 88, 88],
-    ['figus', 'Colección', 'El álbum de figuritas', 318, 828, 170, 72], ['ver', 'Ver', 'Los videos', 528, 634, 144, 92], ['jugar', 'Entretenimiento', 'La consola', 930, 634, 212, 92]];
+    ['figus', 'Colección', 'El álbum de figuritas', 318, 828, 170, 72], ['ver', 'Ver', 'Los videos', 528, 634, 144, 92], ['jugar', 'Entretenimiento', 'La consola', 930, 634, 212, 92],
+    ['calendario', 'Calendario', 'El almanaque', 370, 392, 78, 148], ['velez', 'Vélez', 'El banderín', 374, 100, 78, 108]];
+  /* ---------- almanaque de almacén: el mes entero, con hoy y tus fechas marcadas ---------- */
+  const MES = ['ENERO', 'FEBRERO', 'MARZO', 'ABRIL', 'MAYO', 'JUNIO', 'JULIO', 'AGOSTO', 'SEPTIEMBRE', 'OCTUBRE', 'NOVIEMBRE', 'DICIEMBRE'];
+  const deCasa = () => { try { return casa()?.datos() || {}; } catch { return {}; } };
+  function almanaque(h = new Date()) {
+    const y = h.getFullYear(), m = h.getMonth(), d0 = (new Date(y, m, 1).getDay() + 6) % 7, n = new Date(y, m + 1, 0).getDate(), f = (deCasa().fechas || []).filter(x => +x.m === m + 1).map(x => +x.d), X = i => 379.5 + i * 10;
+    return `<path d="M409 392l-14 14M409 392l14 14" stroke="#1c0e07" stroke-width="2"/><circle cx="409" cy="392" r="3" fill="#c89a5a"/><rect x="373" y="407" width="78" height="134" fill="#1c0e07" opacity=".6"/><rect x="370" y="404" width="78" height="134" fill="#f4ead2"/>
+      <rect x="370" y="404" width="78" height="46" fill="#e3b58c"/><circle cx="428" cy="418" r="7" fill="#f8e6cf"/><path d="M370 438q20-13 40-5t38-6v23H370Z" fill="#6f7d4a"/><path d="M384 440v-13l9-7 9 7v13Z" fill="#f4ead2"/><path d="M382 428l11-9 11 9Z" fill="#8a3a2a"/><rect x="390" y="432" width="6" height="8" fill="#6b3f22"/><path d="M430 442v-10" stroke="#4b2d1a" stroke-width="2.500"/><circle cx="430" cy="430" r="6" fill="#55663a"/>
+      <rect x="370" y="450" width="78" height="15" fill="#8a3a2a"/><text x="409" y="461.500" text-anchor="middle" font-family="Oswald,Arial Narrow,sans-serif" font-weight="700" font-size="8.4" fill="#f8efdc">${MES[m]} ${y}</text>
+      <g font-family="Oswald,Arial Narrow,sans-serif" font-size="8" text-anchor="middle"><g fill="#7a5a3c">${['L', 'M', 'M', 'J', 'V', 'S', 'D'].map((x, i) => `<text x="${X(i)}" y="474">${x}</text>`).join('')}</g>${Array.from({ length:n }, (_, i) => { const k = d0 + i, x = X(k % 7), yy = 485 + (k / 7 | 0) * 10, hoy = i + 1 === h.getDate();
+        return `${hoy ? `<circle cx="${x}" cy="${yy - 3}" r="5.400" fill="#b5432f"/>` : f.includes(i + 1) ? `<circle cx="${x}" cy="${yy - 3}" r="5" fill="none" stroke="#b5432f" stroke-width="1.200"/>` : ''}<text x="${x}" y="${yy}" fill="${hoy ? '#fff' : k % 7 === 6 ? '#b5432f' : '#3a2414'}" ${hoy ? 'font-weight="700"' : ''}>${i + 1}</text>`; }).join('')}</g>`; }
+  /* ---------- arbolito: del 8 de diciembre al 6 de enero ---------- */
+  const navidad = (h = new Date()) => { const k = (h.getMonth() + 1) * 100 + h.getDate(); return k >= 1208 || k <= 106; };
+  const LUZ = [[1475, 452], [1500, 470], [1454, 508], [1484, 522], [1510, 530], [1440, 574], [1466, 588], [1512, 582], [1550, 600], [1434, 642], [1450, 652], [1498, 646], [1556, 684], [1516, 660]], BOLA = [[1478, 488, 0], [1452, 540, 1], [1512, 552, 2], [1432, 604, 2], [1488, 614, 0], [1532, 628, 1], [1418, 668, 0], [1470, 676, 1], [1520, 678, 2], [1540, 645, 0]];
+  const arbol = () => `<g class="arbol"><ellipse cx="1486" cy="748" rx="112" ry="13" fill="#000" opacity=".45"/><rect x="1474" y="690" width="24" height="34" fill="#4a2a16"/><path d="M1450 716h72l-9 34h-54Z" fill="#8a3a2a"/><path d="M1447 712h78v9h-78Z" fill="#a34a36"/>
+      <g fill="#23452c"><path d="M1486 560 1590 694q-52 16-104 10-52 6-104-10Z"/></g><g fill="#2b5435"><path d="M1486 486 1566 606q-40 14-80 8-40 6-80-8Z"/></g><g fill="#34633f"><path d="M1486 408 1542 520q-28 11-56 6-28 5-56-6Z"/></g>
+      <g fill="none" stroke="#efe2c4" stroke-width="2.500" opacity=".55"><path d="M1446 500q44 22 82-2M1420 588q70 30 126-6M1400 676q90 32 166-8"/></g>${BOLA.map(([x, y, c]) => `<circle cx="${x}" cy="${y}" r="8" fill="${['#b5342c', '#efe6d6', '#c8743f'][c]}"/><circle cx="${x - 2.5}" cy="${y - 2.5}" r="2.300" fill="#fff" opacity=".6"/>`).join('')}
+      <path d="M1486 384l6.500 14.500 15.500 1.800-11.500 10.600 3 15.400-13.500-7.700-13.500 7.700 3-15.400-11.500-10.600 15.500-1.800Z" fill="#f6ead2"/><g class="luces">${LUZ.map(([x, y], i) => `<circle class="l${i % 3}" cx="${x}" cy="${y}" r="3.600" fill="${['#ffe3c0', '#ff8a6a', '#b8f0b0'][i % 3]}"/>`).join('')}</g>
+      <g><rect x="1398" y="722" width="46" height="30" fill="#b5342c"/><path d="M1418 722h7v30h-7Z" fill="#f6ead2"/><rect x="1532" y="716" width="38" height="36" fill="#5f7a45"/><path d="M1548 716h6v36h-6ZM1532 731h38v6h-38Z" fill="#f6ead2"/></g></g>`;
   const DIB = {
+    calendario:() => almanaque(),
+    // banderín de Vélez: blanco con la V azul, solo los días de partido
+    velez:() => `<path d="M374 108h78" stroke="#c89a5a" stroke-width="5" stroke-linecap="round"/><path d="M382 111h64l-32 92Z" fill="#000" opacity=".45"/><path d="M380 109h66l-33 92Z" fill="#fbfaf6"/><path d="M386 113h13l14 45 14-45h13l-27 76Z" fill="#1238b5"/><path d="M413 201v9M409 210h8" stroke="#fbfaf6" stroke-width="2.500"/>`,
     inicio:'',   // ya están dibujados en el cuarto: la ventana
     midia:f => `<path d="M212 424l-46 26M212 424l46 26" stroke="#1c0e07" stroke-width="3"/><circle cx="212" cy="424" r="4" fill="#c89a5a"/><rect x="130" y="446" width="164" height="156" rx="3" fill="#2a150a"/><rect x="126" y="442" width="164" height="156" rx="3" fill="#8a5530"/><rect x="134" y="450" width="148" height="140" fill="#5f361d"/><rect x="142" y="458" width="132" height="124" fill="#efe2c4"/>
       ${f ? `<image href="${f}" x="146" y="462" width="124" height="116" preserveAspectRatio="xMidYMid slice"/>` : `<svg x="146" y="462" width="124" height="116" viewBox="0 0 124 116"><rect width="124" height="116" fill="#e9b98c"/><circle cx="90" cy="34" r="15" fill="#f8e2c8"/><path d="M0 70q30-14 62-6t62-4v56H0Z" fill="#7c8a54"/><path d="M0 86q40-12 124-2v32H0Z" fill="#5f6e40"/>
@@ -23,7 +45,11 @@ const Objetos = (() => {
   let capas = null;
   const leerFoto = () => { try { const f = localStorage.getItem('tvn_cuadro'); return /^data:image\/jpeg;base64,[\w+/=]+$/.test(f || '') ? f : null; } catch { return null; } };
   const capa = k => capas[+DELANTE.includes(k)];
-  function pintar() { const foto = leerFoto(); capas.forEach(c => { c.firstElementChild.innerHTML = COSAS.filter(([k]) => DIB[k] && capa(k) === c).map(([k]) => `<g>${DIB[k](foto)}</g>`).join(''); }); }
+  function pintar() { const foto = leerFoto(); const hay = k => k !== 'velez' || !!deCasa().velez; clave = llave();
+    capas.forEach((c, i) => { c.firstElementChild.innerHTML = (!i && navidad() ? arbol() : '') + COSAS.filter(([k]) => DIB[k] && hay(k) && capa(k) === c).map(([k]) => `<g>${DIB[k](foto)}</g>`).join(''); });
+    const b = capas[0].querySelector('button[data-c=velez]'); if (b) { const v = deCasa().velez; b.hidden = !v; b.title = v || ''; } }
+  // cambia solo: a la medianoche, si hoy juega Vélez o si tocaste tus fechas
+  let clave = ''; const llave = () => { const d = deCasa(); return [new Date().toDateString(), d.velez || '', JSON.stringify(d.fechas || [])].join('|'); };
   function armar(pieza) {
     if (!tema) return; document.body.classList.add('tema');
     const barra = document.createElement('div'); barra.id = 'tbarra';
@@ -34,7 +60,7 @@ const Objetos = (() => {
     capas = [0, 1].map(i => { const c = document.createElement('div'); c.className = 'objetos' + (i ? ' delante' : ''); c.innerHTML = '<svg viewBox="0 0 1600 900" preserveAspectRatio="none" aria-hidden="true"></svg>'; pieza.append(c); return c; }); pintar();
     COSAS.forEach(([k, nom, que, x, y, w, h]) => { const b = document.createElement('button'), s = document.createElement('span'); b.type = 'button'; b.dataset.c = k; b.setAttribute('aria-label', `${que}: abrir ${nom}`); s.textContent = nom; b.append(s);
       b.style.cssText = `left:${x / 16}%;top:${y / 9}%;width:${w / 16}%;height:${h / 9}%`; b.onclick = sale(() => casa()?.ir(k)); capa(k).append(b); });
-    addEventListener('storage', e => e.key === 'tvn_cuadro' && pintar());
+    pintar(); addEventListener('storage', e => e.key === 'tvn_cuadro' && pintar()); setInterval(() => { if (!document.hidden && llave() !== clave) pintar(); }, 15e3);
   }
   return { armar, pintar:() => capas && pintar(), tema, liviano };
 })();

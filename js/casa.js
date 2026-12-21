@@ -45,12 +45,18 @@ const Casa = (() => {
       c.getContext('2d').drawImage(m, (W - m.width * k) / 2, (H - m.height * k) / 2, m.width * k, m.height * k); localStorage.setItem(FOTO, c.toDataURL('image/jpeg', .85)); repintar(); dlg.close(); toast('<b>🖼️ Listo, ya está en el cuadro</b>', { ms:2500 });
     } catch { toast('<b>No pude usar esa foto</b><small>Probá con otra, en JPG o PNG.</small>', { cls:'info', ms:4000 }); }
   }
+  // lo que el living necesita saber: si hoy juega Vélez (banderín) y tus fechas (almanaque)
+  function datos() {
+    let m = null, velez = ''; try { m = Partido.match(); } catch {}
+    if (m && new Date(m.date).toDateString() === new Date().toDateString()) velez = `Hoy juega Vélez: ${m.h.team.displayName} y ${m.a.team.displayName}, ${fmtH(m.date)}`;
+    return { velez, fechas:(db.fechas || []).map(f => ({ d:+f.d, m:+f.m })) };
+  }
   function pintar() { if (!btn) return; btn.hidden = !puesta() || !!f; if (!puesta() && f) cerrar(); }
   function init() {
     document.querySelector('header .top').insertAdjacentHTML('afterbegin', '<button id="btnLiving" hidden title="Volver al living">🛋️ Living</button>'); btn = $('btnLiving'); btn.onclick = abrir;
     const logo = $('hLogo'); if (logo) { logo.setAttribute('role', 'button'); logo.tabIndex = 0; logo.title = 'Elegir el tema'; logo.setAttribute('aria-label', 'Elegir el tema de FUNVS'); logo.onclick = temas; logo.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); temas(); } }; }
     if (puesta() && /^#?(inicio)?$/.test(location.hash)) setTimeout(abrir, 0);   // al entrar a FUNVS: directo frente a la tele
   }
-  return { init, pintar, abrir, cerrar, ir, menu, temas, puesta, get on() { return !!f; } };
+  return { init, datos, pintar, abrir, cerrar, ir, menu, temas, puesta, get on() { return !!f; } };
 })();
 window.Casa = Casa;   // el living la llama desde su marco
