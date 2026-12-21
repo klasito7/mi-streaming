@@ -15,6 +15,13 @@ const canalTV = (n, id, nom, b, o) => { const c = { id:'t' + id, n, nom, b, tv:t
   if (conClave()) { try { l = await listaTV(o.todo || o.pl, o.min, o.dias); if (o.filtro) l = l.filter(x => o.filtro(norm(x.t))); if (o.orden) l = o.orden(l); } catch {} }
   if (!l.length) { const ls = o.sueltas?.() || [o.pl]; for (const pl of ls) l.push(...(await listaSuelta(pl)).map(i => ({ id:i, t:'', d:0 }))); }
   const v = new Set(); l = l.filter(x => !v.has(x.id) && v.add(x.id)); c.l = (o.mezcla ? mezclar(l, id) : l).map(x => ({ ...x, dd:o.du, ...(o.a ? { a:o.a } : {}) })); } }; return c; };
+/* El Quinto Escalón por año: el año es el de la fecha de subida a YouTube, del más viejo al más nuevo. Los años salen de la lista ya leída (con tu clave). */
+const esBatalla = n => !QUINTO.no.test(n) && QUINTO.si.test(n), anioDe = x => +String(x.y).slice(0, 4), ANIOS_Q = [2010, 2011, 2012, 2013, 2014, 2015, 2016, 2017];
+let quintoL = null;
+const ordenQ = l => l.filter(x => x.y && esBatalla(norm(x.t))).reverse().sort((a, b) => a.y < b.y ? -1 : a.y > b.y ? 1 : 0);
+const quintoYa = () => { if (quintoL) return quintoL; const g = leer('pl_' + QUINTO.todo, null); return g?.l?.length ? quintoL = ordenQ(g.l.map(([id, t, d, y]) => ({ id, t, d, y }))) : []; };   // lo que ya está leído, sin pedir nada
+async function listaQuinto() { if (!quintoL?.length) quintoL = ordenQ(await listaTV(QUINTO.todo, 60)); return quintoL; }
+const aniosQuinto = () => ANIOS_Q.filter(a => quintoYa().some(x => anioDe(x) === a));
 const delDia = (l, k) => { const d = Math.floor(Date.now() / 864e5); return Array.from({ length:Math.min(k, l.length) }, (_, i) => l[(d * k + i) % l.length]); };
 
 /* ---------- fechas: las de los títulos de ShowMatch y "un día como hoy" ---------- */
@@ -47,7 +54,9 @@ const PROGRAMAS_TV = [
   canalTV(48, 'acordes', 'Tres Acordes', SERIE, { pl:'PLFJAMQHLtl4px6hdgBB6fevt8pGhyuxzI', du:2400 }),
   canalTV(49, 'okupas', 'Okupas', SERIE, { pl:'PLDZl-a2g_Rcgh48Xvxf0ySZg6StaMBKq0', du:2700, a:2000 }),
   canalTV(50, 'policias', 'Policías en acción', SERIE, { pl:'UU_Hg7gd3LcYqrJm6tsvHzew', du:900, dias:7, mezcla:true }),
-  canalTV(51, 'quinto', 'El Quinto Escalón', SERIE, { todo:QUINTO.todo, min:60, du:420, mezcla:true, filtro:n => !QUINTO.no.test(n) && QUINTO.si.test(n), sueltas:() => delDia(QUINTO.fechas, 6) }),
+  Object.assign(canalTV(51, 'quinto', 'El Quinto Escalón, todos los años', SERIE, { todo:QUINTO.todo, min:60, du:420, mezcla:true, filtro:esBatalla, sueltas:() => delDia(QUINTO.fechas, 6) }), { quinto:true }),
+  ...ANIOS_Q.map((a, i) => ({ id:'tquinto' + a, n:52 + i, nom:'El Quinto Escalón ' + a, b:'El Quinto Escalón, por año de subida', tv:true, quinto:true, anioQ:a, l:[], items() { return this.l; }, oculto:() => !aniosQuinto().includes(a),
+    async cargar() { if (!this.l.length) this.l = (await listaQuinto()).filter(x => anioDe(x) === a).map(x => ({ ...x, a, dd:420 })); } })),
   ...Object.entries(SHOWMATCH).map(([a, pl], i) => canalTV(60 + i, 'sm' + a, 'ShowMatch ' + a, 'ShowMatch, año por año', { pl, du:5700, a:+a, min:1500, dias:120, orden:l => l.map(x => { const f = fechaTitulo(x.t, a); return { x, k:f ? f[0] * 100 + f[1] : 9999 }; }).sort((p, q) => p.k - q.k).map(o => o.x) })),   // por fecha, como salieron
   unDia(90, 'ofertas', 'Escucho Ofertas', () => deBlender('Escucho Ofertas')), unDia(91, 'haa', 'Hay Algo Ahí', () => deBlender('Hay Algo Ahí')), unDia(92, 'dominbord', 'Dominbord', deDominbord), unDia(93, 'showmatch', 'ShowMatch', deShowmatch) ];
 { const i = ANTES.findIndex(c => c.b === 'Más canales'); ANTES.splice(i < 0 ? ANTES.length : i, 0, ...PROGRAMAS_TV); }

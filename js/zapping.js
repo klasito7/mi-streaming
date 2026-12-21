@@ -36,12 +36,21 @@ const Zap = (() => {
     Player.play(o[i]);
     toast(`<b>${esc(o[i].name)}</b><small>${esc(o[i].cat || '')}</small>`, { cls:'info zapt', ms:1800 });
   }
+  // cambiaste con ▲▼ o desde otro lado y el canal no está a la vista: corro la lista (solo la lista, no la página) hasta él
+  let visto = '';
+  function aLaVista(l) {
+    const v = l.getBoundingClientRect(), n = [...l.querySelectorAll('.zi.now')].map(e => [e, e.getBoundingClientRect()]).filter(([, b]) => b.width);
+    if (!v.height || !n.length || n.some(([, b]) => b.top >= v.top - 2 && b.bottom <= v.bottom + 2 && b.left >= v.left - 2 && b.right <= v.right + 2)) return;
+    const b = n[0][1]; l.scrollTop += b.top - v.top - (v.height - b.height) / 2; l.scrollLeft += b.left - v.left - (v.width - b.width) / 2;
+  }
   function render() {
     const z = $('zap'); if (!z) return;
     $('player').classList.toggle('zapon', open);
     $('zapToggle').classList.toggle('on', open);
     if (!open) return;
     const now = new Set(playing());
+    // la lista se dibuja de nuevo en cada cambio: me guardo por dónde ibas (y el foco del teclado) para dejarla igual
+    const l0 = z.querySelector('.zlist'), top = l0?.scrollTop || 0, left = l0?.scrollLeft || 0, fEl = l0?.contains(document.activeElement) ? document.activeElement : null, fSel = fEl && ['z', 'sr', 'g'].filter(k => fEl.dataset[k]).map(k => `[data-${k}="${CSS.escape(fEl.dataset[k])}"]`)[0], fN = fSel ? [...l0.querySelectorAll(fSel)].indexOf(fEl) : -1;
     z.innerHTML = `
       <div class="zhead"><input id="zapQ" placeholder="Buscar canal…" value="${esc(q)}"><button id="zapUp" title="Canal anterior">▲</button><button id="zapDn" title="Canal siguiente">▼</button></div>
       <button class="zgri" id="zapGri" title="Pasar a la otra grilla de canales">⇄ Grilla ${Cable.on() ? 'Cablevisión' : 'DirecTV'}</button>
@@ -55,8 +64,11 @@ const Zap = (() => {
         ${Object.values(T247).filter(T => T.chans.length && !q).map(T => `<div class="zgrp ${closed.has(T.key + '247') ? 'closed' : ''}"><button class="zgh" data-g="${T.key}247">${esc(T.label())} 24/7 <span>${T.chans.length}</span></button>
           ${T.chans.map(ch => { const n = T.now(ch.id); return `<button class="zi ${now.has(T.uidp + ch.id) ? 'now' : ''}" data-sr="${ch.id}" data-srk="${T.key}"><span class="za" style="${n ? `background-image:url('https://i.ytimg.com/vi/${n.v}/default.jpg')` : 'background:#444'}"></span>
             <span class="zn">${esc(ch.name)}${n ? `<em>${esc(n.t)}</em>` : ''}<small>● al aire 24/7</small></span></button>`; }).join('')}</div>`).join('')}</div>`;
+    const lst = z.querySelector('.zlist'); lst.scrollTop = top; lst.scrollLeft = left;
+    if (fSel) lst.querySelectorAll(fSel)[Math.max(0, fN)]?.focus({ preventScroll:true });
+    const key = [...now].join(); if (key !== visto) { visto = key; aLaVista(lst); }
     const inp = $('zapQ');
-    inp.oninput = () => { q = inp.value; const pos = inp.selectionStart; render(); $('zapQ').focus(); $('zapQ').setSelectionRange(pos, pos); };
+    inp.oninput = () => { q = inp.value; lst.scrollTop = lst.scrollLeft = 0; const pos = inp.selectionStart; render(); $('zapQ').focus(); $('zapQ').setSelectionRange(pos, pos); };
     $('zapGri').onclick = () => { Canales.pasarGrilla(); $('zapGri')?.focus(); };
     $('zapUp').onclick = () => step(-1); $('zapDn').onclick = () => step(1);
     z.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { const g = b.dataset.g; closed.has(g) ? closed.delete(g) : closed.add(g); S.set('zapClosed', [...closed]); render(); });

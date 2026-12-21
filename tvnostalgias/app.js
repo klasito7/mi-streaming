@@ -42,6 +42,7 @@ async function sintonizar(c, item) {
   if (c.cargar) { if (prendida) { tapa(60e3); listo = null; try { yt?.stopVideo?.(); } catch {} osd(rotulo() + (c.prog ? '\nBUSCANDO' : '\nBUSCANDO SEÑAL'), 60e3); } pintar();
     try { await c.cargar(); } catch (e) { if (yo !== turno) return; osd(c.prog || c.dia ? e.message : 'SIN SEÑAL', 12e3); return pintar(); } if (yo !== turno) return; }
   const l = cola(c); if (!l.length) { osd('SIN SEÑAL', 6000); return pintar(); }
+  if (item && c.tv) c.libre = true;   // la elegiste vos: arranca desde el principio y sigue en orden
   if (esTele(c)) { const g = alAireF(c); if (anda(g.x)) return ver(g.x, g.t < 5 ? 0 : g.t, true); act = g.x; tapa(20e3); osd(rotulo(), 4000); return sigueTele(); }
   let i = c.azar ? Math.floor(Math.random() * l.length) : 0, t = 0; const e = est[c.id], k = e ? l.findIndex(x => x.id === e.id) : -1;
   if (item) i = Math.max(0, l.findIndex(x => x.id === item.id));
@@ -221,8 +222,25 @@ function pintarGuia() { let b0 = ''; const r = []; if (modo === 'antes') { const
 $('gx').onclick = () => guia(false);
 const verAj = () => { const p = $('ajustes'); p.classList.toggle('on'); guia.cerrada = $('guia').hidden = true; }; $('ax').onclick = verAj;
 
+/* ---------- El Quinto Escalón: elegir el año de subida y la batalla ---------- */
+let baClave = ''; const BA_MAX = 400;
+const irQuinto = (a, item) => { const c = ANTES.find(x => x.id === 'tquinto' + (a || '')); if (!c) return; sintonizar(c, item); if (!prendida) prender(); };
+function batallas() {
+  const si = modo === 'antes' && !!can?.quinto; $('batallas').hidden = !si; if (!si) return;
+  const l = quintoYa(), a = can.anioQ || 0, q = norm($('babuscar').value).trim(), k = [l.length, a, q].join('|');
+  $('babuscar').hidden = !l.length;
+  if (k !== baClave) { baClave = k; const foco = document.activeElement?.dataset?.f, de = x => !a || anioDe(x) === a, v = l.filter(x => de(x) && q.split(' ').every(w => norm(x.t).includes(w)));
+    $('baanios').replaceChildren(...(l.length ? [0, ...aniosQuinto()] : []).map(y => { const b = boton(y ? String(y) : 'Todos', y === a, () => irQuinto(y)); b.dataset.f = 'q' + y; return b; }));
+    $('banota').textContent = !l.length ? (conClave() ? 'Buscando la lista de batallas…' : 'Para elegir por año hace falta la clave de YouTube de FUNVS en este aparato.') : !v.length ? `No hay batallas con "${$('babuscar').value.trim()}"${a ? ' en ' + a + '. Probá con Todos' : ''}.` : `${v.length} ${v.length === 1 ? 'batalla' : 'batallas'}${a ? ' de ' + a : ''}${v.length > BA_MAX ? `. Se ven las primeras ${BA_MAX}: elegí un año o buscá` : ''}`;
+    $('balista').replaceChildren(...v.slice(0, BA_MAX).map(x => { const b = boton('', false, () => { irQuinto(anioDe(x), x); scrollTo({ top:0, behavior:'smooth' }); }), t = document.createElement('strong'), s = document.createElement('small'); t.textContent = x.t; s.textContent = `Subida el ${dma(x.y)}${x.d ? `, ${Math.max(1, Math.round(x.d / 60))} min` : ''}`; b.append(t, s); b.dataset.id = x.id; return b; }));
+    if (foco?.[0] === 'q') document.querySelector(`#baanios [data-f="${foco}"]`)?.focus({ preventScroll:true }); }
+  for (const b of $('balista').children) b.setAttribute('aria-pressed', b.dataset.id === act?.id);
+}
+$('babuscar').oninput = batallas;
+
 function boton(txt, on, f, cls) { const b = document.createElement('button'); b.type = 'button'; b.textContent = txt; b.setAttribute('aria-pressed', on); b.onclick = f; if (cls) b.className = cls; return b; }
 function pintar() {
+  batallas();
   const AN = aniosDe(modo), anio = can?.anio ?? (AN.includes(act?.a) ? act.a : AN[0]), paso1 = AN.length > 1 ? 270 / (AN.length - 1) : 0;
   $('cuenta').textContent = modo === 'antes' ? `${todas().length} cintas, de ${DESDE} a ${HASTA}` : modo === 'futbol' ? (partidos ? `${partidos.length} partidos enteros` : 'Partidos enteros') : `${canalesDe(modo).length} ${canalesDe(modo).length === 1 ? 'canal' : 'canales'}`;
   $('azar').hidden = !prendida || !act || modo === 'futbol'; $('otro').hidden = !prendida || !act; $('otro').textContent = modo === 'futbol' ? 'Qué viene después' : 'Siguiente video'; $('anio').textContent = can?.n ? 'C ' + can.n : anio ?? '';
