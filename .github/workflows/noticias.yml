@@ -61,6 +61,10 @@ jobs:
           GIST_ID: ${{ secrets.GIST_ID || vars.GIST_ID }}
           YT_KEY: ${{ secrets.YT_KEY }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Novedades de los casos de True Crime (Google Noticias, cada 6 horas)
+        continue-on-error: true
+        timeout-minutes: 4
+        run: node scripts/fetch-casos.mjs /tmp/datos
       - name: MG News (Monte Grande y Esteban Echeverría)
         continue-on-error: true
         timeout-minutes: 4

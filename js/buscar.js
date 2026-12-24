@@ -21,6 +21,8 @@ const Buscar = (() => {
     // secciones
     grp('Secciones', ['ver', 'deportes', 'escuchar', 'midia', 'jugar', 'inicio', 'canales', 'radios', 'calendario', 'fulbito', 'prode', 'motor', 'boxeo', 'series', 'peliculas', 'truecrime', 'nostalgia', 'musica', 'rap', '420', 'momentos', 'programones', 'novedades', 'noticias', 'velez', 'juegos', 'wrapped']
       .filter(id => has(Nav.label(id), q)).map(id => item('➡️', Nav.label(id), '', () => Nav.go(id))));
+    // casos de True Crime
+    grp('Casos (True Crime)', CASOS.filter(c => has([c.n, c.l, ...c.k].join(' '), q)).map(c => item('🗂️', c.n, c.l + ' · ' + c.h[0][0].slice(0, 4), () => Casos.abrir(c.id))));
     // canales
     grp('Canales', db.chans.filter(c => has(c.name + ' ' + (c.ref.handle || '') + ' ' + (Canales.status[c.uid]?.title || ''), q)).map(c => { const s = Canales.status[c.uid] || {};
       return item(s.st === 'live' ? '🔴' : '📺', `${Canales.numTxt(c)} ${c.name}`, s.st === 'live' ? 'en vivo · ' + (s.title || '') : s.title || c.platform, () => Player.play(c)); }));

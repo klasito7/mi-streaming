@@ -205,7 +205,7 @@ function make247(C) {
   /* ---------- Pantalla ---------- */
   const fmt = s => { s = Math.max(0, Math.round(s)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return h ? `${h} h ${m} min` : `${m} min`; };
   function render() {
-    const v = $('v-' + SEC), s = SR();
+    const v = $(C.host || 'v-' + SEC), s = SR();
     s.chans.forEach(ch => { if (db.key && (!cache[ch.id] || releer(ch)) && !busy[ch.id] && !(ch.errAt && Date.now() - ch.errAt < 30 * 60e3)) fetchVids(ch).then(() => { saveLocal(); if (Nav.current === SEC) render(); }); });   // se lee una sola vez: son series que ya no suben capítulos
     const list = s.chans.filter(ch => grp === 'all' || ch.group === grp);
     v.innerHTML = `
@@ -353,7 +353,7 @@ function make247(C) {
 const Series = make247({ key:'series', p:'', title:'Series', icon:'📼', uidp:'s247_', sub:'Canales 24/7: capítulos al azar sin parar, como un canal en vivo.', ej:'(por ejemplo, el de Policías en Acción)' });
 const Peliculas = make247({ key:'peliculas', p:'pe', title:'Películas', icon:'🎬', uidp:'p247_', sub:'Películas 24/7: películas al azar sin parar, como un canal de cine.', ej:'con películas completas' });
 // 🔎 True Crime: siguen subiendo casos, así que cada 3 días se fija si hay nuevos
-const TrueCrime = make247({ key:'truecrime', p:'tc', title:'True Crime', icon:'🔎', uidp:'tc247_', dias:3, sub:'Casos policiales reales, sin parar. Cada 3 días se fija si subieron nuevos.', ej:'de casos reales', base:[
+const TrueCrime = make247({ key:'truecrime', host:'tcVer', p:'tc', title:'True Crime', icon:'🔎', uidp:'tc247_', dias:3, sub:'Casos policiales reales, sin parar. Cada 3 días se fija si subieron nuevos.', ej:'de casos reales', base:[
   { id:'tc_barbano', name:'Barbano en hechos reales', group:'True Crime', kind:'playlist', ref:'PLoj6SpXtMWSCusJRobUFR1_hNzks9Dh8X' },
   { id:'tc_perito', name:'El Perito, los datos clave', group:'True Crime', kind:'playlist', ref:'PLPXxTLJu-5ZQ' },
   { id:'tc_dinosaur', name:'Dinosaur Vlogs', group:'True Crime', kind:'channel', handle:'@DinosaurVlogs' } ] });
