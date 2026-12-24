@@ -182,7 +182,7 @@ const Pocket = (() => {
     drag = { k, x:e.clientX, y:e.clientY, v:a ? a.volume : 1, acc:0 }; try { k.setPointerCapture(e.pointerId); } catch {}
   });
   document.addEventListener('pointermove', e => {
-    if (!drag) return; const d = (e.clientX - drag.x) - (e.clientY - drag.y);
+    if (!drag) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y, d = fs?.classList.contains('rot') ? dy + dx : dx - dy;   // acostada por CSS: los ejes van girados
     if (drag.k.classList.contains('vol')) { setVol(drag.v + d / 160); }
     else { const n = Math.trunc(d / 40); if (n !== drag.acc) { step(n > drag.acc ? 1 : -1); drag.acc = n; } }
   });
@@ -199,6 +199,7 @@ const Pocket = (() => {
   }
   // 📐 el reproductor ocupa todo el lugar disponible (como Handyvs): agranda o achica la radio para que entre entera
   function fit() {
+    if (fs) return fitFull();
     const st = document.querySelector('.pk-stage'); if (!st || !st.offsetParent) return;
     const p = st.querySelector('.pocket'); if (!p) return;
     p.style.zoom = 1;
@@ -215,8 +216,38 @@ const Pocket = (() => {
   addEventListener('resize', () => { clearTimeout(fit._t); fit._t = setTimeout(fit, 150); });
   // se vuelve a medir cuando el reproductor aparece o cambia de tamaño (pestañas, menús, barras que entran y salen)
   if (window.ResizeObserver) { const ro = new ResizeObserver(() => { clearTimeout(fit._t); fit._t = setTimeout(fit, 120); }); new MutationObserver(() => { const st = document.querySelector('.pk-stage'); if (st && !st._ro) { st._ro = 1; ro.observe(st); ro.observe(document.body); } }).observe(document.body, { childList:true, subtree:true }); }
+  /* ---------- ⛶ Solo la radio: pantalla completa, acostada, sin barras de nada ---------- */
+  let fs = null, fsNat = false, fsLock = null, fsT = null;
+  const despierta = async () => { try { fsLock = await navigator.wakeLock?.request('screen'); } catch {} };
+  function fitFull() {
+    const p = fs.querySelector('.pocket'); if (!p) return;
+    // si el celu quedó parado (rotación trabada o la app no deja girar), la giro yo
+    const rot = innerHeight > innerWidth && matchMedia('(pointer:coarse)').matches; fs.classList.toggle('rot', rot);
+    const W = rot ? innerHeight : innerWidth, H = rot ? innerWidth : innerHeight;
+    p.style.zoom = 1; const mt = parseFloat(getComputedStyle(p).marginTop) || 0;
+    p.style.zoom = Math.max(.4, Math.min((W - 24) / p.offsetWidth, (H - 16) / (p.offsetHeight + mt), 4)).toFixed(3);
+  }
+  function mostrarX() { if (!fs) return; fs.classList.add('ver'); clearTimeout(fsT); fsT = setTimeout(() => fs?.classList.remove('ver'), 3000); }
+  function full() {
+    if (fs) return;
+    fs = document.createElement('div'); fs.id = 'radioFS'; fs.setAttribute('role', 'dialog'); fs.setAttribute('aria-label', 'Radio a pantalla completa');
+    fs.innerHTML = `<div class="rfs-g">${html(true)}</div><button class="rfs-x" aria-label="Salir de pantalla completa">✕</button>`;
+    document.body.appendChild(fs); fs.querySelector('.rfs-x').onclick = cerrarFull; fs.addEventListener('pointerdown', mostrarX);
+    fit(); mostrarX(); despierta(); fs.querySelector('[data-pk=pow]')?.focus({ preventScroll:true });
+    const mio = fs; if (Device.mode !== 'tv') fs.requestFullscreen?.({ navigationUI:'hide' }).then(async () => {
+      if (fs !== mio) return document.exitFullscreen().catch(() => {}); fsNat = true;
+      try { await screen.orientation.lock('landscape'); } catch {} if (fs) fit(); }).catch(() => {});
+  }
+  function cerrarFull() {
+    if (!fs) return; const f = fs; fs = null; clearTimeout(fsT); try { screen.orientation.unlock(); } catch {}
+    if (fsNat && document.fullscreenElement) document.exitFullscreen().catch(() => {}); fsNat = false;
+    f.remove(); try { fsLock?.release(); } catch {} fsLock = null; setTimeout(fit, 150);
+  }
+  document.addEventListener('fullscreenchange', () => { if (fs && fsNat && !document.fullscreenElement) cerrarFull(); });   // Atrás o Esc
+  document.addEventListener('visibilitychange', () => { if (fs && !document.hidden) despierta(); });
+  addEventListener('keydown', e => { if (fs && e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); cerrarFull(); } }, true);
   // actualiza solo el contador de la suspensión (cada segundo, sin redibujar la radio)
   function zz() { const t = zzTxt(); document.querySelectorAll('.pocket .pk-zz').forEach(e => { if (e.textContent !== t) e.textContent = t; });
     document.querySelectorAll('.pocket [data-pk=zz]').forEach(b => b.classList.toggle('pk-zon', !!t)); }
-  return { html, sync, fit, zz };
+  return { html, sync, fit, zz, full, cerrarFull, get enFull() { return !!fs; } };
 })();

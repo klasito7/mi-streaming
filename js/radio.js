@@ -124,7 +124,7 @@ const Radio = (() => {
     sumarArgentinas();
     if (!v.dataset.built) {
       v.dataset.built = 1;
-      v.innerHTML = `<div class="seg rtabs" id="rTabs" role="tablist"><button data-rt="rep" role="tab">📻 Reproductor</button><button data-rt="fav" role="tab">⭐ Mis radios y buscar</button></div>
+      v.innerHTML = `<div class="seg rtabs" id="rTabs" role="tablist"><button data-rt="rep" role="tab">📻 Reproductor</button><button data-rt="fav" role="tab">⭐ Mis radios y buscar</button><button id="rFull" title="Solo la radio, a pantalla completa" aria-label="Radio a pantalla completa">⛶</button></div>
         <div id="rRep"><div id="rPocket" class="pk-stage"></div></div>
         <div id="rFav">
         <div class="secrow"><h2 class="sec">Mis radios</h2><div class="seg" id="rView"><button data-rv="lista">📻 Radios</button><button data-rv="grilla">🗓 Grilla</button><button id="rMap" title="Tus radios en un globo terráqueo">🌍 Mapa</button><button id="rLink" title="Agregar una radio pegando su link">＋ Con link</button></div></div><div id="rAdd" hidden></div><div class="seg" id="rBanda" style="margin:8px 0;flex-wrap:wrap"></div><div id="rMine"></div>
@@ -137,7 +137,7 @@ const Radio = (() => {
         </form>
         <div id="rRes"></div>
         <p class="mut" style="font-size:12px;margin-top:10px">Las radios salen de radio-browser.info, una lista comunitaria y gratuita. Si alguna no suena, probá con otra versión de la misma radio.</p></div>`;
-      $('rTabs').onclick = e => { const b = e.target.closest('[data-rt]'); if (b) { S.set('radTab', b.dataset.rt); render(); } };
+      $('rTabs').onclick = e => { if (e.target.closest('#rFull')) return Pocket.full(); const b = e.target.closest('[data-rt]'); if (b) { S.set('radTab', b.dataset.rt); render(); } };
       $('rForm').onsubmit = e => { e.preventDefault(); search($('rQ').value.trim()); };
       $('rTop').onclick = () => search('');
       $('rMap').onclick = e => { e.stopPropagation(); need('mapa').then(() => RadioMapa.open()); };

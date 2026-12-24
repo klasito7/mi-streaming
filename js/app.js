@@ -76,6 +76,7 @@ const FUNVSApp = (() => {
   /** Botón Atrás del celu / control: cierra lo que esté abierto, de a una cosa por vez. */
   function back() {
     if (Negro.on) { Negro.cerrar(); return true; }   // 🌑 pantalla negra
+    if (Pocket.enFull) { Pocket.cerrarFull(); return true; }   // 📻 radio a pantalla completa
     if (Vieja.on) { Vieja.cerrar(); return true; }   // 📺 televisor viejo
     if (Coloso.on) { Coloso.cerrar(true); return true; }   // 🗿 menú Inicio
     if (Onda.on && !document.querySelector('dialog[open]')) { Onda.cerrar(); return true; }   // 🌊 menú en cruz

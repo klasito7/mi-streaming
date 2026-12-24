@@ -1,6 +1,7 @@
 /* 🗞️ Todo lo que se fue sumando a FUNVS. Lo usan la sección Novedades (js/novedades.js) y el diario de tVnostalgiaS.
    Al publicar algo nuevo se agrega una línea ARRIBA de todo: [fecha, tema, título, qué es, sección a la que lleva (o '')] */
 const NOVEDADES = [
+  ['2026-12-24', 'Música y radio', '⛶ Radio a pantalla completa', 'En Radios, el botón ⛶ deja solo la radio, acostada y sin barras. Se sale con Atrás o tocando la pantalla y la ✕.', 'radios'],
   ['2026-12-24', 'Música y radio', '📻 Radios argentinas AM y FM', 'Más de 80 radios sumadas a Mis radios, con filtros AM, FM y Online y un botón para probar cuáles andan. Si un link se cae, FUNVS busca otro.', 'radios'],
   ['2026-12-21', 'Diseño', '☀️ Edición Verano 2026', 'Grafismo de verano: turquesa, arena y naranja atardecer, olas en las barras y separador con el sol bajando al mar. Hasta el 20/3; desde el 7/1 sale solo si tenés el Clásico.', ''],
   ['2026-12-21', 'Tele', 'tVnostalgiaS con ritmo de tele', 'Al poner un canal, el programa ya está empezado. El Quinto Escalón y Tres Acordes van siempre desde el principio.', 'nostalgia'],

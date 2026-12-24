@@ -3354,3 +3354,24 @@ body.gs-verano26 .zosd { color:#fff; text-shadow:3px 3px 0 var(--vr-n), 0 0 10px
 .tvapp body.gs-verano26 .hud-ticker::before, .tvapp body.gs-verano26 #barpop::before, body.tvapp.gs-verano26 .hud-ticker::before, body.tvapp.gs-verano26 #barpop::before { animation:none; }
 .tvapp .sep-verano .vr-ola { animation:none; } .tvapp .sep-verano .vr-sol { animation:none; box-shadow:none; }
 .sep-verano .sep-logo, .sep-verano .sep-line, .sep-verano .sep-sub, .sep-verano .vr-ed { position:relative; z-index:3; }
+
+/* ===== ⛶ Solo la radio: pantalla completa y acostada ===== */
+.rtabs #rFull{flex:0 0 48px;font-size:18px}
+#radioFS{position:fixed;inset:0;z-index:2147483000;background:#000;overflow:hidden;touch-action:none}
+#radioFS .rfs-g{position:absolute;inset:0;display:grid;place-items:center}
+#radioFS.rot .rfs-g{inset:auto;left:50%;top:50%;width:100vh;height:100vw;width:100dvh;height:100dvw;transform:translate(-50%,-50%) rotate(90deg)}
+#radioFS .rfs-x{position:absolute;top:10px;right:10px;width:44px;height:44px;border-radius:50%;border:0;background:#222c;color:#fff;font-size:18px;opacity:0;pointer-events:none;transition:opacity .3s}
+#radioFS.rot .rfs-x{top:auto;bottom:10px;transform:rotate(90deg)}
+#radioFS.ver .rfs-x,#radioFS .rfs-x:focus-visible{opacity:1;pointer-events:auto}
+#radioFS .pocket{margin:0;flex:none}
+#radioFS .pocket:not([class*=pk-s-]){width:740px;display:grid;grid-template-columns:350px repeat(3,1fr);column-gap:12px;align-items:center;padding:16px 20px 18px}
+#radioFS .pocket:not([class*=pk-s-]) .pk-top,#radioFS .pocket:not([class*=pk-s-]) .pk-dial,#radioFS .pocket:not([class*=pk-s-]) .pk-lcd,#radioFS .pocket:not([class*=pk-s-]) .pk-ctrl{grid-column:2/-1}
+#radioFS .pocket:not([class*=pk-s-]) .pk-top{padding-right:14px}
+#radioFS .pocket:not([class*=pk-s-]) .pk-mid{grid-column:1;grid-row:1/span 5;align-self:stretch;margin-right:8px}
+#radioFS .pocket:not([class*=pk-s-]) .pk-grill{height:100%;min-height:240px}
+#radioFS .pocket:not([class*=pk-s-]) .pk-sw,#radioFS .pocket:not([class*=pk-s-]) .pk-zzb,#radioFS .pocket:not([class*=pk-s-]) .pk-skin{margin:12px 0 0;padding:6px 4px;justify-content:center;width:100%;white-space:nowrap;font-size:11px!important}
+#radioFS .pocket.pk-s-boombox{width:680px;margin-top:24px;padding:26px 24px 14px}
+#radioFS .pocket.pk-s-digital{width:600px}#radioFS .pk-s-digital .dg-body{grid-template-columns:46% 1fr}
+#radioFS .pocket.pk-s-plata{width:760px;display:grid;grid-template-columns:1fr 310px;column-gap:18px;align-content:center}
+#radioFS .pk-s-plata .pl-body{grid-column:1;grid-row:1/span 3}#radioFS .pk-s-plata .pl-ant{width:34%}
+#radioFS .pk-s-plata .pl-lcd{align-self:end}#radioFS .pk-s-plata .pk-skin{align-self:start}
