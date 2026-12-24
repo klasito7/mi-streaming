@@ -57,11 +57,37 @@ const Radio = (() => {
     const t = norm(q); return L.filter(r => norm(r.name + ' ' + (r.tags || '') + ' ' + (r.place || '')).includes(t)).slice(0, 60);
   }
 
+  /* ---------- 🇦🇷 AM / FM / Online: banda de cada radio y carga inicial de las argentinas ---------- */
+  const banda = r => r.band || (/\bAM\b/i.test(r.name) || /\b(5[3-9]\d|[6-9]\d\d|1[0-5]\d\d)\b/.test(r.name) ? 'AM' : /\bFM\b/i.test(r.name) || /\b(8[789]|9\d|10[0-7])[.,]\d\b/.test(r.name) ? 'FM' : 'Online');
+  const AR_V = 1;
+  function sumarArgentinas() {
+    if ((+db.radiosAR || 0) >= AR_V) return;
+    const antes = db.radios.map(r => ({ u:uKey(r.url), n:corto(r.name) })); let n = 0;
+    RADIOS_AR.forEach(([band, name, url, logo, tags, ciudad, h], i) => {
+      const r = { id:'ar-' + i, name, url, logo:logo ? (/^http/.test(logo) ? logo : 'https://cdn.onlineradiobox.com/img/l/' + logo) : '', tags, place:(ciudad ? ciudad + ', ' : '') + 'Argentina', hls:!!h, band };
+      if (antes.some(x => x.u === uKey(url) || mismaRadio(x.n, name))) return;
+      db.radios.push(r); n++; });
+    db.radiosAR = AR_V; save();
+    if (n) toast(`<b>📻 Sumé ${n} radios argentinas</b><small>Están en ⭐ Mis radios, separadas en AM, FM y Online.</small>`, { ms:6000 });
+  }
+  let prueba = null;   // 🩺 resultado de probar cada link: url → 'ok' | 'mal' | '…'
+  async function probarTodas() {
+    if (prueba?.corre) { prueba.corre = false; return; }
+    const f = S.get('radBanda', 'Todas'), l = db.radios.filter(r => f === 'Todas' || banda(r) === f); prueba = { corre:true, r:{} }; const mia = prueba;
+    const una = r => new Promise(fin => { const h = r.hls || /\.m3u8/i.test(r.url), t = setTimeout(() => ya('mal'), 12e3);
+      let a = null; const ya = x => { clearTimeout(t); if (a) { a.onloadeddata = a.onerror = null; a.removeAttribute('src'); a.load(); } fin(x); };
+      if (h) fetch(r.url).then(x => x.ok ? x.text() : '').then(x => ya(x.includes('#EXTM3U') ? 'ok' : 'mal')).catch(() => ya('mal'));
+      else { a = new Audio(); a.preload = 'auto'; a.onloadeddata = () => ya('ok'); a.onerror = () => ya('mal'); a.src = r.url; } });
+    let i = 0; const obrero = async () => { while (mia.corre && i < l.length) { const r = l[i++]; mia.r[r.url] = '…'; mia.r[r.url] = await una(r); render(); } };
+    render(); await Promise.all([obrero(), obrero(), obrero(), obrero()]);
+    if (prueba !== mia) return; mia.corre = false; render();
+    const v = Object.values(mia.r); toast(`<b>🩺 ${v.filter(x => x === 'ok').length} de ${v.length} radios responden</b><small>Las que no, van con ⚠️. Al tocarlas busco otro link.</small>`, { ms:7000 });
+  }
   function rcard(r, saved) {
     const playing = cur && cur.url === r.url;
     return `<div class="rcard ${playing ? 'playing' : ''}" tabindex="0" data-url="${esc(r.url)}">
       <div class="lg" style="${r.logo ? `background-image:url('${esc(r.logo)}')` : ''}">${r.logo ? '' : '📻'}</div>
-      <div class="tx"><b>${esc(r.name)}</b><span>${esc(r.tags || r.place || '')}</span></div>
+      <div class="tx"><b>${saved && prueba?.r[r.url] ? { ok:'✅ ', mal:'⚠️ ' }[prueba.r[r.url]] || '' : ''}${esc(r.name)}</b><span>${esc(r.tags || r.place || '')}</span></div>
       ${saved ? `<button class="act" data-edr="${esc(r.url)}" title="Editar (nombre, link, logo)">✎</button><button class="act" data-del="${esc(r.url)}" title="Quitar de mis radios">✕</button>`
               : `<button class="act" data-add="${esc(r.url)}" title="Guardar en mis radios">☆</button>`}</div>`;
   }
@@ -95,12 +121,13 @@ const Radio = (() => {
   }
   function render() {
     const v = $('v-radios');
+    sumarArgentinas();
     if (!v.dataset.built) {
       v.dataset.built = 1;
       v.innerHTML = `<div class="seg rtabs" id="rTabs" role="tablist"><button data-rt="rep" role="tab">📻 Reproductor</button><button data-rt="fav" role="tab">⭐ Mis radios y buscar</button></div>
         <div id="rRep"><div id="rPocket" class="pk-stage"></div></div>
         <div id="rFav">
-        <div class="secrow"><h2 class="sec">Mis radios</h2><div class="seg" id="rView"><button data-rv="lista">📻 Radios</button><button data-rv="grilla">🗓 Grilla</button><button id="rMap" title="Tus radios en un globo terráqueo">🌍 Mapa</button><button id="rLink" title="Agregar una radio pegando su link">＋ Con link</button></div></div><div id="rAdd" hidden></div><div id="rMine"></div>
+        <div class="secrow"><h2 class="sec">Mis radios</h2><div class="seg" id="rView"><button data-rv="lista">📻 Radios</button><button data-rv="grilla">🗓 Grilla</button><button id="rMap" title="Tus radios en un globo terráqueo">🌍 Mapa</button><button id="rLink" title="Agregar una radio pegando su link">＋ Con link</button></div></div><div id="rAdd" hidden></div><div class="seg" id="rBanda" style="margin:8px 0;flex-wrap:wrap"></div><div id="rMine"></div>
         <h2 class="sec">Buscar radios</h2>
         <form class="rsearch" id="rForm">
           <input id="rQ" placeholder="Nombre de la radio: Mitre, La 100, Rivadavia, Metro…">
@@ -115,6 +142,7 @@ const Radio = (() => {
       $('rTop').onclick = () => search('');
       $('rMap').onclick = e => { e.stopPropagation(); need('mapa').then(() => RadioMapa.open()); };
       $('rLink').onclick = e => { e.stopPropagation(); linkForm(null); };
+      $('rBanda').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.rb) { S.set('radBanda', b.dataset.rb); render(); } else probarTodas(); };
       $('rView').onclick = e => { const b = e.target.closest('[data-rv]'); if (b) { S.set('radView', b.dataset.rv); render(); } };
       v.addEventListener('click', e => {
         const add = e.target.closest('[data-add]'), del = e.target.closest('[data-del]');
@@ -133,8 +161,12 @@ const Radio = (() => {
     if (tab === 'rep') { $('rPocket').innerHTML = Pocket.html(true); Pocket.fit(); setTimeout(Pocket.fit, 80); setTimeout(Pocket.fit, 400); }
     const view = S.get('radView', 'lista');
     $('rView').querySelectorAll('[data-rv]').forEach(b => b.classList.toggle('on', b.dataset.rv === view));
+    const fb = S.get('radBanda', 'Todas'), nb = b => b === 'Todas' ? db.radios.length : db.radios.filter(r => banda(r) === b).length;
+    $('rBanda').hidden = view === 'grilla' || !db.radios.length;
+    $('rBanda').innerHTML = ['Todas', 'AM', 'FM', 'Online'].map(b => `<button data-rb="${b}" class="${b === fb ? 'on' : ''}">${b} ${nb(b)}</button>`).join('') + `<button title="Fijarse qué radios responden">${prueba?.corre ? '⏹ Frenar' : '🩺 Probar'}</button>`;
+    const mias = db.radios.filter(r => fb === 'Todas' || banda(r) === fb);
     if (view === 'grilla') RadioGrilla.render($('rMine'), g => { $('rQ').value = g.alias[0]; $('rCountry').value = 'AR'; search(g.alias[0]); $('rForm').scrollIntoView({ behavior:'smooth' }); });
-    else $('rMine').innerHTML = db.radios.length ? `<div class="rgrid">${db.radios.map(r => rcard(r, true)).join('')}</div>`
+    else $('rMine').innerHTML = db.radios.length ? `<div class="rgrid">${mias.map(r => rcard(r, true)).join('')}</div>`
       : `<div class="empty" style="padding:12px">Todavía no guardaste radios. Buscalas abajo y tocá ☆.</div>`;
     $('rRes').innerHTML = searching ? '<div class="empty">Buscando…</div>'
       : results.length ? `<div class="rgrid">${results.map(r => rcard(r, db.radios.some(x => x.url === r.url))).join('')}</div>` : '';
@@ -158,12 +190,19 @@ const Radio = (() => {
 
   /* ---------- 🔧 Links de repuesto: si el link de tu radio se cayó, busco otro de la MISMA radio ---------- */
   const corto = n => unamp(n).split(/\.\s|\s[-|–]\s|\s\(/)[0].trim();
+  // ¿es la misma radio? mismas palabras (sin "radio", "AM", "FM"…) y números que no se contradigan: "Radio Mitre" = "Mitre AM 790", pero "Cadena 3" ≠ "Cadena AM 1470"
+  const palabras = n => { const w = nKey(n).split(' ').filter(Boolean); return { p:w.filter(x => !/^\d/.test(x)).join(' '), n:w.filter(x => /^\d/.test(x)) }; };
+  function mismaRadio(a, b) {
+    const x = palabras(a), y = palabras(b); if (x.p !== y.p) return false;
+    const sub = (s, l) => s.every(v => l.includes(v)), ok = sub(x.n, y.n) || sub(y.n, x.n);
+    return x.p.length >= 3 ? ok : !!x.n.length && !!y.n.length && ok;
+  }
   async function buscarRepuesto(r) {
-    const n = corto(r.name), k = nKey(n), b = nBare(k), ar = !r.place || /argentina/i.test(r.place);
-    const q = norm(n).split(/[^a-z0-9ñ]+/).filter(w => w && !/^\d+$/.test(w) && !/^(fm|am|radio|online|stream|oficial)$/.test(w)).join(' ');
-    const misma = x => { const kx = nKey(corto(x.name)), bx = nBare(kx); return (k && kx === k) || (b && bx === b); };
+    const n = corto(r.name), ar = !r.place || /argentina/i.test(r.place), pal = palabras(n).p.replace(/\b(l[rtuvsw]\w?)\b/g, '').trim();
+    const q = pal.length >= 4 && !pal.includes(' ') ? pal : n.replace(/\b(AM|FM)\b/gi, '').replace(/\b(\d{2,3}[.,]\d|[5-9]\d\d|1[0-6]\d\d)\b/g, '').trim() || n;
+    const misma = x => mismaRadio(n, corto(x.name));
     const pais = ar ? 'Argentina' : r.place.split(',').pop().trim();
-    const [l, o] = await Promise.all([rb('stations/search?' + new URLSearchParams({ name:(b && q) || n, country:pais, hidebroken:'true', order:'clickcount', reverse:'true', limit:'30' })).catch(() => []), ar ? orbList().catch(() => []) : []]);
+    const [l, o] = await Promise.all([rb('stations/search?' + new URLSearchParams({ name:q, country:pais, hidebroken:'true', order:'clickcount', reverse:'true', limit:'30' })).catch(() => []), ar ? orbList().catch(() => []) : []]);
     return [...o.filter(misma), ...l.filter(s => !trucha(s)).map(toRadio).filter(misma)].map(x => x.url).filter(u => u.startsWith('https')).slice(0, 5);
   }
   async function otroLink() {
@@ -319,5 +358,5 @@ const Radio = (() => {
     const isHls = stream.hls;
     if (Reloj.sleepAt && AM.usable(stream, isHls)) play(cur, stream.url);   // reconecta con permiso (corta un segundo)
   }
-  return { init, render, play, stop, skip, find, setAM, sleepChanged, get current() { return cur; }, get audio() { return audio; } };
+  return { init, mismaRadio, render, play, stop, skip, find, setAM, sleepChanged, get current() { return cur; }, get audio() { return audio; } };
 })();

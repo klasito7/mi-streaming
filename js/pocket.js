@@ -59,7 +59,7 @@ const Pocket = (() => {
   const fmOf = (i, n) => (88.1 + (107.9 - 88.1) * (n > 1 ? i / (n - 1) : .5)).toFixed(1);
   function st() {
     const { r, i, f } = curInfo(), a = audio(), on = !!r && a && !a.paused, vol = a ? (a.muted ? 0 : a.volume) : 1;
-    const fm = r ? fmOf(Math.max(0, i), radios().length) : '';
+    const fm = r ? ((r.name || '').match(/\b(8[789]|9\d|10[0-7])[.,]\d\b/)?.[0].replace(',', '.') || fmOf(Math.max(0, i), radios().length)) : '';
     return { r, i, f, fm, on, vol, cls:`${on ? 'pk-on' : ''} ${AM.on ? 'pk-am' : 'pk-fm'}` };
   }
   const knob = (k, label, val, txt) => `<div class="pk-knob ${k}" role="slider" tabindex="0" aria-label="${label}" ${k === 'vol' ? `aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(val * 100)}"` : `aria-valuetext="${esc(txt || '')}"`} style="--r:${-135 + 270 * val}deg"><i></i></div>`;

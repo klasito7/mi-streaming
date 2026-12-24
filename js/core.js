@@ -46,13 +46,13 @@ const REPO = (() => {
 
 /* ---------- Datos ---------- */
 const DEVICE = S.get('deviceId', null) || (() => { const d = 'd' + Math.random().toString(36).slice(2, 8); S.set('deviceId', d); return d; })();
-const SYNC_KEYS = ['cats', 'chans', 'key', 'refresh', 'radios', 'futbol', 'news', 'velez', 'programs', 'motor', 'music', 'prode', 'moments', 'programones', 'stats', 'rap', 'oauth', 'boxeo', 'series', 'juegos', 'diario', 'tg', 'servicios', 'nav', 'peliculas', 'truecrime', 'retro', 'radEdit', 'radPedido', 'secUse', 'secUseSince', 'resume', 'recs', 'remote', 'flashSeen', 'radGeo', 'geo', 'estGeo', 'resWidgets', 'grillaIcal', 't420m', 'humor', 'ytq', 'ytShare', 'plan', 'tandas', 'vacaFotos', 'grafStyle', 'paseos', 'vaca', 'fechas', 'figusGist', 'vistos', 'notifs', 'nichos', 'frago', 'skin', 'nichosSeed', 'gta6Chans', 'barrio', 'espiral', 'torrevs', 'agenda', 'gustos', 'alminuto', 'cuentas', 'icsGist', 'fijvs', 'cv', 'grilla'];
+const SYNC_KEYS = ['cats', 'chans', 'key', 'refresh', 'radios', 'radiosAR', 'futbol', 'news', 'velez', 'programs', 'motor', 'music', 'prode', 'moments', 'programones', 'stats', 'rap', 'oauth', 'boxeo', 'series', 'juegos', 'diario', 'tg', 'servicios', 'nav', 'peliculas', 'truecrime', 'retro', 'radEdit', 'radPedido', 'secUse', 'secUseSince', 'resume', 'recs', 'remote', 'flashSeen', 'radGeo', 'geo', 'estGeo', 'resWidgets', 'grillaIcal', 't420m', 'humor', 'ytq', 'ytShare', 'plan', 'tandas', 'vacaFotos', 'grafStyle', 'paseos', 'vaca', 'fechas', 'figusGist', 'vistos', 'notifs', 'nichos', 'frago', 'skin', 'nichosSeed', 'gta6Chans', 'barrio', 'espiral', 'torrevs', 'agenda', 'gustos', 'alminuto', 'cuentas', 'icsGist', 'fijvs', 'cv', 'grilla'];
 // 🔔 qué avisos querés ver (se elige en Ajustes → Notificaciones)
 const NOTIFS = { fulbito:['⚽', 'Goles y resultados de los partidos que elegiste', true], avisos:['🔔', 'Programas, radios y cosas que marcaste con la campanita', true], viaje:['🚆', 'Avisos del viaje (tren y colectivo)', true], efem:['💙', 'Efemérides de Vélez (a las 13)', true], porteno:['🎻', 'Modo porteño: datos de Buenos Aires', true], figus:['🦴', 'Colección: cuando Vaca vuelve del reparto', true], pais:['🌎', 'Último país en pie: qué país quedó afuera (9 y 21 h)', true], mg:['📍', 'MG News (las noticias de Monte Grande igual quedan en su sección)', false] };
 const notifOn = k => !k || !NOTIFS[k] ? true : ((db.notifs || {})[k] ?? NOTIFS[k][2]);
 const DEFAULTS = () => ({
   cats:['Fútbol', 'Streamers'], chans:[], key:'', refresh:5,
-  radios:[], radEdit:{}, radPedido:0, radGeo:{}, geo:{}, estGeo:{},
+  radios:[], radiosAR:0, radEdit:{}, radPedido:0, radGeo:{}, geo:{}, estGeo:{},
   futbol:{ leagues:['arg.1', 'arg.copa', 'conmebol.libertadores', 'conmebol.sudamericana'],
            teams:['Vélez Sarsfield'], scope:'teams', sound:false, notif:false },
   news:{ topics:[], sources:[], setup:false },
