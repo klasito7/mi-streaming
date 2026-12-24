@@ -194,7 +194,8 @@ const Pocket = (() => {
       const t = document.createElement('div'); t.innerHTML = html(p.classList.contains('pk-big')); const n = t.firstElementChild;
       const ae = document.activeElement && p.contains(document.activeElement) ? document.activeElement : null;
       const key = ae ? (ae.dataset.pk ? `[data-pk="${ae.dataset.pk}"]` : ae.classList.contains('vol') ? '.pk-knob.vol' : ae.classList.contains('tune') ? '.pk-knob.tune' : '') : '';
-      p.replaceWith(n); if (n.closest('.pk-stage')) fit(); if (key) n.querySelector(key)?.focus();
+      n.style.zoom = p.style.zoom; p.replaceWith(n); if (n.closest('.pk-stage, #radioFS')) fit();   // la nueva hereda el tamaño: si no, a pantalla completa se achicaba sola
+      if (key) n.querySelector(key)?.focus();
     });
   }
   // 📐 el reproductor ocupa todo el lugar disponible (como Handyvs): agranda o achica la radio para que entre entera
