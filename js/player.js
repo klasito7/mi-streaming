@@ -199,7 +199,9 @@ const Player = (() => {
             let id = null; try { id = p.getVideoData()?.video_id; } catch {}
             if (id) { s.e.id = id; Canales.learn(s.c, id); s.e.ch = `https://www.youtube.com/live_chat?v=${id}&embed_domain=${HOST}&dark_theme=1`; s.e.out = `https://www.youtube.com/live_chat?v=${id}&dark_theme=1`; try { paintBar(i); } catch {} }
           }
-          if (e.data === 1 && last !== 1) AudioMgr.focus(sid);
+          // 📻 si dejaste la radio sonando con el video en silencio, un anuncio, el video siguiente o una recarga no le sacan el sonido a la radio
+          if (e.data === 1 && last !== 1) { const solo = s.began && AudioMgr.current === 'radio' && Radio.current && !Radio.audio.paused && (last !== 2 || Device.mode === 'tv');
+            solo ? AudioMgr.sink(sid)?.mute() : AudioMgr.focus(sid); s.began = true; }
           last = e.data; s.yst = e.data; s.ystAt = Date.now(); nativePlaying();
           if (e.data === 0 && !s.c.t247) s.dead = true; if (e.data === 1) s.dead = false;
           if (e.data === 0 && s.c.onEnd) { let last = true; try { const pl = p.getPlaylist?.(); if (pl && p.getPlaylistIndex() < pl.length - 1) last = false; } catch {} if (last) { const f = s.c.onEnd; s.c.onEnd = null; setTimeout(f, 300); } }
@@ -226,7 +228,7 @@ const Player = (() => {
         AudioMgr.register(sid, { mute() { try { p.mute(); } catch {} setMutedUI(true); }, unmute() { try { p.unMute(); } catch {} setMutedUI(false); },
           label:() => s.c.name, live:() => { const x = Canales.status[s.c.uid] || {}; return x.st === 'live' && !x.prem; }, prem:() => !!(Canales.status[s.c.uid] || {}).prem && (Canales.status[s.c.uid] || {}).st === 'live',
           paused:() => { try { return p.getPlayerState() !== 1; } catch { return false; } },
-          toggle:() => { try { if (p.getPlayerState() === 1) { s.userPause = true; p.pauseVideo(); } else { s.userPause = false; p.playVideo(); } } catch {} },
+          toggle:() => { try { if (p.getPlayerState() === 1) { s.userPause = true; p.pauseVideo(); } else { s.userPause = false; AudioMgr.focus(sid); p.playVideo(); } } catch {} },
           // ⏪ ⏩ (también en los vivos con DVR: YouTube deja volver atrás hasta unas horas) y volver al vivo
           seek:d => { try { const t = p.getCurrentTime(), D = p.getDuration(); const to = Math.max(0, D ? Math.min(t + d, D - 1) : t + d); p.seekTo(to, true); addLag(t - to); if (p.getPlayerState() === 2) p.playVideo(); } catch {} },
           behind:() => { try { const x = Canales.status[s.c.uid] || {}; if (x.st !== 'live') return 0; jump(); return lag + (pAt ? (Date.now() - pAt) / 1000 : 0); } catch { return 0; } },   // solo lo que atrasaste vos
