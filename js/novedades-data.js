@@ -1,6 +1,7 @@
 /* 🗞️ Todo lo que se fue sumando a FUNVS. Lo usan la sección Novedades (js/novedades.js) y el diario de tVnostalgiaS.
    Al publicar algo nuevo se agrega una línea ARRIBA de todo: [fecha, tema, título, qué es, sección a la que lleva (o '')] */
 const NOVEDADES = [
+  ['2026-12-24', 'Tele', '🗺️ Mapa de casos', 'En True Crime, el mapa ubica cada caso: los lugares públicos con su punto y las casas particulares por zona. También volvió a andar el globo de Radios y Fulbito.', 'truecrime'],
   ['2026-12-24', 'Tele', '🗂️ Archivo de casos', 'En True Crime: 64 casos argentinos de 2000 a 2026 con su historia judicial, la prueba y las fuentes. Marcá los que seguís y te avisa cuando salen noticias.', 'truecrime'],
   ['2026-12-24', 'Música y radio', '⛶ Radio a pantalla completa', 'En Radios, el botón ⛶ deja solo la radio, acostada y sin barras. Se sale con Atrás o tocando la pantalla y la ✕.', 'radios'],
   ['2026-12-24', 'Música y radio', '📻 Radios argentinas AM y FM', 'Más de 80 radios sumadas a Mis radios, con filtros AM, FM y Online y un botón para probar cuáles andan. Si un link se cae, FUNVS busca otro.', 'radios'],

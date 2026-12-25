@@ -3395,3 +3395,5 @@ body.gs-verano26 .zosd { color:#fff; text-shadow:3px 3px 0 var(--vr-n), 0 0 10px
 .cslk { background:none; border:0; border-radius:4px; padding:2px 0; text-align:left; font-weight:600; color:var(--txt); text-decoration:underline; text-underline-offset:3px; }
 .csy { margin-top:20px; } .csy h3 { font-family:Oswald, system-ui, sans-serif; font-size:26px; margin-bottom:4px; } .cspie { font-size:13px; margin-top:18px; max-width:70ch; }
 @media (max-width:600px) { .csh li { grid-template-columns:86px minmax(0,1fr); gap:10px; } .cshead h2 { font-size:24px; } }
+.mapmk.cspt i, .mapley .cspt { display:block; width:18px; height:18px; border-radius:50%; background:#1d4ed8; border:3px solid #fff; } .mapmk.cszn i, .mapley .cszn { display:block; width:26px; height:26px; border-radius:50%; background:rgba(29,78,216,.28); border:2px solid #1d4ed8; }
+.mappop p { color:#333; } .mapley { padding:10px 6px; font-size:13px; line-height:2.2; } .mapley i { display:inline-block !important; vertical-align:middle; margin-right:6px; } .mappop a { align-self:center; color:#1d4ed8; font-size:13px; } .mappop button { color:#111; min-height:34px; }

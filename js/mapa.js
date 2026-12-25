@@ -4,7 +4,7 @@
    Direcciones → coordenadas con Nominatim (OpenStreetMap): una por segundo como pide su regla, y quedan guardadas.
    ========================================================= */
 const Mapa = (() => {
-  const LIB = 'https://unpkg.com/maplibre-gl@5/dist/maplibre-gl', STYLE = 'https://tiles.openfreemap.org/styles/liberty';
+  const LIB = 'js/lib/maplibre-gl', STYLE = 'https://tiles.openfreemap.org/styles/liberty';
   let ready = null;
   const loadLib = () => ready || (ready = new Promise((res, rej) => {
     if (window.maplibregl) return res();
@@ -59,7 +59,7 @@ const Mapa = (() => {
     }
     const s = $('mapSide');
     if (s) { s.innerHTML = `${pts.map((p, i) => `<button class="mapli ${p.lat == null ? 'nogeo' : ''}" data-i="${i}">${p.icon || ''}<span><b>${esc(p.label)}</b><small>${esc(p.lat == null ? 'sin ubicar · tocá para ubicarla' : p.sub || '')}</small></span></button>`).join('')}${side}`;
-      s.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { const p = pts[+b.dataset.i]; if (p.lat == null) return p.locate?.(); map.flyTo({ center:[p.lng, p.lat], zoom:15.5, speed:1.4 }); markers.find(m => { const l = m.getLngLat(); return Math.abs(l.lat - p.lat) < 1e-6 && Math.abs(l.lng - p.lng) < 1e-6; })?.togglePopup(); }); }
+      s.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { const p = pts[+b.dataset.i]; if (p.lat == null) return p.locate?.(); map.flyTo({ center:[p.lng, p.lat], zoom:p.zoom || 15.5, speed:1.4 }); markers.find(m => { const l = m.getLngLat(); return Math.abs(l.lat - p.lat) < 1e-6 && Math.abs(l.lng - p.lng) < 1e-6; })?.togglePopup(); }); }
     const g = pts.filter(p => p.lat != null);
     if (fit && g.length) { const b = new maplibregl.LngLatBounds(); g.forEach(p => b.extend([p.lng, p.lat])); setTimeout(() => map?.fitBounds(b, { padding:80, maxZoom:12, duration:2500 }), 900); }
   }

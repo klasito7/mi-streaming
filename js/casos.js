@@ -32,7 +32,7 @@ const Casos = (() => {
         <h4>En los medios</h4><p>${esc(c.m)}</p>
         ${nn.length ? `<h4>Últimas noticias</h4><ul class="csnot">${nn.slice(0, 5).map(nota).join('')}</ul>` : ''}
         <h4>Fuentes</h4><p class="csf">${c.s.map(s => `<a href="${safe(s[1])}" target="_blank" rel="noopener">${esc(s[0])}</a>`).join('')}</p>
-        <div class="csbt">${segBtn(c)}<button class="sm" data-yt="${esc(c.n)}">▶ Buscar videos</button></div></div></details>`;
+        <div class="csbt">${segBtn(c)}${c.id === 'yanez' ? '' : `<button class="sm" data-mp="${c.id}">🗺️ Ver en el mapa</button>`}<button class="sm" data-yt="${esc(c.n)}">▶ Buscar videos</button></div></div></details>`;
   }
   const filtra = () => { const w = norm(F.q); return CASOS.filter(c => (!F.d || c.h[0][0].startsWith(F.d)) && (!F.e || c.e === F.e) && (!F.p || c.t.includes(F.p)) && (!w || norm([c.n, c.l, ...c.k, c.r, c.y, c.p, c.m, ...c.t, ...c.h.map(h => h[1])].join(' ')).includes(w))); };
   function lista() {
@@ -71,9 +71,10 @@ const Casos = (() => {
   }
   function tabs() {
     const n = tab === 'nov' ? 0 : nuevas().length;
-    $('csTabs').innerHTML = [['ver', '🎬 Videos'], ['arch', '🗂️ Archivo'], ['nov', '⚖️ Novedades']].map(([k, t]) => `<button data-t="${k}" class="${tab === k ? 'on' : ''}">${t}${k === 'nov' && n ? ` <span class="cnt">${n}</span>` : ''}</button>`).join('');
-    $('csTabs').querySelectorAll('button').forEach(b => b.onclick = () => { tab = b.dataset.t; render(); });
+    $('csTabs').innerHTML = [['ver', '🎬 Videos'], ['arch', '🗂️ Archivo'], ['nov', '⚖️ Novedades'], ['mapa', '🗺️ Mapa']].map(([k, t]) => `<button data-t="${k}" class="${tab === k ? 'on' : ''}">${t}${k === 'nov' && n ? ` <span class="cnt">${n}</span>` : ''}</button>`).join('');
+    $('csTabs').querySelectorAll('button').forEach(b => b.onclick = () => { if (b.dataset.t === 'mapa') return mapa(tab === 'arch' ? filtra() : CASOS); tab = b.dataset.t; render(); });
   }
+  const mapa = (l, foco) => { if (!l.length) l = CASOS; need('mapa').then(() => need('casos-mapa')).then(() => CasosMapa.open(l, foco)).catch(() => toast('<b>No pude abrir el mapa</b><small>Fijate la conexión y probá de nuevo.</small>', { cls:'info' })); };
   function render() {
     tabs(); $('tcVer').hidden = tab !== 'ver'; $('csArch').hidden = tab === 'ver';
     if (tab === 'ver') TrueCrime.render(); else if (tab === 'arch') archivo(); else novedades();
@@ -86,8 +87,9 @@ const Casos = (() => {
   }
   function init() {
     $('csArch').addEventListener('click', e => {
-      const b = e.target.closest('[data-seg],[data-ir],[data-yt],[data-pr]'); if (!b) return; const D = b.dataset;
+      const b = e.target.closest('[data-seg],[data-ir],[data-yt],[data-pr],[data-mp]'); if (!b) return; const D = b.dataset;
       if (D.ir) return abrir(D.ir);
+      if (D.mp) return mapa(CASOS, D.mp);
       if (D.yt) return YouTube.find(D.yt + ' caso');
       if (D.pr) { F.p = D.pr; F.q = F.d = F.e = ''; return archivo(); }
       const c = byId[D.seg]; st().seg = { ...(st().seg || {}), [c.id]:!sigo(c) }; save(); b.outerHTML = segBtn(c); tabs();
