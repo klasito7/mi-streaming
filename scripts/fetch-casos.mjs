@@ -13,7 +13,10 @@ const decode = s => s.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1').replace(/&(#x
 const tag = (x, t) => { const m = x.match(new RegExp(`<${t}[^>]*>([\\s\\S]*?)</${t}>`)); return m ? decode(m[1]) : ''; };
 const nz = s => ' ' + s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9ñ]+/g, ' ').trim() + ' ';
 // el título tiene que nombrar el caso: con el apellido suelto de Google entra cualquier cosa
-const nombra = (c, t) => c.k.some(k => nz(t).includes(nz(k)));
+const nombra = (c, t) => !c.no?.some(k => nz(t).includes(nz(k))) && c.k.some(k => nz(t).includes(nz(k)));
+// el mismo hecho contado por varios medios en pocos días: queda uno
+const pal = t => new Set(nz(t).split(' ').filter(w => w.length > 3));
+const igual = (a, b) => { if (Math.abs(Date.parse(a.d) - Date.parse(b.d)) > 5 * 864e5) return false; const A = pal(a.t), B = pal(b.t), n = [...A].filter(w => B.has(w)).length; return n / Math.min(A.size, B.size) >= .6; };
 const DIAS = 120, desde = new Date(Date.now() - DIAS * 864e5).toISOString(), n = {}; let ok = 0, mal = 0;
 for (const c of CASOS) {
   const prev = (old.n?.[c.id] || []).filter(x => x.d >= desde && nombra(c, x.t)); let its = [];
@@ -25,7 +28,7 @@ for (const c of CASOS) {
       const d = Date.parse(tag(x, 'pubDate')); return { t, l:tag(x, 'link'), d:Number.isFinite(d) ? new Date(d).toISOString() : '', s }; })
       .filter(i => i.t && /^https?:/.test(i.l) && i.d >= desde && nombra(c, i.t)); ok++;
   } catch (e) { mal++; console.log(`${c.id}: ${e.message}`); }
-  const vis = new Set(), todo = [...prev, ...its].sort((a, b) => a.d < b.d ? 1 : -1).filter(i => { const k = nz(i.t); return !vis.has(k) && vis.add(k); }).slice(0, 12);
+  const todo = []; for (const i of [...prev, ...its].sort((a, b) => a.d < b.d ? 1 : -1)) if (todo.length < 12 && !todo.some(x => igual(x, i))) todo.push(i);
   if (todo.length) n[c.id] = todo;
   await new Promise(r => setTimeout(r, 400));
 }
