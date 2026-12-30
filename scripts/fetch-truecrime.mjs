@@ -1,14 +1,12 @@
 // 🔎 True Crime: solo programas completos, de 30 minutos o más. Lee cada canal o playlist, mide todos los videos y descarta los recortes.
 // Usa la clave YT_KEY y corre como mucho cada 12 horas. Uso: node scripts/fetch-truecrime.mjs carpeta_salida [usuario/repo]
 import { writeFile, mkdir } from 'node:fs/promises';
-const dir = process.argv[2] || '.', repo = process.argv[3] || 'klasito7/mi-streaming', MIN = 30 * 60, V = 1;
+const dir = process.argv[2] || '.', repo = process.argv[3] || 'klasito7/mi-streaming', MIN = 30 * 60, V = 2;
 // clave, de dónde (@canal o playlist) y, si el canal sube otras cosas, qué tiene que decir el título
 const FUENTES = [
   ['perito', ['PLPXxTLJu-5ZQ', '@AuraStreamTN'], /perito/i],
   ['barbano', ['PLoj6SpXtMWSCusJRobUFR1_hNzks9Dh8X']],
-  ['dinosaur', ['@DinosaurVlogs']],
-  ['kuc', ['@DamianKuc']],
-  ['camara', ['@CamaradelCrimen']]];
+  ['dinosaur', ['@DinosaurVlogs']]];
 await mkdir(dir, { recursive:true });
 const prev = await fetch(`https://raw.githubusercontent.com/${repo}/datos/truecrime.json?t=${Date.now()}`).then(r => r.ok ? r.json() : null).catch(() => null) || { f:{} };
 const key = process.env.YT_KEY; if (!key) { console.log('True Crime: falta YT_KEY'); process.exit(0); }
