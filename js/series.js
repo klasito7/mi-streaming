@@ -27,6 +27,11 @@ function make247(C) {
   async function fetchVids(ch) {
     if (busy[ch.id]) return; busy[ch.id] = true;
     try {
+      if (C.robot?.[ch.id] && !ch.links) {   // el robot ya midió los videos y dejó solo los completos (no gasta cuota)
+        const j = await (await fetch(REPO.data + 'truecrime.json?t=' + Math.floor(Date.now() / 3600e3))).json(), L = j.f?.[C.robot[ch.id]];
+        if (!L?.length) throw new Error('Todavía no están los programas completos');
+        cache[ch.id] = { at:Date.now(), f:2, min:C.min, vids:L }; ch.err = ''; saveCache(); busy[ch.id] = false; return;
+      }
       let list = ch.kind === 'playlist' ? ch.ref : ch.kind === 'multi' ? (ch.refs || [])[0] : ch.uploads;
       if (!list && ch.kind !== 'multi') {
         const j = await Canales.yt('channels', { part:'snippet,contentDetails', ...(ch.channelId ? { id:ch.channelId } : { forHandle:ch.handle }) });
@@ -54,13 +59,13 @@ function make247(C) {
         (j.items || []).forEach(v => {
           const d = secs(v.contentDetails.duration);
           // sin vivos, sin shorts y solo los que se pueden ver fuera de YouTube
-          if ((d >= 70 || (ch.tandasMix && d >= 5)) && v.snippet.liveBroadcastContent === 'none' && v.status?.embeddable !== false) vids.push({ v:v.id, t:v.snippet.title, d, p:(v.snippet.publishedAt || '').slice(0, 10), c:v.snippet.channelId });
+          if ((d >= (C.min || 70) || (ch.tandasMix && d >= 5)) && v.snippet.liveBroadcastContent === 'none' && v.status?.embeddable !== false) vids.push({ v:v.id, t:v.snippet.title, d, p:(v.snippet.publishedAt || '').slice(0, 10), c:v.snippet.channelId });
         });
       }
       await marcarListas(ch, vids);
       vids.forEach(v => { delete v.c; });
-      if (!vids.length) throw new Error('No encontré videos que se puedan pasar');
-      cache[ch.id] = { at:Date.now(), f:2, vids }; ch.err = '';
+      if (!vids.length) throw new Error(C.min ? `No tiene videos de ${C.min / 60} minutos o más` : 'No encontré videos que se puedan pasar');
+      cache[ch.id] = { at:Date.now(), f:2, min:C.min, vids }; ch.err = '';
       saveCache();
     } catch (e) { ch.err = e instanceof TypeError ? 'Sin conexión con YouTube' : e.message; ch.errAt = Date.now(); }
     busy[ch.id] = false;
@@ -88,7 +93,7 @@ function make247(C) {
       vids.forEach(v => { if (fuera.has(v.v)) v.x = 1; });
     } catch {}   // si falla, queda el filtro por título
   }
-  const base = ch => { const c = cache[ch.id]; if (!c) return []; const P = palabras(ch); return P.length ? c.vids.filter(v => !v.x && !dice(v.t, P)) : c.vids; };
+  const base = ch => { const c = cache[ch.id]; if (!c) return []; const P = palabras(ch); if (C.min) return c.vids.filter(v => v.d >= C.min && !v.x && !(P.length && dice(v.t, P))); return P.length ? c.vids.filter(v => !v.x && !dice(v.t, P)) : c.vids; };
   // 📅 temporada = año: el que dice el título ("Torneo 2016", "Temporada 2017"); si no lo dice, el de subida
   const modoDe = ch => ch.tempModo || (quinto(ch) ? 'anio' : 'titulo');
   function anioDe(v) {
@@ -99,7 +104,7 @@ function make247(C) {
     return up && f && +f[1] <= 12 && +f[1] > mes + 1 ? up - 1 : up;
   }
   // falta la fecha de subida o revisar las playlists: lo leo de nuevo una vez
-  const releer = ch => !!C.dias && !!cache[ch.id] && Date.now() - cache[ch.id].at > C.dias * 864e5 || !!cache[ch.id] && cache[ch.id].f !== 2 && (modoDe(ch) === 'anio' || !!sinDe(ch));
+  const releer = ch => !!C.min && !!cache[ch.id] && cache[ch.id].min !== C.min || !!C.dias && !!cache[ch.id] && Date.now() - cache[ch.id].at > C.dias * 864e5 || !!cache[ch.id] && cache[ch.id].f !== 2 && (modoDe(ch) === 'anio' || !!sinDe(ch));
   /* 📚 Temporadas: salen de los títulos ("Temporada 3", "T3", "S03E05", "3x05", "3ra temporada", "Tercera temporada"…) */
   const ORD = ['primera', 'segunda', 'tercera', 'cuarta', 'quinta', 'sexta', 'septima', 'octava', 'novena', 'decima'], NUM = ['uno', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve', 'diez'], ROM = ['i', 'ii', 'iii', 'iv', 'v', 'vi', 'vii', 'viii', 'ix', 'x'];
   function leer(t) {   // título → { s:temporada, e:capítulo }
@@ -127,7 +132,7 @@ function make247(C) {
   // orden al azar pero fijo para cada canal (así la "grilla" es la misma en todos lados)
   function order(ch) {
     const c = cache[ch.id]; if (!c) return null;
-    const key = ch.id + c.vids.length + (ch.temp ? '·T' + ch.temp + modoDe(ch) : '') + (sinDe(ch) ? '·' + sinDe(ch) + (c.f || 1) : ''); if (c.ordId === key) return c.ord;
+    const key = ch.id + (C.min || '') + c.vids.length + (ch.temp ? '·T' + ch.temp + modoDe(ch) : '') + (sinDe(ch) ? '·' + sinDe(ch) + (c.f || 1) : ''); if (c.ordId === key) return c.ord;
     let seed = [...ch.id].reduce((a, x) => (a * 31 + x.charCodeAt(0)) >>> 0, 7);
     const rnd = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
     const a = vidsDe(ch).slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
@@ -206,7 +211,7 @@ function make247(C) {
   const fmt = s => { s = Math.max(0, Math.round(s)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return h ? `${h} h ${m} min` : `${m} min`; };
   function render() {
     const v = $(C.host || 'v-' + SEC), s = SR();
-    s.chans.forEach(ch => { if (db.key && (!cache[ch.id] || releer(ch)) && !busy[ch.id] && !(ch.errAt && Date.now() - ch.errAt < 30 * 60e3)) fetchVids(ch).then(() => { saveLocal(); if (Nav.current === SEC) render(); }); });   // se lee una sola vez: son series que ya no suben capítulos
+    s.chans.forEach(ch => { if ((db.key || C.robot?.[ch.id]) && (!cache[ch.id] || releer(ch)) && !busy[ch.id] && !(ch.errAt && Date.now() - ch.errAt < 30 * 60e3)) fetchVids(ch).then(() => { saveLocal(); if (Nav.current === SEC) render(); }); });   // se lee una sola vez: son series que ya no suben capítulos
     const list = s.chans.filter(ch => grp === 'all' || ch.group === grp);
     v.innerHTML = `
       <div class="srhero"><div class="srico">${esc(s.icon)}</div><div style="flex:1"><h2>${esc(s.title)}</h2><p>${esc(C.sub)}</p></div>
@@ -217,7 +222,7 @@ function make247(C) {
           ${s.groups.map(g => `<button data-g="${esc(g)}" class="${grp === g ? 'on' : ''}">${esc(g)} <span class="cnt">${s.chans.filter(c => c.group === g).length}</span></button>`).join('')}</div>
         <button class="pri" id="${P}srAdd">＋ Canal 24/7</button><button id="${P}srGroups">Apartados</button>
       </div>
-      ${!db.key ? '<div class="empty">Necesita la clave de YouTube (⚙) para leer los videos.</div>'
+      ${!db.key && !C.robot ? '<div class="empty">Necesita la clave de YouTube (⚙) para leer los videos.</div>'
         : list.length ? `<div class="srgrid">${list.map(ch => {
             const n = now(ch.id);
             return `<div class="srcard" data-play="${ch.id}">
@@ -352,10 +357,10 @@ function make247(C) {
 }
 const Series = make247({ key:'series', p:'', title:'Series', icon:'📼', uidp:'s247_', sub:'Canales 24/7: capítulos al azar sin parar, como un canal en vivo.', ej:'(por ejemplo, el de Policías en Acción)' });
 const Peliculas = make247({ key:'peliculas', p:'pe', title:'Películas', icon:'🎬', uidp:'p247_', sub:'Películas 24/7: películas al azar sin parar, como un canal de cine.', ej:'con películas completas' });
-// 🔎 True Crime: siguen subiendo casos, así que cada 3 días se fija si hay nuevos
-const TrueCrime = make247({ key:'truecrime', host:'tcVer', p:'tc', title:'True Crime', icon:'🔎', uidp:'tc247_', dias:3, sub:'Casos policiales reales, sin parar. Cada 3 días se fija si subieron nuevos.', ej:'de casos reales', base:[
+// 🔎 True Crime: solo programas completos (min). Los tres de arranque los lee y mide el robot (scripts/fetch-truecrime.mjs)
+const TrueCrime = make247({ key:'truecrime', host:'tcVer', p:'tc', title:'True Crime', icon:'🔎', uidp:'tc247_', dias:1, min:30 * 60, robot:{ tc_barbano:'barbano', tc_perito:'perito', tc_dinosaur:'dinosaur' }, sub:'Casos policiales reales, sin parar. Solo programas completos, de 30 minutos o más.', ej:'de casos reales', base:[
   { id:'tc_barbano', name:'Barbano en hechos reales', group:'True Crime', kind:'playlist', ref:'PLoj6SpXtMWSCusJRobUFR1_hNzks9Dh8X' },
-  { id:'tc_perito', name:'El Perito, los datos clave', group:'True Crime', kind:'playlist', ref:'PLPXxTLJu-5ZQ' },
+  { id:'tc_perito', name:'El Perito', group:'True Crime', kind:'playlist', ref:'PLPXxTLJu-5ZQ' },
   { id:'tc_dinosaur', name:'Dinosaur Vlogs', group:'True Crime', kind:'channel', handle:'@DinosaurVlogs' } ] });
 // el reproductor pregunta por el siguiente video sin saber de qué sección es
 const T247any = { enTemp:(id, v) => (Object.values(T247).find(t => t.owns(id)) || Series).enTemp(id, v), tempSel:id => (Object.values(T247).find(t => t.owns(id)) || Series).tempSel(id), elegirTemp:(id, s) => (Object.values(T247).find(t => t.owns(id)) || Series).elegirTemp(id, s), stepFor:(id, ...a) => (Object.values(T247).find(t => t.owns(id)) || Series).stepFor(id, ...a), vidOf:(id, v) => (Object.values(T247).find(t => t.owns(id)) || Series).vidOf(id, v), now:id => (Object.values(T247).find(t => t.owns(id)) || Series).now(id), nextFor:id => (Object.values(T247).find(t => t.owns(id)) || Series).nextFor(id), randomFor:id => (Object.values(T247).find(t => t.owns(id)) || Series).randomFor(id) };
