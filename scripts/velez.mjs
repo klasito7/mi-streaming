@@ -38,7 +38,7 @@ export function motivo({ t, s }) {   // '' = es el de Liniers; si no, por qué s
 }
 export const deLiniers = i => !motivo(i);
 
-if (process.argv[1]?.endsWith('velez.mjs') && process.argv[2]) {
+if (process.argv[1]?.endsWith('/velez.mjs') && process.argv[2]) {
   const { readFile } = await import('node:fs/promises'), l = JSON.parse(await readFile(process.argv[2], 'utf8')).items.filter(i => i.tp?.includes('velez'));
   for (const i of l) { const m = motivo(i); console.log(`${m ? 'FUERA ' : 'queda '} ${i.s} | ${i.t}${m ? '  → ' + m : ''}`); }
 }
