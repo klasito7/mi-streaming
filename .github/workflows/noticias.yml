@@ -81,6 +81,12 @@ jobs:
         run: node scripts/fetch-velez.mjs /tmp/datos "$GITHUB_REPOSITORY"
         env:
           YT_KEY: ${{ secrets.YT_KEY }}
+      - name: Programas completos de True Crime (30 minutos o más, cada 12 horas)
+        continue-on-error: true
+        timeout-minutes: 5
+        run: node scripts/fetch-truecrime.mjs /tmp/datos "$GITHUB_REPOSITORY"
+        env:
+          YT_KEY: ${{ secrets.YT_KEY }}
       - name: Temas de 420 time (3 por día, eclécticos)
         continue-on-error: true
         timeout-minutes: 3
