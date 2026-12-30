@@ -34,7 +34,7 @@ const NotiYa = (() => {
     const t = T[i], my = ++seq, k = elegidos()[i], lista = fuentes(k); clearTimeout(t.re);
     if (!otra) { t.n = 0; t.usadas = new Set(); }
     while (t.n < lista.length && t.usadas.has(lista[t.n])) t.n++;
-    t.my = my; t.p = null; t.st = -1; t.at = Date.now(); t.k = k;
+    t.my = my; t.p = null; t.base = null; t.salto = 0; t.viejo = 0; t.st = -1; t.at = Date.now(); t.k = k;
     const vw = t.el.querySelector('.nyv');
     if (t.n >= lista.length) {   // no anduvo ninguna: aviso y pruebo de nuevo en 2 minutos
       t.st = 'no'; if (suena === i) callar();
@@ -50,13 +50,33 @@ const NotiYa = (() => {
       if (!box || t.my !== my) return;
       const p = new YT.Player(f, { events:{
         onReady:() => { if (t.my !== my) return; t.p = p; try { p.setVolume(vol()); suena === i ? p.unMute() : p.mute(); p.playVideo(); } catch {} },
-        onStateChange:e => { if (t.my !== my) return; t.st = e.data; t.at = Date.now(); if (e.data === 0) vivos(true).then(sigue); },   // se cortó el vivo: busco el nuevo
+        onStateChange:e => { if (t.my !== my) return; t.st = e.data; t.at = Date.now(); if (e.data === 2 && !document.hidden) setTimeout(() => { if (t.my === my && t.st === 2) alVivo(t); }, 1500); if (e.data === 0) vivos(true).then(sigue); },   // se cortó el vivo: busco el nuevo
         onError:sigue } });
     }).catch(() => {});
   }
   // si uno se queda 40 s sin arrancar o cargando, paso a la fuente siguiente
   const mira = () => { if (box && !document.hidden) T.forEach((t, i) => { if ((t.st === -1 || t.st === 3) && Date.now() - t.at > 40e3) poner(i, true); }); };
   mira.keep = true; setInterval(mira, 10e3);
+
+  /* ---------- siempre en vivo ----------
+     Con cada corte de internet, anuncio o pausa, YouTube sigue desde donde quedó y el vivo se va atrasando.
+     Comparo el reloj con el minuto del video: si se atrasó más de 10 segundos, salta solo al vivo. */
+  function alVivo(t) { try { t.salto = Date.now(); t.base = null; t.p.seekTo(t.p.getDuration() + 60, true); t.p.playVideo(); } catch {} }
+  const enRobot = v => Object.values(C).some(([, id]) => { const r = robot?.ch?.[id]; return r?.now?.vid === v || r?.lives?.includes(v); });
+  const control = () => { if (!box || document.hidden) return; T.forEach((t, i) => {
+    if (t.st !== 1 || !t.p || Date.now() - t.salto < 8e3) return;
+    try {
+      const d = t.p.getVideoData?.() || {};
+      if (d.isLive === false && !enRobot(d.video_id)) { if (++t.viejo >= 3) { t.viejo = 0; vivos(true).then(() => { if (box && t.st === 1) poner(i, true); }); } return; }   // es la grabación de un vivo que ya terminó: busco el de ahora
+      t.viejo = 0;
+      const dif = Date.now() / 1000 - t.p.getCurrentTime(); if (t.base == null || dif < t.base) t.base = dif;
+      if (dif - t.base > 10) alVivo(t);
+    } catch {} }); };
+  control.keep = true; setInterval(control, 5e3);
+  function todosAlVivo() {
+    vivos(true); T.forEach((t, i) => { if (t.p && (t.st === 1 || t.st === 2 || t.st === 3)) alVivo(t); else poner(i); });
+    const b = box?.querySelector('[data-ny=vivo]'); if (b) { b.textContent = '✓ En vivo'; clearTimeout(b._t); b._t = setTimeout(() => { b.textContent = '● Poner en vivo'; }, 2500); }
+  }
 
   /* ---------- sonido: uno por vez ---------- */
   function pintar() {
@@ -89,7 +109,7 @@ const NotiYa = (() => {
   }
   document.addEventListener('fullscreenchange', () => { if (full && fsNat && !document.fullscreenElement) ampliar(false); });
   addEventListener('keydown', e => { if (full && e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); ampliar(false); } }, true);
-  document.addEventListener('visibilitychange', () => { if (box && !document.hidden) T.forEach(t => { try { if (t.st === 2) t.p?.playVideo(); } catch {} }); });   // al volver, siguen los que frenó el celu
+  document.addEventListener('visibilitychange', () => { if (box && !document.hidden) T.forEach(t => { if (t.p && t.st > 0) alVivo(t); }); });   // al volver, los cuatro saltan al vivo
 
   /* ---------- la sección ---------- */
   function render() {
@@ -97,11 +117,11 @@ const NotiYa = (() => {
     try { Player.closeAll(); } catch {}   // que no quede otro video debajo
     const v = $('v-notiya');
     v.innerHTML = `<div class="ny"><div class="nyg">${elegidos().map((_, i) => `<div class="nyt" data-i="${i}"><div class="nyv"></div><div class="nyb"><select aria-label="Canal del cuadro ${i + 1}">${Object.entries(C).map(([k, x]) => `<option value="${k}">${esc(x[0])}</option>`).join('')}</select><button data-ny="snd"></button></div></div>`).join('')}</div>
-      <div class="nyhead"><p>Tocá 🔇 en el que quieras escuchar.</p><span class="sp"></span><button data-ny="def">Los 4 de siempre</button><button class="pri" data-ny="full">⛶ Pantalla completa</button></div></div>`;
+      <div class="nyhead"><p>Tocá 🔇 en el que quieras escuchar.</p><span class="sp"></span><button data-ny="vivo" title="Lleva los cuatro al vivo">● Poner en vivo</button><button data-ny="def">Los 4 de siempre</button><button class="pri" data-ny="full">⛶ Pantalla completa</button></div></div>`;
     box = v.firstElementChild; T = [...box.querySelectorAll('.nyt')].map(el => ({ el })); suena = -1;
     AudioMgr.register('notiya', sink);
     box.onclick = e => { const b = e.target.closest('[data-ny]'); if (!b) return; const i = +b.closest('.nyt')?.dataset.i, a = b.dataset.ny;
-      if (a === 'snd') sonido(i); else if (a === 're') poner(i); else if (a === 'full') ampliar(!full);
+      if (a === 'snd') sonido(i); else if (a === 're') poner(i); else if (a === 'full') ampliar(!full); else if (a === 'vivo') todosAlVivo();
       else if (a === 'def') { const antes = elegidos(); S.set('notiya', [...DEF]); DEF.forEach((k, j) => { if (antes[j] !== k) poner(j); }); pintar(); } };
     box.onchange = e => { const t = e.target.closest('.nyt'); if (t) cambiar(+t.dataset.i, e.target.value); };
     pintar(); if (Device.mode === 'tv') ampliar(true);   // en la tele, directo a pantalla completa (☰ vuelve)
