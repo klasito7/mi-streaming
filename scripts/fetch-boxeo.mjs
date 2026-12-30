@@ -4,8 +4,8 @@ import { writeFile, mkdir } from 'node:fs/promises';
 const dir = process.argv[2] || '.';
 const UA = { 'User-Agent':'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130 Safari/537.36', 'Accept-Language':'es-AR,es;q=0.9' };
 const BASE = 'https://www.tycsports.com';
-const ENT = { amp:'&', lt:'<', gt:'>', quot:'"', apos:"'", nbsp:' ' };
-const dec = s => s.replace(/&(#x?[0-9a-f]+|\w+);/gi, (m, e) => e[0] === '#' ? String.fromCodePoint(e[1].toLowerCase() === 'x' ? parseInt(e.slice(2), 16) : +e.slice(1)) : ENT[e.toLowerCase()] ?? m);
+const ENT = { amp:'&', lt:'<', gt:'>', quot:'"', apos:"'", nbsp:' ', aacute:'á', eacute:'é', iacute:'í', oacute:'ó', uacute:'ú', ntilde:'ñ', uuml:'ü', Aacute:'Á', Eacute:'É', Iacute:'Í', Oacute:'Ó', Uacute:'Ú', Ntilde:'Ñ', iexcl:'¡', iquest:'¿', ldquo:'“', rdquo:'”', lsquo:'‘', rsquo:'’', laquo:'«', raquo:'»', ndash:'–', mdash:'—', hellip:'…', deg:'°', ordm:'º', ordf:'ª' };
+const dec = s => s.replace(/&(#x?[0-9a-f]+|\w+);/gi, (m, e) => e[0] === '#' ? String.fromCodePoint(e[1].toLowerCase() === 'x' ? parseInt(e.slice(2), 16) : +e.slice(1)) : ENT[e] ?? ENT[e.toLowerCase()] ?? m);
 const txt = s => dec(s.replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim();
 const meta = (h, k) => { const m = h.match(new RegExp(`<meta[^>]+(?:property|name|itemprop)="${k}"[^>]+content="([^"]*)"`, 'i')) || h.match(new RegExp(`<meta[^>]+content="([^"]*)"[^>]+(?:property|name|itemprop)="${k}"`, 'i')); return m ? dec(m[1]) : ''; };
 

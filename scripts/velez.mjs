@@ -12,9 +12,20 @@ const PLANTEL = /tecnico|\bdt\b|entrenador|quinteros|refuerzo|mercado de pases|c
 // recitales y actos en la cancha: nombran a Vélez pero no son del club
 const SHOW = /recital|concierto|preventa|\bshows?\b|gebel|luis miguel|cuarteter|\bgira\b|en vivo en velez|((segunda|tercera|cuarta|otra|nueva) fecha|entradas).*velez|velez.*(venta general|(segunda|tercera|cuarta|nueva) fecha)/;
 
+// otros deportes del club o de clubes con el mismo nombre (el futsal no: ese lo sigue)
+const DEPORTE = /\b(basquet|basket|basquetbol|basketball|baloncesto|voley|volley|voleibol|handball|balonmano|hockey|natacion|patin|gimnasia (artistica|ritmica)|atletismo|rugby|tenis|softbol|aclav|liga federal)\b/;
+export const otroDeporte = t => DEPORTE.test(norm(t));
+// fichas automáticas de resultados y tablas: no son noticias
+const FICHA = /- standings|h2h|marcador en directo|resultados en vivo|^[^:|,]{3,30} vs\.? [^:|,]{3,30}$|que paso un \d|efemerides/;
+const LUGAR = /\b(barrio|calle|avenida|av\.?|plaza|escuela|hospital|localidad|departamento) (dalmacio )?velez/;
+
 export function motivo({ t, s }) {   // '' = es el de Liniers; si no, por qué se va
   const n = norm(t), f = norm(s).trim();
+  if (otroDeporte(n)) return 'otro deporte';
+  if (n.trim().split(/\s+/).length < 3) return 'página del sitio, no una nota';
   if (PROPIAS.test(f)) return '';
+  if (LUGAR.test(n)) return 'barrio, calle o lugar';
+  if (FICHA.test(n)) return 'ficha automática';
   if (!/velez|liniers|amalfitani/.test(n)) return 'no nombra a Vélez en el título';
   if (/liniers|amalfitani/.test(n)) return SHOW.test(n) ? 'recital o acto en la cancha' : '';
   if (OTRO.test(n) && !NACIONALES.test(f) || /chajari|botineros/.test(f)) return 'otro Vélez';

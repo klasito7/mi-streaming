@@ -4,7 +4,8 @@
    lo que viene según las noticias, noticias de Argentina y del mundo, y tus boxeadores.
    ========================================================= */
 const Boxeo = (() => {
-  const BOX = /box|bdp|velada|pelea|nocaut|knock ?out|\bko\b|\bring\b|campe[oó]n (mundial|argentino|sudamericano)/i;
+  const BOX = /\bbox(eo|ing(?! day))?\b|\bboxea|\bbdp\b|nocaut|knock ?out|peso (mosca|gallo|pluma|welter|mediano|crucero|pesado|completo)|t[ií]tulo (fedelatin|latino|sudamericano|mundial) (de|del|cmb|amb|omb|fib)/i;   // boxeo de verdad: "pelea" o "velada" sueltas traían animales, streamers y noticieros
+  const CANAL = c => c.ref?.channelId === 'UCNinc84ljj5vt5e0ILZfVhg';   // Boxeo de Primera: todo lo que transmite vale
   const PROX = /vuelve|esta noche|\bhoy\b|este (viernes|s[aá]bado|domingo|lunes|martes|mi[eé]rcoles|jueves)|cartelera|se presenta|pesaje|enfrentar[aá]|buscar[aá]|ir[aá] por|chocan|se miden|expondr[aá]|debutar[aá]|regresa|previa|todo listo/i;
   const PASADO = /venci[oó]|gan[oó]|noque[oó]|retuvo|perdi[oó]|empat|derrot[oó]|se consagr[oó]|conquist[oó]|cay[oó]|cerr[oó]/i;
   let data = S.get('boxData', null), tab = 'ar', seenLive = new Set(S.get('boxSeen', []));
@@ -18,8 +19,8 @@ const Boxeo = (() => {
     try { const j = await (await fetch(REPO.data + 'boxeo.json?t=' + Math.floor(Date.now() / 600e3))).json(); if (j && j.bdp) { j._at = Date.now(); data = j; S.set('boxData', j); ok = true; } } catch {}
     if (ok && Nav.current === 'boxeo') render();
   }
-  const boxLives = () => db.chans.filter(c => { const s = Canales.status[c.uid] || {}; return s.st === 'live' && !s.prem && BOX.test(s.title || ''); });
-  const boxSoon = () => db.chans.filter(c => { const s = Canales.status[c.uid] || {}; return s.st === 'soon' && BOX.test(s.title || ''); });
+  const boxLives = () => db.chans.filter(c => { const s = Canales.status[c.uid] || {}; return s.st === 'live' && !s.prem && (CANAL(c) || BOX.test(s.title || '')); });
+  const boxSoon = () => db.chans.filter(c => { const s = Canales.status[c.uid] || {}; return s.st === 'soon' && (CANAL(c) || BOX.test(s.title || '')); });
   const favRe = () => B().fav.length ? new RegExp(B().fav.map(f => norm(f).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'i') : null;
   const isFav = t => { const r = favRe(); return !!(r && r.test(norm(t))); };
   const hl = t => { let h = esc(t); B().fav.forEach(f => { const re = new RegExp('(' + f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'ig'); h = h.replace(re, '<mark>$1</mark>'); }); return h; };
@@ -47,7 +48,7 @@ const Boxeo = (() => {
           <h2 class="sec">🔴 Veladas en vivo</h2>
           ${Ver.chips([], 'boxeo en vivo', { label:'Buscar boxeo en vivo en YouTube' })}
           ${lives.length ? `<div class="grid" id="bxLive">${lives.map(Canales.card).join('')}</div>`
-            : `<div class="empty" style="padding:12px;text-align:left">Ahora no hay ninguna velada en vivo en tus canales.<br><span style="font-size:12px">Tip: sumá en 📺 Canales el YouTube de TyC Sports (o el canal donde la transmitan). Cuando un vivo tenga “Boxeo”, “BDP” o “velada” en el título, aparece acá solo y te aviso.</span></div>`}
+            : `<div class="empty" style="padding:12px;text-align:left">Ahora no hay ninguna velada en vivo en tus canales.<br><span style="font-size:12px">Tip: sumá en 📺 Canales el YouTube de TyC Sports (o el canal donde la transmitan). Cuando un vivo tenga “Boxeo” o “BDP” en el título, aparece acá solo y te aviso.</span></div>`}
           ${soon.length ? `<h2 class="sec" style="margin-top:12px">🕒 Próximas transmisiones</h2><div class="grid" id="bxSoon">${soon.map(Canales.card).join('')}</div>` : ''}
           ${viene.length ? `<h2 class="sec" style="margin-top:14px">🗓️ Lo que viene (según las noticias)</h2><div class="news">${viene.map(nitem).join('')}</div>` : ''}
           <h2 class="sec" style="margin-top:14px">🥊 Boxeo de Primera <span class="sp"></span><a class="sm lnk" href="https://www.tycsports.com/boxeo-de-primera.html" target="_blank" rel="noopener" style="font-size:12px;color:var(--mut)">TyC Sports ↗</a></h2>

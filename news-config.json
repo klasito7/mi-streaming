@@ -124,13 +124,13 @@
     {
       "id": "box-ar",
       "label": "Boxeo argentino",
-      "q": "boxeo argentino when:5d",
+      "q": "(boxeo OR boxeador OR boxeadora) (argentino OR argentina) when:10d",
       "hidden": true
     },
     {
       "id": "box-mundo",
       "label": "Boxeo mundial",
-      "q": "boxeo título mundial when:4d",
+      "q": "boxeo (título OR pelea OR campeón) mundial when:4d",
       "hidden": true
     }
   ]

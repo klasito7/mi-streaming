@@ -26,7 +26,28 @@ const Velez = (() => {
     loadingS = false;
     if (Nav.current === 'velez') render();
   }
+  // 📼 Últimos vivos de los medios partidarios: los lee el robot canal por canal (scripts/fetch-velez.mjs), sin buscar por palabra
+  let med = S.get('velezMed', null), medAt = 0, medF = S.get('velezMedF', ''), medMas = false;
+  async function loadMedios() {
+    if (Date.now() - medAt < 10 * 60e3) return; medAt = Date.now();
+    try { const j = await (await fetch(REPO.data + 'velezvivos.json?t=' + Math.floor(Date.now() / 600e3))).json(); if (j?.ch) { med = j; S.set('velezMed', j); if (Nav.current === 'velez') render(); } } catch {}
+  }
+  function mediosBlock() {
+    const C = (med?.ch || []).filter(c => c.vids.length); if (!C.length) return '<div class="empty" style="padding:12px">Cargando los últimos vivos…</div>';
+    const f = C.some(c => c.n === medF) ? medF : '', seen = new Set(), n = {};
+    const todos = C.flatMap(c => c.vids.map(v => ({ ...v, ch:c.n, cid:c.id }))).sort((a, b) => (b.k === 'live') - (a.k === 'live') || Date.parse(b.a) - Date.parse(a.a));
+    // en "Todos": solo vivos, hasta 4 por canal y sin repetir el mismo programa emitido en dos canales. Con un canal elegido: todo lo suyo
+    const L = todos.filter(v => { if (f) return v.ch === f; if (v.k === 'video') return false; const k = norm(v.t).slice(0, 50); if (seen.has(k) || (n[v.ch] || 0) >= 4) return false; seen.add(k); n[v.ch] = (n[v.ch] || 0) + 1; return true; });
+    const hm = s => s >= 3600 ? `${Math.floor(s / 3600)} h ${String(Math.round(s % 3600 / 60)).padStart(2, '0')}` : `${Math.max(1, Math.round(s / 60))} min`;
+    return `<div class="chips" id="vMed"><button data-vm="" class="${f ? '' : 'on'}">Todos</button>${C.map(c => `<button data-vm="${esc(c.n)}" class="${f === c.n ? 'on' : ''}">${esc(c.n)}</button>`).join('')}</div>
+      <div class="vids vmed">${L.slice(0, medMas ? 40 : 8).map(v => `<div class="card" tabindex="0" data-vid="${esc(v.id)}" data-title="${esc(v.ch)}"><div class="thumb" style="background-image:url('https://i.ytimg.com/vi/${esc(v.id)}/mqdefault.jpg')"><span class="vmt ${v.k}">${v.k === 'live' ? '● EN VIVO' : v.k === 'soon' ? 'Programado' : hm(v.d)}</span></div>
+        <div class="info"><div class="n" style="font-size:14px">${esc(v.t)}</div><div class="t" style="min-height:0">${esc(v.ch)} · ${v.k === 'soon' ? esc(new Date(v.a).toLocaleString('es-AR', { weekday:'short', hour:'2-digit', minute:'2-digit', hourCycle:'h23' })) : ago(v.a)}</div></div></div>`).join('')}</div>
+      ${L.length > 8 && !medMas ? '<button id="vMas" style="margin-top:8px">Ver más</button>' : ''}`;
+  }
   // Videos de goles y resúmenes (YouTube). Se buscan cada 12 horas para cuidar la cuota.
+  // Solo de quien tiene los derechos o del club, y de fútbol: nada de básquet, otro Vélez ni videos sueltos
+  const OFICIAL = /^(espn|tnt sports|tyc sports|liga profesional|fox sports|conmebol|copa argentina|dsports|directv sports|telefe|disney)/, OTRA = /b[aá]squet|basket|v[oó]ley|voll?ey|handball|hockey|rugby|aclav|liga federal|chajar[ií]|catamarca|reserva|juveniles|\bsub ?\d/i;
+  const esGol = v => (OFICIAL.test(norm(v.ch || '')) || v.cid === 'UCsUtojmGridIlaAa3P44qbw') && /v[eé]lez/i.test(v.title) && /resumen|gol(es|azo)?\b|highlights|compacto/i.test(v.title) && !OTRA.test(v.title);
   async function loadVideos() {
     if (loadingV || !db.key || (vids && Date.now() - vids.at < 12 * 3600e3)) return;
     loadingV = true;
@@ -34,9 +55,9 @@ const Velez = (() => {
       const after = new Date(Date.now() - 21 * 864e5).toISOString();
       const j = await Canales.yt('search', { part:'snippet', q:'Vélez Sarsfield goles|resumen|highlights', type:'video', order:'date',
         maxResults:25, publishedAfter:after, regionCode:'AR', relevanceLanguage:'es' });
-      const items = j.items.filter(i => norm(i.snippet.title).includes('velez')).slice(0, 12)
+      const items = j.items
         .map(i => ({ vid:i.id.videoId, title:i.snippet.title.replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&'),
-                     ch:i.snippet.channelTitle, d:i.snippet.publishedAt, thumb:i.snippet.thumbnails.medium?.url }));
+                     ch:i.snippet.channelTitle, cid:i.snippet.channelId, d:i.snippet.publishedAt, thumb:i.snippet.thumbnails.medium?.url })).filter(esGol).slice(0, 12);
       vids = { at:Date.now(), items }; S.set('velezVids', vids);
     } catch (e) { vids = { at:Date.now(), items:[], err:e.message }; }
     loadingV = false;
@@ -61,16 +82,17 @@ const Velez = (() => {
 
   function render() {
     const v = $('v-velez');
-    loadSchedule(); loadVideos();
+    loadSchedule(); loadVideos(); loadMedios();
+    const goles = (vids?.items || []).filter(esGol);
     const cat = db.velez.streamCat || db.cats.find(k => norm(k).includes('velez')) || '';
     const chans = Canales.sortChans(db.chans.filter(c => c.cat === cat));
-    const past = chans.flatMap(c => (Canales.status[c.uid]?.past || []).map(p => ({ ...p, ch:c.name }))).sort((a, b) => Date.parse(b.end) - Date.parse(a.end)).slice(0, 6);
     const news = Noticias.byTopic('velez'), ex = Noticias.byTopic('exvelez');
     if (!Noticias.byTopic('velez').length) Noticias.load().then(() => { if (Nav.current === 'velez' && Noticias.byTopic('velez').length) render(); }).catch(() => {});
 
     v.innerHTML = `
       <div class="vhero"><div class="v">V</div><div><h2>Mundo Vélez</h2><p>Partidos, streams, noticias, goles y cómo les va a los ex-Vélez.</p></div></div>
       ${Resumenes.block(it => Resumenes.isTeam(it, 'velez'), '🎬 Resumen del último partido')}
+      <div class="vblock"><h2 class="sec">📼 Últimos vivos de Vélez</h2>${mediosBlock()}</div>
       <div class="vcols">
         <div>
           <div class="vblock"><h2 class="sec">⚽ Partidos</h2>${matchesBlock()}</div>
@@ -81,14 +103,12 @@ const Velez = (() => {
               </select></h2>
             ${cat ? (chans.length ? `<div class="grid" id="vGrid">${chans.map(Canales.card).join('')}</div>` : '<div class="empty" style="padding:12px">No hay canales en esa categoría.</div>')
                   : '<div class="empty" style="padding:12px">Elegí la categoría donde tenés los canales de Vélez (ej: Vélez a Fondo).</div>'}
-            ${past.length ? `<h2 class="sec">Últimos directos</h2><div class="vids" id="vPast">${past.map(vcard).join('')}</div>` : ''}
-            <p class="mut" style="font-size:12px;margin-top:8px">🔜 Resumen de lo que se habló en cada directo: lo armamos en la próxima etapa.</p>
           </div>
           <div class="vblock"><h2 class="sec">🎥 Goles y resúmenes</h2>
             ${!db.key ? '<div class="empty" style="padding:12px">Necesita la clave de YouTube (⚙).</div>'
               : !vids ? '<div class="empty" style="padding:12px">Buscando videos…</div>'
-              : vids.items.length ? `<div class="vids" id="vVids">${vids.items.map(vcard).join('')}</div>`
-              : `<div class="empty" style="padding:12px">${vids.err ? '⚠ ' + esc(niceErr(vids.err)) : 'No encontré videos recientes.'}</div>`}
+              : goles.length ? `<div class="vids" id="vVids">${goles.map(vcard).join('')}</div>`
+              : `<div class="empty" style="padding:12px">${vids.err ? '⚠ ' + esc(niceErr(vids.err)) : 'No hay resúmenes de partidos en las últimas 3 semanas.'}</div>`}
           </div>
         </div>
         <div>
@@ -97,6 +117,8 @@ const Velez = (() => {
         </div>
       </div>`;
     $('vCat').onchange = e => { db.velez.streamCat = e.target.value; save(); render(); };
+    if ($('vMed')) $('vMed').onclick = e => { const b = e.target.closest('[data-vm]'); if (b) { medF = b.dataset.vm; medMas = false; S.set('velezMedF', medF); render(); } };
+    if ($('vMas')) $('vMas').onclick = () => { medMas = true; render(); };
     if ($('vGrid')) Canales.bindGrid($('vGrid'));
     v.querySelectorAll('[data-vid]').forEach(el => el.onclick = () => playVideo(el.dataset.vid, el.dataset.title));
   }

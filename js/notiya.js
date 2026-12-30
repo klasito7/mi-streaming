@@ -96,8 +96,8 @@ const NotiYa = (() => {
     if (box) return;
     try { Player.closeAll(); } catch {}   // que no quede otro video debajo
     const v = $('v-notiya');
-    v.innerHTML = `<div class="ny"><div class="nyhead"><h2>📡 NotiYa</h2><p>Tocá 🔇 en el que quieras escuchar.</p><span class="sp"></span><button data-ny="def">Volver a los 4 de siempre</button><button class="pri" data-ny="full">⛶ Pantalla completa</button></div>
-      <div class="nyg">${elegidos().map((_, i) => `<div class="nyt" data-i="${i}"><div class="nyv"></div><div class="nyb"><select aria-label="Canal del cuadro ${i + 1}">${Object.entries(C).map(([k, x]) => `<option value="${k}">${esc(x[0])}</option>`).join('')}</select><button data-ny="snd"></button></div></div>`).join('')}</div></div>`;
+    v.innerHTML = `<div class="ny"><div class="nyg">${elegidos().map((_, i) => `<div class="nyt" data-i="${i}"><div class="nyv"></div><div class="nyb"><select aria-label="Canal del cuadro ${i + 1}">${Object.entries(C).map(([k, x]) => `<option value="${k}">${esc(x[0])}</option>`).join('')}</select><button data-ny="snd"></button></div></div>`).join('')}</div>
+      <div class="nyhead"><p>Tocá 🔇 en el que quieras escuchar.</p><span class="sp"></span><button data-ny="def">Volver a los 4 de siempre</button><button class="pri" data-ny="full">⛶ Pantalla completa</button></div></div>`;
     box = v.firstElementChild; T = [...box.querySelectorAll('.nyt')].map(el => ({ el })); suena = -1;
     AudioMgr.register('notiya', sink);
     box.onclick = e => { const b = e.target.closest('[data-ny]'); if (!b) return; const i = +b.closest('.nyt')?.dataset.i, a = b.dataset.ny;

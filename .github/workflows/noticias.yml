@@ -75,6 +75,12 @@ jobs:
         run: node scripts/fetch-ytfeeds.mjs /tmp/datos
         env:
           GIST_ID: ${{ secrets.GIST_ID || vars.GIST_ID }}
+      - name: Últimos vivos de los partidarios de Vélez (una vez por hora)
+        continue-on-error: true
+        timeout-minutes: 3
+        run: node scripts/fetch-velez.mjs /tmp/datos "$GITHUB_REPOSITORY"
+        env:
+          YT_KEY: ${{ secrets.YT_KEY }}
       - name: Temas de 420 time (3 por día, eclécticos)
         continue-on-error: true
         timeout-minutes: 3

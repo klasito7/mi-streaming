@@ -220,11 +220,30 @@ const Fulbito = (() => {
       const all = flat(view), r = m => ({ in:0, pre:1, post:2 }[m.state] ?? 3);
       all.sort((a, b) => r(a[0]) - r(b[0]) || (a[0].state === 'post' ? Date.parse(b[0].date) - Date.parse(a[0].date) : Date.parse(a[0].date) - Date.parse(b[0].date)));
       L.innerHTML = all.length ? `<div class="league">${all.map(row).join('')}</div>` : emptyMsg();
-      return;
+      L.insertAdjacentHTML('beforeend', otrasHtml()); return;
     }
     if (ord === 'az') ligas.sort((a, b) => ligaName(a).localeCompare(ligaName(b), 'es'));
     else ligas.sort((a, b) => (favIn(b) - favIn(a)) || imp(a) - imp(b));     // primero donde juega un favorito
     L.innerHTML = ligas.length ? ligas.map(l => `<div class="league"><h3>${view[l].logo ? `<img src="${esc(view[l].logo)}" alt="">` : '🏆'}${esc(ligaName(l))}</h3>${sortM(view[l].events).map(m => matchRow(m, { l })).join('')}</div>`).join('') : emptyMsg();
+    L.insertAdjacentHTML('beforeend', otrasHtml());
+  }
+  /* También se juega: los partidos de ese día en las ligas que NO elegiste (para que no parezca que solo hay una) */
+  const otras = {}; let otrasOn = false;
+  async function loadOtras(k, off, ids) {
+    if (otrasOn) return; otrasOn = true; const m = {};
+    try { (await Promise.all(ids.map(l => board(l, off).then(j => [l, j]).catch(() => [l, null])))).forEach(([l, j]) => { if (j) m[l] = { logo:j.leagues?.[0]?.logos?.[0]?.href, events:evs(j).map(x => ({ ...x, lg:l })) }; }); }
+    finally { otrasOn = false; otras[k] = { at:Date.now(), m }; }
+    if (Nav.current === 'fulbito') render();
+  }
+  function otrasHtml() {
+    const ids = LIGAS.map(l => l[0]).filter(l => !db.futbol.leagues.includes(l)); if (!ids.length) return '';
+    const k = ymd(day), o = otras[k];
+    if (!o || Date.now() - o.at > (day === 0 ? 5 : 30) * 60e3) loadOtras(k, day, ids);
+    if (!o) return '<p class="mut" style="margin-top:12px">Buscando partidos en las otras ligas…</p>';
+    const L = ids.filter(l => o.m[l]?.events.length).sort((a, b) => imp(a) - imp(b));
+    const cu = day === 0 ? 'hoy' : day === -1 ? 'ayer' : day === 1 ? 'mañana' : 'ese día';
+    if (!L.length) return `<p class="mut" style="margin-top:12px">En las otras ligas que sigue FUNVS no hay partidos ${cu}.</p>`;
+    return `<h2 class="sec" style="margin-top:18px">También ${cu}, en ligas que no elegiste</h2>${L.map(l => `<div class="league"><h3>${o.m[l].logo ? `<img src="${esc(o.m[l].logo)}" alt="">` : '🏆'}${esc(ligaName(l))}<span style="flex:1"></span><button class="sm" data-sumar="${l}">＋ Sumar a mis ligas</button></h3>${sortM(o.m[l].events).map(m => matchRow(m, { l })).join('')}</div>`).join('')}`;
   }
   const emptyMsg = () => `<div class="empty">No hay partidos de tus ligas ${day === 0 ? 'hoy' : day === -1 ? 'ayer' : day === 1 ? 'mañana' : 'ese día'}.${Object.keys(view).length ? '' : '<br>Si esto sigue así, puede que la fuente de resultados no esté respondiendo.'}</div>`;
   async function loadMulti() {
@@ -291,6 +310,7 @@ const Fulbito = (() => {
     $('fTeams').onclick = e => { const b = e.target.closest('[data-unfav]'); if (b) { db.futbol.teams = db.futbol.teams.filter(t => t !== b.dataset.unfav); save(); render(); } };
     $('fTeamForm').onsubmit = e => { e.preventDefault(); const t = $('fTeamIn').value.trim(); if (t && !db.futbol.teams.some(x => norm(x) === norm(t))) { db.futbol.teams.push(t); save(); } $('fTeamIn').value = ''; render(); };
     $('fList').onclick = e => {
+      const sm = e.target.closest('[data-sumar]'); if (sm) { e.stopPropagation(); return $('fLigas').querySelector(`[data-liga="${sm.dataset.sumar}"]`)?.click(); }
       const bb = e.target.closest('[data-bell]');
       if (bb) { const B = bell(), id = bb.dataset.bell; if (B[id]) delete B[id]; else B[id] = Date.now();
         for (const k in B) if (Date.now() - B[k] > 4 * 864e5) delete B[k];   // limpio los viejos
