@@ -1,6 +1,14 @@
 /* 🗺️ Mapa de los casos (True Crime → Mapa). Lugares: [lat, lng, qué lugar es, dirección pública (solo si es un lugar público), 1 = se puede afinar con el buscador de direcciones]
    Casas particulares: SIEMPRE por barrio o ciudad, nunca la dirección. Las coordenadas son aproximadas. */
 const CASOS_LUGAR = {
+  robledo:[-34.508, -58.491, 'Zona norte del Gran Buenos Aires'], murano:[-34.613, -58.381, 'Monserrat'], puccio:[-34.471, -58.512, 'San Isidro'],
+  giubileo:[-34.432, -59.128, 'Colonia Montes de Oca, Torres'], muniz:[-37.972, -57.562, 'Barrio La Florida, Mar del Plata'],
+  soledad:[-28.469, -65.779, 'San Fernando del Valle de Catamarca'], bulacio:[-34.545, -58.449, 'Estadio Obras, donde lo detuvieron', 'Avenida del Libertador 7395, Buenos Aires', 1],
+  barreda:[-34.915, -57.955, 'Centro de La Plata'], bru:[-34.925, -57.938, 'Comisaría novena, 5 y 59', 'Calle 5 y 59, La Plata', 1], flores:[-34.638, -58.455, 'Flores'],
+  carrasco:[-38.899, -70.065, 'Cuartel de Zapala'], amia:[-34.6017, -58.3992, 'Pasteur 633', 'Pasteur 633, Buenos Aires', 1], cabezas:[-37.11, -56.90, 'Zona de Pinamar y General Madariaga'],
+  ramallo:[-33.503, -60.064, 'Banco Nación, Villa Ramallo'], cromanon:[-34.6094, -58.4108, 'Bartolomé Mitre 3060, donde funcionaba el boliche', 'Bartolomé Mitre 3060, Buenos Aires', 1],
+  solange:[-34.532, -58.492, 'Florida'], taddei:[-34.653, -58.502, 'Mataderos'], cash:[-24.67, -65.05, 'General Güemes'],
+  once:[-34.6087, -58.4076, 'Estación Once', 'Estación Once, Buenos Aires', 1], lanatta:[-36.03, -60.02, 'General Alvear, la ciudad de la cárcel'],
   fraticelli:[-34.268, -62.713, 'Rufino'], veron:[-26.824, -65.222, 'San Miguel de Tucumán'],
   kosteki:[-34.668, -58.370, 'Estación de Avellaneda, hoy Darío Santillán y Maximiliano Kosteki', 'Estación Darío Santillán y Maximiliano Kosteki, Avellaneda', 1],
   belsunce:[-34.459, -58.914, 'Pilar'], blumberg:[-34.489, -58.505, 'Martínez, donde lo secuestraron'],

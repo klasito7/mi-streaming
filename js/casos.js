@@ -9,7 +9,7 @@ const Casos = (() => {
   const st = () => db.casos = db.casos || {};
   const activo = c => c.e === 'j' || c.e === 't';
   const sigo = c => st().seg?.[c.id] ?? activo(c);   // de entrada seguís los que están abiertos
-  const dm = f => { const [, m, d] = f.split('-'); return (d ? +d + ' ' : '') + MES[m - 1]; }, fecha = f => dm(f) + ' ' + f.slice(0, 4);
+  const dm = f => { const [, m, d] = f.split('-'); return m ? (d ? +d + ' ' : '') + MES[m - 1] : 'En el año'; }, fecha = f => f.length < 7 ? f : dm(f) + ' ' + f.slice(0, 4);
   const notas = c => data?.n?.[c.id] || [];
   const nuevas = () => { const v = st().visto || ''; return CASOS.filter(sigo).flatMap(c => notas(c).filter(x => x.d > v).map(x => ({ ...x, c }))); };
   const safe = u => /^https?:\/\//.test(u) ? esc(u) : '#';
@@ -47,9 +47,9 @@ const Casos = (() => {
   const opt = (v, t, s) => `<option value="${esc(v)}" ${v === s ? 'selected' : ''}>${esc(t)}</option>`;
   function archivo() {
     const pr = [...new Set(CASOS.flatMap(c => c.t))].sort((a, b) => a.localeCompare(b));
-    $('csArch').innerHTML = `<div class="cshead"><h2>Archivo de casos argentinos</h2><p>${CASOS.length} casos de 2000 a 2026, ${CASOS.filter(c => c.e === 'c').length} con condena. Tocá uno para ver su historia judicial. Una persona imputada no es culpable mientras no haya condena.</p></div>
+    $('csArch').innerHTML = `<div class="cshead"><h2>Archivo de casos argentinos</h2><p>${CASOS.length} casos de ${CASOS[0].h[0][0].slice(0, 4)} a ${CASOS_AL.slice(0, 4)}, ${CASOS.filter(c => c.e === 'c').length} con condena. Tocá uno para ver su historia judicial. Una persona imputada no es culpable mientras no haya condena.</p></div>
       <div class="csctl"><input type="search" id="csQ" placeholder="Nombre, lugar o palabra" aria-label="Buscar casos" value="${esc(F.q)}">
-        <select data-f="d" aria-label="Década">${opt('', 'Años: todos', F.d)}${opt('200', '2000 a 2009', F.d)}${opt('201', '2010 a 2019', F.d)}${opt('202', '2020 a 2026', F.d)}</select>
+        <select data-f="d" aria-label="Década">${opt('', 'Años: todos', F.d)}${opt('19', 'Antes del 2000', F.d)}${opt('200', '2000 a 2009', F.d)}${opt('201', '2010 a 2019', F.d)}${opt('202', '2020 a 2026', F.d)}</select>
         <select data-f="e" aria-label="Estado">${opt('', 'Estado: todos', F.e)}${Object.entries(EST).map(([k, t]) => opt(k, t, F.e)).join('')}</select>
         <select data-f="p" aria-label="Prueba">${opt('', 'Prueba: todas', F.p)}${pr.map(t => opt(t, t, F.p)).join('')}</select>
         <select data-f="o" aria-label="Ver como">${opt('nuevo', 'Del más nuevo', F.o)}${opt('viejo', 'Del más viejo', F.o)}${opt('linea', 'Línea de tiempo', F.o)}</select></div>

@@ -24,12 +24,12 @@ const igual = (a, b) => { if (Math.abs(Date.parse(a.d) - Date.parse(b.d)) > 2 * 
 const REDES = /^(facebook|instagram|x|twitter|tiktok|threads|youtube|reddit)(\.com)?$/i;
 // quién cuenta como noticiero
 const NOTICIERO = /noticias|noticiero|\b(tn|c5n|a24(com)?|ln\+?|la nacion|cronica( ?tv)?|canal ?(\d+|siete|trece|doce|diez|nueve)|telefe|telenoche|el ?trece|el ?doce|el nueve|eltrecetv|america( ?tv)?|infobae|tv publica|television publica|clarin|perfil|telam|radio|cadena 3|cba24n?|urgente24|diario|mdz|el destape|el litoral|rosario3|todo ?noticias|net ?tv|ip digital|26 ?tv|efe|dw|cnn|telesur|via pais|aire de santa fe|uno tv|multimedios|gente|pagina ?12)\b/;
-const dia = (f, n) => new Date(Date.parse(f + 'T12:00:00Z') + n * 864e5).toISOString().slice(0, 10), full = f => f.length > 7 ? f : f + '-01';
+const dia = (f, n) => new Date(Date.parse(f + 'T12:00:00Z') + n * 864e5).toISOString().slice(0, 10), full = f => f.length > 7 ? f : f.length > 4 ? f + '-01' : f + '-01-01';
 
 async function notas(c) {
   const hoyD = new Date().toISOString().slice(0, 10), T = [], corto = Date.parse(hoyD) - Date.parse(c.desde) < 40 * 864e5;
   if (corto) for (let d = dia(c.desde, -1); d <= hoyD && T.length < 14; d = dia(d, 3)) T.push([d, dia(d, 4)]);   // caso reciente: de a tres días
-  else for (const [f] of (c.h || [[c.desde]]).slice(0, 10)) T.push([dia(full(f), -1), dia(full(f), f.length > 7 ? 6 : 32)]);   // caso viejo: alrededor de cada momento
+  else for (const [f] of (c.h || [[c.desde]]).filter(h => h[0] >= '2001' && h[0].length > 4).slice(0, 10)) T.push([dia(full(f), -1), dia(full(f), f.length > 7 ? 6 : 32)]);   // caso viejo: alrededor de cada momento
   const q = c.k.slice(0, 3).map(k => `"${k}"`).join(' OR '), out = [];
   for (const [a, b] of T) {
     try {
@@ -45,7 +45,7 @@ const seg = s => { const m = /P(?:(\d+)D)?T?(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/.e
 const yt = async (p, q) => { const u = new URL('https://www.googleapis.com/youtube/v3/' + p); Object.entries({ ...q, key }).forEach(([k, v]) => u.searchParams.set(k, v)); const j = await (await fetch(u, { signal:AbortSignal.timeout(15000) })).json(); if (j.error) throw new Error(j.error.message); return j; };
 async function videos(c) {
   const lugar = (c.l || '').split(',')[0].split(' y ')[0];
-  const j = await yt('search', { part:'id', type:'video', q:`"${c.k[0]}" ${c.arch ? 'caso noticias' : lugar}`, maxResults:50, publishedAfter:dia(c.desde, -1) + 'T00:00:00Z', regionCode:'AR', relevanceLanguage:'es', order:'relevance' });
+  const j = await yt('search', { part:'id', type:'video', q:`"${c.k[0]}" ${c.arch ? 'caso noticias' : lugar}`, maxResults:50, publishedAfter:(c.desde < '2005-05-01' ? '2005-04-23' : dia(c.desde, -1)) + 'T00:00:00Z', regionCode:'AR', relevanceLanguage:'es', order:'relevance' });
   const ids = (j.items || []).map(x => x.id.videoId).filter(Boolean); if (!ids.length) return [];
   return ((await yt('videos', { part:'snippet,contentDetails,status', id:ids.join(',') })).items || [])
     .filter(v => v.snippet.liveBroadcastContent === 'none' && v.status?.embeddable !== false && seg(v.contentDetails.duration) >= 40 && nombra(c, v.snippet.title) && NOTICIERO.test(nz(v.snippet.channelTitle).trim()))
@@ -54,7 +54,7 @@ async function videos(c) {
 // los nuevos primero; después los que siguen en curso (cada 6 h el primer mes); los del Archivo, una vez y cada 60 días
 const espera = c => { const e = Date.now() - Date.parse(c.desde); return e < 30 * 864e5 ? 5.5 * H : !c.arch && e < 120 * 864e5 ? 72 * H : 60 * 24 * H; };
 const cola = CASOS.filter((c, i) => CASOS.findIndex(x => x.id === c.id) === i).filter(c => { const x = idx.c[c.id]; return !x || Date.now() - Date.parse(x.at) > espera(c) || (x.k && x.k !== c.k.join('|')); })
-  .sort((a, b) => (!!idx.c[a.id] - !!idx.c[b.id]) || (!!a.arch - !!b.arch));
+  .sort((a, b) => (!!idx.c[a.id] - !!idx.c[b.id]) || (!!a.arch - !!b.arch) || (!!b.pri - !!a.pri));   // pri: los que pediste primero
 let n = 0;
 for (const c of cola) {
   if (n >= POR_PASADA || !key || idx.busq >= POR_DIA) break; n++;

@@ -10,7 +10,7 @@ const Recon = (() => {
   const caso = id => todos().find(c => c.id === id);
   const listo = c => !!idx?.c?.[c.id];
   const DIA = d => new Date(d).toLocaleDateString('en-CA', { timeZone:'America/Argentina/Buenos_Aires' });
-  const fecha = (f, largo) => { const [a, m, d] = f.split('-'); const x = new Date(+a, m - 1, +d || 1, 12); return x.toLocaleDateString('es-AR', d ? { ...(largo ? { weekday:'long' } : {}), day:'numeric', month:'long', year:'numeric' } : { month:'long', year:'numeric' }); };
+  const fecha = (f, largo) => { const [a, m, d] = f.split('-'); const x = new Date(+a, m - 1, +d || 1, 12); if (!m) return a; return x.toLocaleDateString('es-AR', d ? { ...(largo ? { weekday:'long' } : {}), day:'numeric', month:'long', year:'numeric' } : { month:'long', year:'numeric' }); };
   const hm = s => s >= 3600 ? `${Math.floor(s / 3600)}:${String(Math.floor(s % 3600 / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}` : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
   const link = u => /^https?:\/\//.test(u) ? esc(u) : '#';
   const visible = () => el && el.isConnected && !el.hidden && Nav.current === 'truecrime' && !!$('rcCaso');
@@ -21,24 +21,24 @@ const Recon = (() => {
     try { D[id] = { ...(await traer('recon-' + id)), t:Date.now() }; } catch { D[id] = { n:[], v:[], t:Date.now(), mal:1 }; }
     if (visible() && sel === id) pinta();
   }
-  /* junta todo por día; si el caso lleva años, lo que no cae en un momento importante se agrupa por mes */
+  /* junta todo por día; si el caso lleva meses, lo que no cae en un momento importante se agrupa por mes; si lleva años, por año */
   function grupos(c, d) {
-    const G = {}, H = c.h || [], fin = Math.max(...[...(d.n || []), ...(d.v || [])].map(x => Date.parse(x.d)), Date.parse(c.desde)), largo = fin - Date.parse(c.desde) > 60 * 864e5;
+    const G = {}, H = c.h || [], fin = Math.max(...[...(d.n || []), ...(d.v || [])].map(x => Date.parse(x.d)), Date.parse(c.desde)), largo = fin - Date.parse(c.desde) > 60 * 864e5, anios = fin - Date.parse(c.desde) > 3 * 365 * 864e5;   // caso de años: lo suelto va por año de publicación
     const g = k => G[k] = G[k] || { f:k, h:[], v:[], n:[] };
     H.forEach(([f, t]) => g(f).h.push(t));
     const donde = x => { const k = DIA(x.d); if (!largo || G[k]) return k; const m = k.slice(0, 7); if (G[m]) return m;
-      const cerca = H.map(h => h[0]).filter(f => f.length > 7 && f <= k && Date.parse(k) - Date.parse(f) <= 6 * 864e5).sort().pop(); return cerca || m; };
+      const cerca = H.map(h => h[0]).filter(f => f.length > 7 && f <= k && Date.parse(k) - Date.parse(f) <= 6 * 864e5).sort().pop(); return cerca || (anios ? k.slice(0, 4) : m); };
     (d.v || []).forEach(x => g(donde(x)).v.push(x)); (d.n || []).forEach(x => g(donde(x)).n.push(x));
     return Object.values(G).sort((a, b) => (a.f < b.f ? -1 : 1) * (orden === 'viejo' ? 1 : -1));
   }
-  const video = x => `<button class="rcv" data-v="${esc(x.v)}" data-c="${esc(x.c)}"><span class="rcth" style="background-image:url('https://i.ytimg.com/vi/${esc(x.v)}/mqdefault.jpg')"><i>${hm(x.s)}</i></span><b>${esc(x.t)}</b><small>${esc(x.c)} · ${new Date(x.d).toLocaleTimeString('es-AR', { hour:'2-digit', minute:'2-digit', hourCycle:'h23' })}</small></button>`;
+  const video = x => `<button class="rcv" data-v="${esc(x.v)}" data-c="${esc(x.c)}"><span class="rcth" style="background-image:url('https://i.ytimg.com/vi/${esc(x.v)}/mqdefault.jpg')"><i>${hm(x.s)}</i></span><b>${esc(x.t)}</b><small>${esc(x.c)} · ${Date.now() - Date.parse(x.d) < 60 * 864e5 ? new Date(x.d).toLocaleTimeString('es-AR', { hour:'2-digit', minute:'2-digit', hourCycle:'h23' }) : new Date(x.d).toLocaleDateString('es-AR', { day:'numeric', month:'short', year:'numeric' })}</small></button>`;
   const nota = x => `<li><a href="${link(x.l)}" target="_blank" rel="noopener">${esc(x.t)}</a><small>${esc(x.s || '')}</small></li>`;
   function dia(g) {
     const ab = abiertos.has(g.f), nv = ab ? 99 : 4, nn = ab ? 99 : 4, mas = Math.max(0, g.v.length - nv) + Math.max(0, g.n.length - nn);
-    return `<section class="rcd"><h3>${esc(fecha(g.f, true))}</h3>${g.h.map(t => `<p class="rch">${esc(t)}</p>`).join('')}
+    return `<section class="rcd"><h3>${g.f.length < 7 && !g.h.length ? 'Publicado en ' + g.f : esc(fecha(g.f, true))}</h3>${g.h.map(t => `<p class="rch">${esc(t)}</p>`).join('')}
       ${g.v.length ? `<div class="rcvs">${g.v.slice(0, nv).map(video).join('')}</div>` : ''}
       ${g.n.length ? `<ul class="csnot">${g.n.slice(0, nn).map(nota).join('')}</ul>` : ''}
-      ${mas ? `<button class="sm" data-mas="${g.f}">Ver ${mas} más de este día</button>` : ''}</section>`;
+      ${mas ? `<button class="sm" data-mas="${g.f}">Ver ${mas} más</button>` : ''}</section>`;
   }
   function pinta() {
     if (!el) return; const T = todos(), c = caso(sel) || RECON[0], d = D[c.id]; sel = c.id;
