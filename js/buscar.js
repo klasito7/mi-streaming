@@ -19,7 +19,7 @@ const Buscar = (() => {
     const G = [];
     const grp = (title, arr) => { if (arr.length) G.push(`<h4>${title}</h4>` + arr.slice(0, 6).join('')); };
     // secciones
-    grp('Secciones', ['ver', 'deportes', 'escuchar', 'midia', 'jugar', 'inicio', 'canales', 'radios', 'calendario', 'fulbito', 'prode', 'motor', 'boxeo', 'series', 'peliculas', 'truecrime', 'nostalgia', 'musica', 'rap', '420', 'momentos', 'programones', 'novedades', 'noticias', 'velez', 'juegos', 'wrapped']
+    grp('Secciones', ['ver', 'deportes', 'escuchar', 'midia', 'jugar', 'inicio', 'canales', 'notiya', 'radios', 'calendario', 'fulbito', 'prode', 'motor', 'boxeo', 'series', 'peliculas', 'truecrime', 'nostalgia', 'musica', 'rap', '420', 'momentos', 'programones', 'novedades', 'noticias', 'velez', 'juegos', 'wrapped']
       .filter(id => has(Nav.label(id), q)).map(id => item('➡️', Nav.label(id), '', () => Nav.go(id))));
     // casos de True Crime
     grp('Casos (True Crime)', CASOS.filter(c => has([c.n, c.l, ...c.k].join(' '), q)).map(c => item('🗂️', c.n, c.l + ' · ' + c.h[0][0].slice(0, 4), () => Casos.abrir(c.id))));

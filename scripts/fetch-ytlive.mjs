@@ -5,6 +5,7 @@
 // Uso: node scripts/fetch-ytlive.mjs carpeta_salida [usuario/repo]
 import { writeFile, readFile, mkdir } from 'node:fs/promises';
 import { readDb } from './gist.mjs';
+import { NOTIYA } from './notiya.mjs';
 const dir = process.argv[2] || '.', repo = process.argv[3] || 'klasito7/mi-streaming';
 await mkdir(dir, { recursive:true });
 const key = process.env.YT_KEY, SEARCH_MAX = 45, PER_RUN = 4;   // búsquedas por día y por pasada: 100 unidades cada una
@@ -16,7 +17,7 @@ const done = async () => { await writeFile(dir + '/ytlive.json', JSON.stringify(
 const db = await readDb().catch(() => null);
 if (!key || !db) { await done(); console.log('Vivos: falta YT_KEY o la config'); process.exit(0); }
 const yt = async (p, q) => { const u = new URL('https://www.googleapis.com/youtube/v3/' + p); Object.entries({ ...q, key }).forEach(([k, v]) => u.searchParams.set(k, v)); const j = await (await fetch(u)).json(); if (j.error) throw new Error(j.error.message); return j; };
-const cids = [...new Set((db.chans || []).filter(c => c.platform === 'youtube' && c.ref?.channelId && !c.ref.video).map(c => c.ref.channelId))];
+const cids = [...new Set((db.chans || []).filter(c => c.platform === 'youtube' && c.ref?.channelId && !c.ref.video).map(c => c.ref.channelId).concat(NOTIYA.map(x => x[0])))];
 for (const k of Object.keys(out.ch)) if (!cids.includes(k)) delete out.ch[k];
 cids.forEach(c => out.ch[c] = out.ch[c] || { lives:[], s:0 });
 // 📊 cuánto lleva gastado FUNVS en tus aparatos (solo números)
@@ -35,7 +36,7 @@ for (let i = 0; i < pedir.length; i += 50) {
 }
 const en = v => info[v]?.snippet.liveBroadcastContent === 'live', prox = v => info[v]?.snippet.liveBroadcastContent === 'upcoming';
 const ended = [], nm = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
-const nombre = Object.fromEntries((db.chans || []).filter(c => c.ref?.channelId).map(c => [c.ref.channelId, nm(c.name)]));
+const nombre = Object.fromEntries([...NOTIYA.map(([c, n]) => [c, nm(n)]), ...(db.chans || []).filter(c => c.ref?.channelId).map(c => [c.ref.channelId, nm(c.name)])]);
 const estado = c => {   // el principal: el que tiene el nombre del canal en el título y, si no, el que más gente mira (los estrenos, al final)
   const o = out.ch[c], ids = [...new Set([...o.lives, ...feed(c)])], prem = v => { const d = info[v].contentDetails?.duration; return !!d && d !== 'P0D'; }, vw = v => +info[v].liveStreamingDetails?.concurrentViewers || 0, p = v => (prem(v) ? 0 : 2) + ((nombre[c] || '').length > 2 && ` ${nm(info[v].snippet.title)} `.includes(` ${nombre[c]} `) ? 1 : 0);
   const l = ids.filter(en).sort((a, b) => p(b) - p(a) || vw(b) - vw(a)), s = ids.filter(prox).filter(v => Date.parse(info[v].liveStreamingDetails?.scheduledStartTime) > Date.now() - 3 * 3600e3).sort((a, b) => Date.parse(info[a].liveStreamingDetails.scheduledStartTime) - Date.parse(info[b].liveStreamingDetails.scheduledStartTime))[0], v = l[0] || s;

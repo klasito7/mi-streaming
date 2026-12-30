@@ -3397,3 +3397,14 @@ body.gs-verano26 .zosd { color:#fff; text-shadow:3px 3px 0 var(--vr-n), 0 0 10px
 @media (max-width:600px) { .csh li { grid-template-columns:86px minmax(0,1fr); gap:10px; } .cshead h2 { font-size:24px; } }
 .mapmk.cspt i, .mapley .cspt { display:block; width:18px; height:18px; border-radius:50%; background:#1d4ed8; border:3px solid #fff; } .mapmk.cszn i, .mapley .cszn { display:block; width:26px; height:26px; border-radius:50%; background:rgba(29,78,216,.28); border:2px solid #1d4ed8; }
 .mappop p { color:#333; } .mapley { padding:10px 6px; font-size:13px; line-height:2.2; } .mapley i { display:inline-block !important; vertical-align:middle; margin-right:6px; } .mappop a { align-self:center; color:#1d4ed8; font-size:13px; } .mappop button { color:#111; min-height:34px; }
+/* 📡 NotiYa: 4 noticieros a la vez */
+.nyhead { display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; margin-bottom:10px; } .nyhead h2 { font-family:Oswald, system-ui, sans-serif; font-size:24px; } .nyhead p { color:var(--mut); font-size:14px; } .nyhead .sp { flex:1; } .nyhead button { min-height:40px; }
+.nyg { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:8px; max-width:calc((100vh - 380px) * 1.7778); min-width:min(100%, 640px); margin:0 auto; }
+.nyt { background:var(--panel); border:2px solid var(--line); border-radius:10px; overflow:hidden; display:flex; flex-direction:column; min-width:0; } .nyt.on { border-color:#fff; }
+.nyv { position:relative; aspect-ratio:16/9; background:#000; } .nyv iframe { position:absolute; inset:0; width:100%; height:100%; border:0; }
+.nyno { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; padding:6px; text-align:center; font-size:13px; } .nyno .btns { margin:0; flex-wrap:wrap; justify-content:center; }
+.nyb { display:flex; gap:6px; padding:5px; } .nyb select { flex:1; min-width:0; min-height:40px; font-weight:600; } .nyb button { flex:none; width:46px; min-height:40px; padding:0; font-size:18px; } .nyt.on .nyb button { background:var(--acc); }
+.nyb select:focus-visible, .ny button:focus-visible { outline:3px solid #fff; outline-offset:-1px; }
+.nyfull { position:fixed; inset:0; z-index:90; background:#000; display:flex; flex-direction:column; padding:4px; } .nyfull .nyhead { margin:0 0 4px; justify-content:flex-end; } .nyfull .nyhead > :not([data-ny=full]) { display:none; } .nyfull .nyhead button { min-height:34px; padding:3px 12px; }
+.nyfull .nyg { flex:1; min-height:0; width:100%; max-width:none; min-width:0; grid-template-rows:repeat(2, minmax(0, 1fr)); gap:4px; } .nyfull .nyt { border-radius:4px; } .nyfull .nyv { flex:1; min-height:0; aspect-ratio:auto; } .nyfull .nyb { padding:2px; } .nyfull .nyb select, .nyfull .nyb button { min-height:32px; padding-block:2px; }
+@media (max-width:600px) { .nyg { gap:6px; } .nyhead p { flex-basis:100%; order:3; } .nyhead [data-ny=def] { order:4; } }

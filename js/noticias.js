@@ -42,7 +42,7 @@ const Noticias = (() => {
           <button data-f="all" class="${filter === 'all' ? 'on' : ''}">Todo</button>
           ${topics.map(t => `<button data-f="${t.id}" class="${filter === t.id ? 'on' : ''}">${esc(t.label)}</button>`).join('')}
         </div>
-        <button id="nBoard" class="pri">📺 FUNVS Noticias</button><button id="nAlMin">⚙ Al minuto</button><button id="nEdit">Temas y fuentes</button>
+        <button id="nYa">📡 NotiYa: 4 en vivo</button><button id="nBoard" class="pri">📺 FUNVS Noticias</button><button id="nAlMin">⚙ Al minuto</button><button id="nEdit">Temas y fuentes</button>
       </div>
       <p class="mut" style="font-size:12px;margin:-4px 2px 10px">${db.news.sources.length ? db.news.sources.length + ' fuentes elegidas' : 'Todas las fuentes'} · actualizado ${ago(data.updated)}</p>
       ${filter === 'actualidad' ? '<div id="nAct"></div>' : list(items, limit)}
@@ -51,7 +51,7 @@ const Noticias = (() => {
     HScroll.attach($('nTabs'));
     if (filter === 'actualidad') Actualidad.render($('nAct'));
     $('nEdit').onclick = () => { editing = true; render(); };
-    $('nBoard').onclick = () => FNoticias.open(); $('nAlMin').onclick = () => AlMinuto.open();
+    $('nYa').onclick = () => Nav.go('notiya'); $('nBoard').onclick = () => FNoticias.open(); $('nAlMin').onclick = () => AlMinuto.open();
     if ($('nMore')) $('nMore').onclick = () => { limit += 60; render(); };
   }
 

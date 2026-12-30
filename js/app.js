@@ -83,6 +83,7 @@ const FUNVSApp = (() => {
     if (Nostalgia.enSolo) { Nostalgia.salir(); return true; }   // 🛋️ sillón a pantalla completa
     if (Casa.on && !document.querySelector('dialog[open]')) { Casa.cerrar(); return true; }   // 📺 el living
     if (window.MoreMenu?.open) { MoreMenu.close(); return true; }
+    if (NotiYa.enFull && !document.querySelector('dialog[open]')) { NotiYa.ampliar(false); return true; }   // 📡 NotiYa a pantalla completa
     if (typeof Diag !== 'undefined' && Diag.on) { Diag.hide(); return true; }
     if (typeof FNoticias !== 'undefined' && FNoticias.on) { FNoticias.close(); return true; }   // 📺 FUNVS Noticias
     if (document.body.classList.contains('oscuro')) { Humor.salirNegro(); return true; }   // 🌙 Atrás sale del modo dormir

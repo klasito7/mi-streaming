@@ -31,7 +31,7 @@ const Control = (() => {
       case 'go': Nav.go(o.s); break;
       case 'sleep': Reloj.sleepIn(o.m); break;
       case 'tanda': Tanda.play(); break;
-      case 'off': try { Player.closeAll(); Radio.stop(); Musica.stop(); } catch {} break;
+      case 'off': try { Player.closeAll(); NotiYa.cerrar(); Radio.stop(); Musica.stop(); } catch {} break;
     }
     if (!['key', 'vol'].includes(o.c)) toast('📱 ' + ({ ch:'Canal', num:'Canal ' + o.n, play:'Canal', radio:'Radio', music:'Música', toggle:'Pausa / seguir', mute:'Silencio', tv:'Pantalla TV', search:'Buscar: ' + o.q, go:'Sección', sleep:'Apagado', off:'Apagar todo', back:'Atrás', menu:'Ajustes' }[o.c] || o.c), { cls:'info zapt', ms:1200 });
   }

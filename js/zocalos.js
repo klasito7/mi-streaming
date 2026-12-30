@@ -83,7 +83,7 @@ const Zocalos = (() => {
   function apagar() {   // baja el volumen de a poco y apaga
     sleepAt = 0; const s = AudioMgr.active && AudioMgr.sink(AudioMgr.active); let v = 1; try { v = s?.getVol?.() ?? 1; } catch {}
     const v0 = v, t = setInterval(() => { v -= v0 / 20; try { s?.setVol?.(Math.max(0, v)); } catch {}
-      if (v <= 0) { clearInterval(t); try { Player.closeAll(); } catch {} try { Radio.stop(); } catch {} try { Musica.stop(); } catch {} try { TV.close(); } catch {} try { s?.setVol?.(v0); } catch {} S.set('vol', v0); } }, 1000);
+      if (v <= 0) { clearInterval(t); try { Player.closeAll(); NotiYa.cerrar(); } catch {} try { Radio.stop(); } catch {} try { Musica.stop(); } catch {} try { TV.close(); } catch {} try { s?.setVol?.(v0); } catch {} S.set('vol', v0); } }, 1000);
   }
   function tarde() {
     const n = new Date(), h = n.getHours(); if (h < 0 || h >= 4 || sleepAt || !viendo() || !AudioMgr.active) return;

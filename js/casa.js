@@ -11,7 +11,7 @@ const Casa = (() => {
   const SEC = [['inicio', '🪟', 'Ahora'], ['ver', '📼', 'Ver'], ['deportes', '⚽', 'Deportes'], ['escuchar', '🎧', 'Escuchar'], ['figus', '📒', 'Colección'], ['midia', '🖼️', 'Mi día'], ['jugar', '🎮', 'Entretenimiento']];
   function abrir() {
     if (f || !puesta()) return;
-    try { Player.closeAll(); } catch {}   // no quedan dos videos sonando
+    try { Player.closeAll(); NotiYa.cerrar(); } catch {}   // no quedan dos videos sonando
     f = document.createElement('iframe'); f.id = 'casaFrame'; f.title = 'Living de tVnostalgiaS'; f.allow = 'autoplay; fullscreen; encrypted-media; screen-wake-lock'; f.allowFullscreen = true;
     f.src = 'tvnostalgias/?tema=1' + (Lite.on || Lite.tv ? '&liviano=1' : ''); f.onload = () => f?.contentWindow?.focus();
     document.body.appendChild(f); document.documentElement.classList.add('casaon'); pintar();

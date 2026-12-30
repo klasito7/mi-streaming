@@ -3,10 +3,11 @@
 // Uso: node scripts/fetch-ytfeeds.mjs carpeta_salida
 import { writeFile, mkdir } from 'node:fs/promises';
 import { readDb } from './gist.mjs';
+import { NOTIYA } from './notiya.mjs';
 const dir = process.argv[2] || '.';
 await mkdir(dir, { recursive:true });
 const db = await readDb().catch(() => null);
-const ids = [...new Set([...(db?.chans || []), ...(db?.series?.chans || [])].filter(c => c.platform === 'youtube' && c.ref?.channelId && !c.ref.video).map(c => c.ref.channelId))];
+const ids = [...new Set([...(db?.chans || []), ...(db?.series?.chans || [])].filter(c => c.platform === 'youtube' && c.ref?.channelId && !c.ref.video).map(c => c.ref.channelId).concat(NOTIYA.map(x => x[0])))];
 const ch = {};
 const one = async cid => {
   try {

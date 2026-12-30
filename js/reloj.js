@@ -26,7 +26,7 @@ const Reloj = (() => {
   function restoreVol() { const s = sink(); if (baseVol != null && s?.setVol) try { s.setVol(baseVol); } catch {} baseVol = null; }
   function allOff() {
     const s = sink(), v = baseVol; if (s?.setVol && v != null) try { s.setVol(v); } catch {}   // la próxima vez suena con el volumen de siempre
-    try { Player.closeAll(); } catch {} try { Radio.stop(); } catch {} try { Musica.stop(); } catch {}
+    try { Player.closeAll(); NotiYa.cerrar(); } catch {} try { Radio.stop(); } catch {} try { Musica.stop(); } catch {}
     try { if ($('player').classList.contains('tvmode')) TV.close(); } catch {}
     baseVol = null; toast('🌙 Buenas noches', { ms:4000 });
   }
