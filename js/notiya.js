@@ -42,7 +42,7 @@ const NotiYa = (() => {
       t.re = setTimeout(() => { if (box && t.my === my) vivos(true).then(() => { if (box && t.my === my) poner(i); }); }, 120e3); return;
     }
     const v = lista[t.n]; t.usadas.add(v);
-    const f = document.createElement('iframe'); f.title = C[k][0] + ' en vivo'; f.allow = 'autoplay; fullscreen; encrypted-media; picture-in-picture'; f.allowFullscreen = true;
+    const f = document.createElement('iframe'); f.title = C[k][0] + ' en vivo'; f.allow = 'autoplay; fullscreen; encrypted-media; picture-in-picture'; f.tabIndex = -1;   // solo imagen: ni mouse ni teclado entran al reproductor de YouTube
     f.src = `https://www.youtube.com/embed/${v ? v + '?' : 'live_stream?channel=' + C[k][1] + '&'}autoplay=1&mute=1&playsinline=1&enablejsapi=1&controls=0&rel=0&iv_load_policy=3&disablekb=1&fs=0&origin=${encodeURIComponent(location.origin)}`;
     vw.replaceChildren(f);
     const sigue = () => { if (box && t.my === my) poner(i, true); };
