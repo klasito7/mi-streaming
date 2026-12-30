@@ -1,6 +1,7 @@
 /* 🗞️ Todo lo que se fue sumando a FUNVS. Lo usan la sección Novedades (js/novedades.js) y el diario de tVnostalgiaS.
    Al publicar algo nuevo se agrega una línea ARRIBA de todo: [fecha, tema, título, qué es, sección a la que lleva (o '')] */
 const NOVEDADES = [
+  ['2026-12-30', 'Tele', '🔎 Racconto en True Crime', 'Los programas completos de Martín Candalaft, en su propio canal 24/7.', 'truecrime'],
   ['2026-12-30', 'Tele', '🧬 Autopsia y datos clave', 'Cada caso de True Crime muestra quién, cómo, las penas y qué dijo la autopsia. En Reconstrucción se juntan las notas y los videos forenses.', 'truecrime'],
   ['2026-12-30', 'Tele', '🗂️ 20 casos históricos', 'En el Archivo de True Crime: Cromañón, la triple fuga de los Lanatta, Once, Cabezas, María Soledad, AMIA, Puccio, Robledo Puch, Barreda, Yiya Murano y más.', 'truecrime'],
   ['2026-12-30', 'Tele', '📺 Reconstrucción de casos', 'En True Crime: un caso contado día por día, con los videos de los noticieros y las notas de cada fecha. Podés sumar el que quieras.', 'truecrime'],

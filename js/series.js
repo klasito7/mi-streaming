@@ -7,7 +7,9 @@ const T247 = {};   // todas las secciones 24/7 (Series, Películas…), por clav
 function make247(C) {
   const EPOCH = Date.UTC(2026, 0, 1) / 1000, P = C.p, SEC = C.key;
   let cache = S.get(C.key + 'Cache', {}), busy = {}, grp = 'all', editing = null;
-  const SR = () => { db[C.key] = db[C.key] || {}; const s = db[C.key]; s.title = s.title || C.title; s.icon = s.icon || C.icon; s.groups = s.groups || C.groups || [C.title]; s.chans = s.chans || (C.base || []).map(c => ({ ...c })); return s; };   // C.base: los que vienen de arranque (si los borrás, no vuelven)
+  const SR = () => { db[C.key] = db[C.key] || {}; const s = db[C.key]; s.title = s.title || C.title; s.icon = s.icon || C.icon; s.groups = s.groups || C.groups || [C.title]; s.chans = s.chans || (C.base || []).map(c => ({ ...c }));
+    (C.nuevos || []).forEach(id => { if (s.sumados?.includes(id)) return; const c = C.base.find(x => x.id === id); if (!s.chans.some(x => x.id === id || (x.channelId && x.channelId === c.channelId))) s.chans.push({ ...c }); (s.sumados = s.sumados || []).push(id); });   // los que se agregan después, una sola vez
+    return s; };   // C.base: los que vienen de arranque (si los borrás, no vuelven)
   const saveCache = () => { try { S.set(C.key + 'Cache', cache); } catch { cache = {}; } };
 
   /* ---------- Videos de la fuente, con su duración ---------- */
@@ -358,9 +360,10 @@ function make247(C) {
 const Series = make247({ key:'series', p:'', title:'Series', icon:'📼', uidp:'s247_', sub:'Canales 24/7: capítulos al azar sin parar, como un canal en vivo.', ej:'(por ejemplo, el de Policías en Acción)' });
 const Peliculas = make247({ key:'peliculas', p:'pe', title:'Películas', icon:'🎬', uidp:'p247_', sub:'Películas 24/7: películas al azar sin parar, como un canal de cine.', ej:'con películas completas' });
 // 🔎 True Crime: solo programas completos (min). Los tres de arranque los lee y mide el robot (scripts/fetch-truecrime.mjs)
-const TrueCrime = make247({ key:'truecrime', host:'tcVer', p:'tc', title:'True Crime', icon:'🔎', uidp:'tc247_', dias:1, min:30 * 60, robot:{ tc_barbano:'barbano', tc_perito:'perito', tc_dinosaur:'dinosaur' }, sub:'Casos policiales reales, sin parar. Solo programas completos, de 30 minutos o más.', ej:'de casos reales', base:[
+const TrueCrime = make247({ key:'truecrime', host:'tcVer', p:'tc', title:'True Crime', icon:'🔎', uidp:'tc247_', dias:1, min:30 * 60, robot:{ tc_barbano:'barbano', tc_perito:'perito', tc_dinosaur:'dinosaur', tc_racconto:'racconto' }, nuevos:['tc_racconto'], sub:'Casos policiales reales, sin parar. Solo programas completos, de 30 minutos o más.', ej:'de casos reales', base:[
   { id:'tc_barbano', name:'Barbano en hechos reales', group:'True Crime', kind:'playlist', ref:'PLoj6SpXtMWSCusJRobUFR1_hNzks9Dh8X' },
   { id:'tc_perito', name:'El Perito', group:'True Crime', kind:'playlist', ref:'PLPXxTLJu-5ZQ' },
-  { id:'tc_dinosaur', name:'Dinosaur Vlogs', group:'True Crime', kind:'channel', handle:'@DinosaurVlogs' } ] });
+  { id:'tc_dinosaur', name:'Dinosaur Vlogs', group:'True Crime', kind:'channel', handle:'@DinosaurVlogs' },
+  { id:'tc_racconto', name:'Racconto, de Martín Candalaft', group:'True Crime', kind:'channel', channelId:'UCYfRZtKaitm8k25KlBjQ2rw' } ] });
 // el reproductor pregunta por el siguiente video sin saber de qué sección es
 const T247any = { enTemp:(id, v) => (Object.values(T247).find(t => t.owns(id)) || Series).enTemp(id, v), tempSel:id => (Object.values(T247).find(t => t.owns(id)) || Series).tempSel(id), elegirTemp:(id, s) => (Object.values(T247).find(t => t.owns(id)) || Series).elegirTemp(id, s), stepFor:(id, ...a) => (Object.values(T247).find(t => t.owns(id)) || Series).stepFor(id, ...a), vidOf:(id, v) => (Object.values(T247).find(t => t.owns(id)) || Series).vidOf(id, v), now:id => (Object.values(T247).find(t => t.owns(id)) || Series).now(id), nextFor:id => (Object.values(T247).find(t => t.owns(id)) || Series).nextFor(id), randomFor:id => (Object.values(T247).find(t => t.owns(id)) || Series).randomFor(id) };
