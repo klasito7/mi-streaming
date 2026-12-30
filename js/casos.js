@@ -27,6 +27,7 @@ const Casos = (() => {
     return `<details class="cs cs-${c.e}" id="cs-${c.id}"><summary><span class="csn"><b>${esc(c.n)}</b><small>${esc(c.l)} · ${fecha(c.h[0][0])}</small></span><span class="cse">${EST[c.e]}</span></summary>
       <div class="csb"><p>${esc(c.r)}</p>
         <div class="cshoy"><h4>Cómo está hoy</h4><p>${esc(c.y)}</p></div>
+        ${Claves.html(c)}
         <h4>Historia judicial</h4><ol class="csh">${c.h.map(h => `<li><time datetime="${h[0]}">${fecha(h[0])}</time><span>${esc(h[1])}</span></li>`).join('')}</ol>
         <h4>La prueba</h4><p>${esc(c.p)}</p><p class="cst">${c.t.map(t => `<button class="sm" data-pr="${esc(t)}">${esc(t)}</button>`).join('')}</p>
         <h4>En los medios</h4><p>${esc(c.m)}</p>
@@ -34,7 +35,7 @@ const Casos = (() => {
         <h4>Fuentes</h4><p class="csf">${c.s.map(s => `<a href="${safe(s[1])}" target="_blank" rel="noopener">${esc(s[0])}</a>`).join('')}</p>
         <div class="csbt">${segBtn(c)}<button class="sm" data-rc="${c.id}">📺 Reconstrucción</button>${c.id === 'yanez' ? '' : `<button class="sm" data-mp="${c.id}">🗺️ Ver en el mapa</button>`}<button class="sm" data-yt="${esc(c.n)}">▶ Buscar videos</button></div></div></details>`;
   }
-  const filtra = () => { const w = norm(F.q); return CASOS.filter(c => (!F.d || c.h[0][0].startsWith(F.d)) && (!F.e || c.e === F.e) && (!F.p || c.t.includes(F.p)) && (!w || norm([c.n, c.l, ...c.k, c.r, c.y, c.p, c.m, ...c.t, ...c.h.map(h => h[1])].join(' ')).includes(w))); };
+  const filtra = () => { const w = norm(F.q); return CASOS.filter(c => (!F.d || c.h[0][0].startsWith(F.d)) && (!F.e || c.e === F.e) && (!F.p || c.t.includes(F.p)) && (!w || norm([c.n, c.l, ...c.k, c.r, c.y, c.p, c.m, ...c.t, ...c.h.map(h => h[1]), CLAVES[c.id]?.a || '', ...(CLAVES[c.id]?.d || []).flat()].join(' ')).includes(w))); };
   function lista() {
     const el = $('csL'); if (!el) return; const l = filtra();
     $('csN').textContent = l.length ? `${l.length} ${l.length === 1 ? 'caso' : 'casos'}` : '';

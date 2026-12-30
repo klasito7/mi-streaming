@@ -40,6 +40,12 @@ const Recon = (() => {
       ${g.n.length ? `<ul class="csnot">${g.n.slice(0, nn).map(nota).join('')}</ul>` : ''}
       ${mas ? `<button class="sm" data-mas="${g.f}">Ver ${mas} más</button>` : ''}</section>`;
   }
+  /* todo lo que nombra la autopsia o una pericia, junto y sin buscarlo día por día */
+  const FOR = /autopsia|necropsia|forens|pericia|perito|\badn\b|gen[eé]tic|toxicol[oó]gic|causa de (la )?muerte/i;
+  function forense(d) {
+    const v = (d.v || []).filter(x => FOR.test(x.t)).reverse(), n = (d.n || []).filter(x => FOR.test(x.t)).reverse(), ab = abiertos.has('for'), nv = ab ? 99 : 4, nn = ab ? 99 : 5, mas = Math.max(0, v.length - nv) + Math.max(0, n.length - nn);
+    return v.length + n.length ? `<section class="rcfor"><h3>Autopsia y pericias en los medios</h3>${v.length ? `<div class="rcvs">${v.slice(0, nv).map(video).join('')}</div>` : ''}${n.length ? `<ul class="csnot">${n.slice(0, nn).map(x => nota({ ...x, s:(x.s ? x.s + ' · ' : '') + fecha(DIA(x.d)) })).join('')}</ul>` : ''}${mas ? `<button class="sm" data-mas="for">Ver ${mas} más</button>` : ''}</section>` : '';
+  }
   function pinta() {
     if (!el) return; const T = todos(), c = caso(sel) || RECON[0], d = D[c.id]; sel = c.id;
     const op = (l, t) => l.length ? `<optgroup label="${t}">${l.map(x => `<option value="${esc(x.id)}" ${x.id === c.id ? 'selected' : ''}>${esc(x.n)} (${x.desde.slice(0, 4)})${idx && !listo(x) ? ' · en espera' : ''}</option>`).join('')}</optgroup>` : '';
@@ -48,9 +54,11 @@ const Recon = (() => {
       <div class="csctl"><select id="rcCaso" aria-label="Caso">${op(T.filter(x => x.mio), 'Los que agregaste')}${op(T.filter(x => !x.mio && !x.arch), 'De estos días')}${op(T.filter(x => x.arch).sort((a, b) => a.desde < b.desde ? 1 : -1), 'Archivo')}</select><button id="rcSumar" aria-expanded="${sumar}">＋ Sumar un caso</button></div>
       ${sumar ? `<form id="rcForm" class="rcform"><label>Nombre, como lo dicen en los títulos<input id="rcN" required minlength="5" maxlength="60" placeholder="Ej: Facundo Herrera"></label><label>Lugar<input id="rcL" maxlength="60" placeholder="Ej: Tigre"></label><label>Desde qué día<input id="rcF" type="date" required max="${DIA(Date.now())}"></label><button class="pri">Sumar</button></form>` : ''}
       <article class="rccaso"><h2>${esc(c.n)}</h2><p class="mut">${esc([c.l, 'desde el ' + fecha(c.desde)].filter(Boolean).join(' · '))}</p>${c.r ? `<p>${esc(c.r)}</p>` : ''}${c.y ? `<p><b>Cómo está:</b> ${esc(c.y)}${c.al ? ` <span class="mut">(revisado el ${fecha(c.al)})</span>` : ''}</p>` : ''}
+        ${Claves.html(c)}${c.p ? `<h4>La prueba</h4><p>${esc(c.p)}</p>` : ''}
         <div class="csbt">${nv ? `<button class="pri" id="rcTodo">▶ Ver los ${nv} videos en orden</button>` : ''}${nv + nn ? `<button id="rcOrd">${orden === 'viejo' ? '⇅ Ver lo último primero' : '⇅ Ver desde el principio'}</button>` : ''}${c.arch ? `<button id="rcFicha">🗂️ Ver ficha</button>` : ''}${c.mio ? '<button id="rcBorrar">Quitar caso</button>' : ''}</div></article>
       ${!idx ? '<p class="mut">Cargando…</p>' : !listo(c) ? `<p class="mut">El robot todavía no armó este caso.${c.arch ? ' Los del Archivo se van sumando de a pocos por día.' : ' Tarda hasta una hora.'}</p>` : !d ? '<p class="mut">Cargando videos y notas…</p>' : nv + nn ? '' : '<p class="mut">No encontré videos ni notas de este caso con esas fechas.</p>'}
-      ${grupos(c, d || {}).map(dia).join('')}
+      ${forense(d || {})}
+      ${nv + nn ? '<h2 class="rch2">Día por día</h2>' : ''}${grupos(c, d || {}).map(dia).join('')}
       ${c.s?.length ? `<p class="csf mut">Fuentes del resumen: ${c.s.map(s => `<a href="${link(s[1])}" target="_blank" rel="noopener">${esc(s[0])}</a>`).join('')}</p>` : ''}
       <p class="mut cspie">Videos y notas se juntan solos por el nombre del caso en el título: puede colarse alguno que no corresponda. Una persona imputada no es culpable mientras no haya condena.</p>`;
     const on = (id, f) => { if ($(id)) $(id).onclick = f; };

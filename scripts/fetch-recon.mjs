@@ -26,14 +26,15 @@ const REDES = /^(facebook|instagram|x|twitter|tiktok|threads|youtube|reddit)(\.c
 const NOTICIERO = /noticias|noticiero|\b(tn|c5n|a24(com)?|ln\+?|la nacion|cronica( ?tv)?|canal ?(\d+|siete|trece|doce|diez|nueve)|telefe|telenoche|el ?trece|el ?doce|el nueve|eltrecetv|america( ?tv)?|infobae|tv publica|television publica|clarin|perfil|telam|radio|cadena 3|cba24n?|urgente24|diario|mdz|el destape|el litoral|rosario3|todo ?noticias|net ?tv|ip digital|26 ?tv|efe|dw|cnn|telesur|via pais|aire de santa fe|uno tv|multimedios|gente|pagina ?12)\b/;
 const dia = (f, n) => new Date(Date.parse(f + 'T12:00:00Z') + n * 864e5).toISOString().slice(0, 10), full = f => f.length > 7 ? f : f.length > 4 ? f + '-01' : f + '-01-01';
 
+// una pasada aparte por la autopsia y las pericias, sin límite de fechas
 async function notas(c) {
   const hoyD = new Date().toISOString().slice(0, 10), T = [], corto = Date.parse(hoyD) - Date.parse(c.desde) < 40 * 864e5;
   if (corto) for (let d = dia(c.desde, -1); d <= hoyD && T.length < 14; d = dia(d, 3)) T.push([d, dia(d, 4)]);   // caso reciente: de a tres días
   else for (const [f] of (c.h || [[c.desde]]).filter(h => h[0] >= '2001' && h[0].length > 4).slice(0, 10)) T.push([dia(full(f), -1), dia(full(f), f.length > 7 ? 6 : 32)]);   // caso viejo: alrededor de cada momento
   const q = c.k.slice(0, 3).map(k => `"${k}"`).join(' OR '), out = [];
-  for (const [a, b] of T) {
+  for (const [a, b] of [...T, []]) {
     try {
-      const r = await fetch(`https://news.google.com/rss/search?q=${encodeURIComponent(`(${q}) after:${a} before:${b}`)}&hl=es-419&gl=AR&ceid=AR:es-419`, { headers:{ 'User-Agent':'Mozilla/5.0 (mi-streaming news bot)' }, signal:AbortSignal.timeout(12000) });
+      const r = await fetch(`https://news.google.com/rss/search?q=${encodeURIComponent(a ? `(${q}) after:${a} before:${b}` : `(${q}) (autopsia OR pericia OR forense OR ADN)`)}&hl=es-419&gl=AR&ceid=AR:es-419`, { headers:{ 'User-Agent':'Mozilla/5.0 (mi-streaming news bot)' }, signal:AbortSignal.timeout(12000) });
       if (r.ok) for (const [, x] of (await r.text()).matchAll(/<item>([\s\S]*?)<\/item>/g)) { const s = tag(x, 'source'); let t = tag(x, 'title'); if (s && t.endsWith(' - ' + s)) t = t.slice(0, -(s.length + 3)); const d = Date.parse(tag(x, 'pubDate')), l = tag(x, 'link');
         if (t && Number.isFinite(d) && /^https?:/.test(l) && !REDES.test(s) && nombra(c, t)) out.push({ t, l, s, d:new Date(d).toISOString() }); }
     } catch {}
@@ -55,15 +56,27 @@ async function videos(c) {
 const espera = c => { const e = Date.now() - Date.parse(c.desde); return e < 30 * 864e5 ? 5.5 * H : !c.arch && e < 120 * 864e5 ? 72 * H : 60 * 24 * H; };
 const cola = CASOS.filter((c, i) => CASOS.findIndex(x => x.id === c.id) === i).filter(c => { const x = idx.c[c.id]; return !x || Date.now() - Date.parse(x.at) > espera(c) || (x.k && x.k !== c.k.join('|')); })
   .sort((a, b) => (!!idx.c[a.id] - !!idx.c[b.id]) || (!!a.arch - !!b.arch) || (!!b.pri - !!a.pri));   // pri: los que pediste primero
+// sin repetidas y con tope: si sobran, salen de los días con más notas (nunca las de la autopsia)
+const FOR = /autopsia|necropsia|forens|pericia|perito|\badn\b/i;
+function juntar(c, L, nn) {
+  for (const x of L.filter(x => nombra(c, x.t)).sort((a, b) => a.d < b.d ? -1 : 1)) if (!nn.some(y => y.l === x.l || igual(x, y))) nn.push(x);
+  for (let tope = 20; nn.length > 180 && tope > 2; tope--) { const q = {}; for (let i = nn.length; i--;) { const k = nn[i].d.slice(0, 10); if (!FOR.test(nn[i].t) && (q[k] = (q[k] || 0) + 1) > tope) nn.splice(i, 1); } }
+}
+// casos armados antes de que existiera la pasada de autopsias: solo notas, no gasta cuota
+for (const c of CASOS.filter(c => idx.c[c.id] && !idx.c[c.id].f).slice(0, 12)) {
+  const old = await json(`recon-${c.id}.json`); if (!old) continue; const nn = []; juntar(c, [...old.n, ...await notas(c)], nn);
+  await writeFile(`${dir}/recon-${c.id}.json`, JSON.stringify({ ...old, n:nn })); Object.assign(idx.c[c.id], { n:nn.length, f:1 });
+  console.log(`Autopsias · ${c.n}: ${nn.filter(x => FOR.test(x.t)).length} notas forenses de ${nn.length}`);
+}
 let n = 0;
 for (const c of cola) {
   if (n >= POR_PASADA || !key || idx.busq >= POR_DIA) break; n++;
   try {
     const old = await json(`recon-${c.id}.json`) || { n:[], v:[] }; idx.busq++;
     const V = await videos(c), N = await notas(c), vids = [...new Map([...old.v, ...V].map(x => [x.v, x])).values()].filter(x => nombra(c, x.t)).sort((a, b) => a.d < b.d ? -1 : 1).slice(0, 120), nn = [];
-    for (const x of [...old.n, ...N].filter(x => nombra(c, x.t)).sort((a, b) => a.d < b.d ? -1 : 1)) if (nn.length < 160 && !nn.some(y => y.l === x.l || igual(x, y))) nn.push(x);
+    juntar(c, [...old.n, ...N], nn);
     await writeFile(`${dir}/recon-${c.id}.json`, JSON.stringify({ at:new Date().toISOString(), n:nn, v:vids }));
-    idx.c[c.id] = { at:new Date().toISOString(), n:nn.length, v:vids.length, k:c.k.join('|') };
+    idx.c[c.id] = { at:new Date().toISOString(), n:nn.length, v:vids.length, k:c.k.join('|'), f:1 };
     console.log(`Reconstrucción · ${c.n}: ${nn.length} notas, ${vids.length} videos (${[...new Set(vids.map(x => x.c))].slice(0, 10).join(', ')})`);
   } catch (e) { console.log('Reconstrucción:', c.id, e.message.slice(0, 140)); if (/quota/i.test(e.message)) { idx.busq = POR_DIA; break; } }
 }
