@@ -75,7 +75,7 @@ const NotiYa = (() => {
   control.keep = true; setInterval(control, 5e3);
   function todosAlVivo() {
     vivos(true); T.forEach((t, i) => { if (t.p && (t.st === 1 || t.st === 2 || t.st === 3)) alVivo(t); else poner(i); });
-    const b = box?.querySelector('[data-ny=vivo]'); if (b) { b.textContent = '✓ En vivo'; clearTimeout(b._t); b._t = setTimeout(() => { b.textContent = '● Poner en vivo'; }, 2500); }
+    const b = box?.querySelector('[data-ny=vivo]'); if (b) { b.textContent = '✓ En vivo'; clearTimeout(b._t); b._t = setTimeout(() => { b.textContent = '● En vivo ya'; }, 2500); }
   }
 
   /* ---------- sonido: uno por vez ---------- */
@@ -102,7 +102,7 @@ const NotiYa = (() => {
   /* ---------- pantalla completa ---------- */
   function ampliar(si) {
     if (!box || si === full) return; full = si; box.classList.toggle('nyfull', si);
-    const b = box.querySelector('[data-ny=full]'); b.textContent = si ? '✕ Salir' : '⛶ Pantalla completa';
+    const b = box.querySelector('[data-ny=full]'); b.textContent = si ? '✕ Salir' : '⛶ Agrandar';
     if (si) { b.focus({ preventScroll:true });
       if (Device.mode !== 'tv') box.requestFullscreen?.({ navigationUI:'hide' }).then(async () => { if (!full) return document.exitFullscreen().catch(() => {}); fsNat = true; try { await screen.orientation.lock('landscape'); } catch {} }).catch(() => {}); }
     else { try { screen.orientation.unlock(); } catch {} if (fsNat && document.fullscreenElement) document.exitFullscreen().catch(() => {}); fsNat = false; }
@@ -116,8 +116,7 @@ const NotiYa = (() => {
     if (box) return;
     try { Player.closeAll(); } catch {}   // que no quede otro video debajo
     const v = $('v-notiya');
-    v.innerHTML = `<div class="ny"><div class="nyg">${elegidos().map((_, i) => `<div class="nyt" data-i="${i}"><div class="nyv"></div><div class="nyb"><select aria-label="Canal del cuadro ${i + 1}">${Object.entries(C).map(([k, x]) => `<option value="${k}">${esc(x[0])}</option>`).join('')}</select><button data-ny="snd"></button></div></div>`).join('')}</div>
-      <div class="nyhead"><p>Tocá 🔇 en el que quieras escuchar.</p><span class="sp"></span><button data-ny="vivo" title="Lleva los cuatro al vivo">● Poner en vivo</button><button data-ny="def">Los 4 de siempre</button><button class="pri" data-ny="full">⛶ Pantalla completa</button></div></div>`;
+    v.innerHTML = `<div class="ny"><div class="nyhead"><button data-ny="vivo" title="Lleva los cuatro al vivo">● En vivo ya</button><button data-ny="def">↺ Los 4 de siempre</button><button class="pri" data-ny="full">⛶ Agrandar</button></div><div class="nyg">${elegidos().map((_, i) => `<div class="nyt" data-i="${i}"><div class="nyv"></div><div class="nyb"><select aria-label="Canal del cuadro ${i + 1}">${Object.entries(C).map(([k, x]) => `<option value="${k}">${esc(x[0])}</option>`).join('')}</select><button data-ny="snd"></button></div></div>`).join('')}</div></div>`;
     box = v.firstElementChild; T = [...box.querySelectorAll('.nyt')].map(el => ({ el })); suena = -1;
     AudioMgr.register('notiya', sink);
     box.onclick = e => { const b = e.target.closest('[data-ny]'); if (!b) return; const i = +b.closest('.nyt')?.dataset.i, a = b.dataset.ny;
