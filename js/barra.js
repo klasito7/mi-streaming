@@ -33,7 +33,8 @@ const Barra = (() => {
     for (let y = now.getFullYear() - 1; y <= now.getFullYear() + 1; y++) { const x = new Date(d); x.setFullYear(y); if (x.getTime() > Date.now() - 864e5) return x.getTime(); }
     return null;
   }
-  const nearest = () => C().map(c => ({ c, t:when(c) })).filter(x => x.t && x.t > Date.now() - 864e5).sort((a, b) => a.t - b.t)[0];
+  // en la barra, las de todos los años salen recién cuando faltan 60 días o menos (nada de "Navidad, faltan 359 días")
+  const nearest = () => C().map(c => ({ c, t:when(c) })).filter(x => x.t && x.t > Date.now() - 864e5 && (!x.c.yearly || x.t < Date.now() + 60 * 864e5)).sort((a, b) => a.t - b.t)[0];
   const pad = n => String(n).padStart(2, '0');
   function fmt(ms) {
     if (ms <= 0) return '¡Hoy!';
@@ -66,7 +67,7 @@ const Barra = (() => {
     if (!d) { document.body.insertAdjacentHTML('beforeend', '<dialog id="dlgCuentas" class="setdlg"></dialog>'); d = $('dlgCuentas'); }
     const draw = () => {
       d.innerHTML = `<h3>⏳ Cuentas regresivas</h3>
-        <p class="mut" style="font-size:13px;margin-top:0">Abajo sale la más cercana, contando hacia atrás. Las de "todos los años" vuelven a empezar solas.</p>
+        <p class="mut" style="font-size:13px;margin-top:0">Abajo sale la más cercana, contando hacia atrás. Las de "todos los años" vuelven a salir cuando faltan 60 días.</p>
         ${C().map(c => { const t = when(c); return `<div class="catrow" style="align-items:center"><span style="flex:1;font-size:14px">${esc(c.ic || '⏳')} <b>${esc(c.name)}</b> <span class="mut" style="font-size:12px">${c.at.slice(8, 10)}/${c.at.slice(5, 7)}${c.yearly ? '' : '/' + c.at.slice(0, 4)} a las ${c.at.slice(11, 16)}${c.yearly ? ' · todos los años' : ''}${t ? ' · ' + fmt(t - Date.now()) : ' · ya pasó'}</span></span><button type="button" data-rm="${c.id}" title="Sacar">✕</button></div>`; }).join('') || '<p class="mut">No hay ninguna.</p>'}
         <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">
           <input id="cdIc" placeholder="🎂" maxlength="4" style="width:58px;text-align:center"><input id="cdName" placeholder="Nombre (ej. Mi cumple)" style="flex:1;min-width:130px">
