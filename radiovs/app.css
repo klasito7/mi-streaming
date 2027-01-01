@@ -1,0 +1,19 @@
+/* Lo propio de Radiovs (radio.css viene de FUNVS) */
+:root { --bg:#14110f; --panel:#1f1a17; --panel2:#2b2420; --line:#40362f; --txt:#f3e9dc; --mut:#b3a494; --acc:#b8452f; }
+html, body { height:100%; } body { min-height:0; padding:0; overflow-x:hidden; -webkit-tap-highlight-color:transparent; }
+.view.show { display:block; padding:10px 12px 96px; }
+button, input, select { min-height:44px; } .rcard .act { min-width:40px; min-height:44px; font-size:19px; }
+.pocket button { min-height:0; }
+.rcard.playing { background:#3a1d16; } .radd { border-color:var(--line); } .ephead { background:#1a1512; }
+#radiobar { background:#1a1512; padding:8px 12px; } #rbVol, #rbTv, #rbStar, #rbSnd { display:none; }   /* el volumen va con las teclas del celu */
+#rMap, .epbell, #rgAsk { display:none !important; }
+.rgrid { grid-template-columns:1fr; } .secrow #rView { flex-wrap:wrap; } #rBanda button { flex:1 1 auto; }
+.pk-skin { min-height:36px !important; }
+.rgrid { grid-template-columns:minmax(0,1fr); } .btns { display:flex; flex-wrap:wrap; gap:8px; }
+#toasts { left:14px; align-items:center; max-width:none; } html:has(#rRep:not([hidden])) #v-radios { min-height:100vh; display:flex; flex-direction:column; padding-bottom:10px; }
+#rRep:not([hidden]) { flex:1; display:flex; flex-direction:column; } #rPocket.pk-stage { flex:1; align-items:center; }
+/* el buscador va primero: con 83 radios abajo quedaba lejísimos */
+#rFav:not([hidden]) { display:flex; flex-direction:column; } #rFav > * { order:5; } #rFav > h2.sec { order:1; } #rForm { order:2; } #rRes { order:3; } #rFav > p { order:9; }
+#instalar { display:block; width:calc(100% - 24px); margin:10px 12px 0; background:var(--acc); border-color:var(--acc); color:#fff; font-weight:600; } #instalar[hidden] { display:none; }
+html:has(#instalar:not([hidden])):has(#rRep:not([hidden])) #v-radios { min-height:calc(100vh - 64px); }
+@supports (height:1dvh) { html:has(#rRep:not([hidden])) #v-radios { min-height:100dvh; } html:has(#instalar:not([hidden])):has(#rRep:not([hidden])) #v-radios { min-height:calc(100dvh - 64px); } }
