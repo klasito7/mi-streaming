@@ -26,6 +26,21 @@
   ['play', 'pause', 'playing', 'emptied'].forEach(ev => document.addEventListener(ev, () => setTimeout(contar, 50), true));
   setInterval(contar, 1000); RadioGrilla.load().catch(() => {});
 
+  /* Señal floja: si se queda sin datos 2 veces en un minuto, frena una sola vez y junta unos segundos de reserva,
+     en vez de entrecortarse a cada rato. Si ves el cartel, el problema es la conexión; si no lo ves, es otra cosa (Bluetooth). */
+  let faltas = []; window.colchon = false;
+  const reserva = el => { const b = el.buffered; return b.length ? b.end(b.length - 1) - el.currentTime : 0; };
+  document.addEventListener('waiting', e => {
+    const el = e.target; if (el !== a() || !Radio.current || window.colchon || el.currentTime < 2) return;
+    const t = Date.now(); faltas = faltas.filter(x => t - x < 60e3); faltas.push(t); if (faltas.length < 2) return;
+    faltas = []; window.colchon = true; el.pause(); toast('📶 <b>Señal floja</b><small>Junto unos segundos para que no se entrecorte.</small>', { cls:'info', ms:6000 });
+    const t0 = Date.now(), iv = setInterval(() => {
+      const fin = el !== a() || !Radio.current || !el.paused;
+      if (!fin && reserva(el) < 8 && Date.now() - t0 < 12e3) return;
+      clearInterval(iv); window.colchon = false; if (!fin) el.play().catch(() => {});
+    }, 500);
+  }, true);
+
   // Atrás desde "Mis radios" vuelve al reproductor en vez de cerrar
   const enFav = () => S.get('radTab', 'rep') !== 'rep';
   $('v-radios').addEventListener('click', () => setTimeout(() => { if (enFav() && !history.state?.fav) history.pushState({ fav:1 }, ''); else if (!enFav() && history.state?.fav) history.back(); }, 0));

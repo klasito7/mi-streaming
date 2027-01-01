@@ -260,6 +260,7 @@ const Radio = (() => {
     if (!cur) return;
     const isHls = stream.hls;
     if (v && !AM.usable(stream, isHls)) { toast('<b>📻 Esta radio no deja usar el filtro AM</b><small>Suena normal. Con otras radios sí anda.</small>', { cls:'info', ms:4000 }); return; }
+    if (audio._am && !v && !Reloj.sleepAt) { swapAudio(false); return play(cur, stream.url); }   // Radiovs: en FM el sonido va directo, sin pasar por el filtro
     if (audio._am) { AM.apply(audio, v && AM.usable(stream, isHls)); amWanted = true; }
     else if (v) play(cur, stream.url);   // hay que reconectar con permiso (corta un segundo)
   }
@@ -323,7 +324,7 @@ const Radio = (() => {
         if (audio.muted && !Player.slots.some(s => s && !s.audio && !s.mutedByApp)) audio.muted = false;
         if (audio.volume < .05) audio.volume = 1; });
       // si se pausó sola por falta de datos (o en la tele), la retomo; si fue por sacarte los auriculares, NO (no quiero que suene por el parlante)
-      el.addEventListener('pause', () => { if (!userPaused && cur && (audio.readyState < 3 || Lite.tv)) setTimeout(() => { if (cur && audio.paused && !userPaused) audio.play().catch(() => reconnect('pause')); }, 1500); });
+      el.addEventListener('pause', () => { if (window.colchon) return; if (!userPaused && cur && (audio.readyState < 3 || Lite.tv)) setTimeout(() => { if (cur && audio.paused && !userPaused) audio.play().catch(() => reconnect('pause')); }, 1500); });
       el.addEventListener('ended', () => reconnect('ended'));
       el.addEventListener('stalled', () => setTimeout(() => { if (cur && started && audio.readyState < 3 && !audio.paused) reconnect('stalled'); }, 8000));
       el.addEventListener('error', () => {

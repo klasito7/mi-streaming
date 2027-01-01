@@ -9,7 +9,7 @@
 const AM = (() => {
   let ctx = null, on = S.get('radioAM', false), stat = S.get('amStatic', .35);
   const cors = S.get('amCors', {});
-  const ac = () => { if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)(); return ctx; };
+  const ac = () => { if (!ctx) { const A = window.AudioContext || window.webkitAudioContext; try { ctx = new A({ latencyHint:.2 }); } catch { ctx = new A(); } } return ctx;   /* Radiovs: reserva de sonido más grande; con la mínima, los auriculares Bluetooth se entrecortan */ };
   // el audio del navegador arranca "dormido" hasta que tocás algo: lo despierto en cada toque/tecla
   ['pointerdown', 'keydown', 'touchstart'].forEach(ev => addEventListener(ev, () => { if (ctx && ctx.state !== 'running') ctx.resume().catch(() => {}); }, { passive:true }));
   async function ready() {
